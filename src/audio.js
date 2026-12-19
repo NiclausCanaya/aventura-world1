@@ -91,8 +91,8 @@
     },
     chile_atacama: {
       1: ['chile_atacama.mp3.mp3'],
-      2: [],
-      3: [],
+      2: ['geiseres.mp3'],
+      3: ['Salar de Atacama.mp3'],
       4: []
     },
     chile_pascua: {
@@ -238,6 +238,24 @@
     spain_finale: ['Final_Nivel.mp3']
   };
 
+  // Parciales inarmónicos realistas de campana metálica de bronce/acero (síntesis modal):
+  // Incluye hum grave, fundamental + par con batimiento natural, tercera menor de bronce,
+  // quinta, nominal con batimiento y armónicos metálicos superiores con decaimiento progresivo.
+  const METALLIC_BELL_PARTIALS = [
+    { ratio: 0.500,  amp: 0.18, decayScale: 1.18, type: 'sine' },
+    { ratio: 1.000,  amp: 0.42, decayScale: 1.00, type: 'sine' },
+    { ratio: 1.0028, amp: 0.16, decayScale: 0.90, type: 'sine' },
+    { ratio: 1.188,  amp: 0.25, decayScale: 0.74, type: 'sine' },
+    { ratio: 1.506,  amp: 0.18, decayScale: 0.58, type: 'sine' },
+    { ratio: 2.000,  amp: 0.29, decayScale: 0.50, type: 'sine' },
+    { ratio: 2.0042, amp: 0.10, decayScale: 0.44, type: 'sine' },
+    { ratio: 2.514,  amp: 0.14, decayScale: 0.30, type: 'sine' },
+    { ratio: 2.756,  amp: 0.12, decayScale: 0.23, type: 'sine' },
+    { ratio: 3.011,  amp: 0.09, decayScale: 0.18, type: 'sine' },
+    { ratio: 4.070,  amp: 0.07, decayScale: 0.11, type: 'sine' },
+    { ratio: 5.404,  amp: 0.05, decayScale: 0.075, type: 'sine' }
+  ];
+
   class SoundManager {
     constructor() {
       this.ctx = null;
@@ -311,8 +329,11 @@
       this.baseJukeboxVolume = 0.46;
       this.victoryFanfareGainScale = 0.40; // ~40% de ganancia para equilibrar metales con la BGM MP3
       this.fanfareVolume = 0.38; // Escala normalizada también para futuros MP3 de victoria
+      this.goalBellGainScale = 0.28; // Ganancia controlada de campana metálica para convivir con la fanfarria sin saturar
       this.fanfareBus = null;
       this._fanfareBusParent = null;
+      this.bellBus = null;
+      this._bellBusParent = null;
       this.fanfareAudio = null;
       this._activeLevelMeta = null;
       this._activeLevelSlotKey = null;
@@ -445,6 +466,33 @@
       return this.fanfareBus;
     }
 
+    getBellBus() {
+      if (!this.ctx) return null;
+      const parentBus = this.getSfxBus() || this.getBus();
+      if (!parentBus) return null;
+      const targetGain = Math.max(0.05, Math.min(0.36, this.goalBellGainScale));
+      if (!this.bellBus || this._bellBusParent !== parentBus) {
+        this.bellBus = this.ctx.createGain();
+        this.bellBus.gain.setValueAtTime(targetGain, this.ctx.currentTime);
+        if (typeof this.ctx.createBiquadFilter === 'function') {
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(190, this.ctx.currentTime);
+          hp.Q.setValueAtTime(0.7, this.ctx.currentTime);
+          this.bellBus.connect(hp);
+          hp.connect(parentBus);
+        } else {
+          this.bellBus.connect(parentBus);
+        }
+        this._bellBusParent = parentBus;
+      } else {
+        try {
+          this.bellBus.gain.setValueAtTime(targetGain, this.ctx.currentTime);
+        } catch (e) {}
+      }
+      return this.bellBus;
+    }
+
     stopFanfareAudio() {
       const audio = this.fanfareAudio;
       this.fanfareAudio = null;
@@ -505,6 +553,11 @@
         try { this.fanfareBus.disconnect(); } catch (e) {}
         this.fanfareBus = null;
         this._fanfareBusParent = null;
+      }
+      if (this.bellBus) {
+        try { this.bellBus.disconnect(); } catch (e) {}
+        this.bellBus = null;
+        this._bellBusParent = null;
       }
       if (this.sfxBus) {
         try { this.sfxBus.disconnect(); } catch (e) {}
@@ -1174,6 +1227,146 @@
       this.playNoise(0.14, 0.11, 2200, 0);
     }
 
+    // --- Síntesis modal realista de golpe de campana metálica de bronce/acero ---
+    playMetallicBellStrike(baseFreq = 880.0, delay = 0, opts = {}) {
+      if (this.muted || this.sfxSetting <= 0.01) return false;
+      if (!this.ensureRunning()) return false;
+      const dest = this.getBellBus() || this.getSfxBus() || this.getBus();
+      if (!dest) return false;
+
+      const ctx = this.ctx;
+      const sr = ctx.sampleRate || 44100;
+      const nyquistCap = sr * 0.45;
+      const f0 = Math.max(180, Math.min(2400, Number.isFinite(baseFreq) ? baseFreq : 880.0));
+      const start = ctx.currentTime + Math.max(0, Number.isFinite(delay) ? delay : 0);
+      const intensity = Math.max(0.15, Math.min(1.0, Number.isFinite(opts.intensity) ? opts.intensity : 0.92));
+      const baseTail = Math.max(0.35, Math.min(1.45, Number.isFinite(opts.tail) ? opts.tail : 1.12));
+      const attack = Math.max(0.0012, Math.min(0.006, Number.isFinite(opts.attack) ? opts.attack : 0.002));
+
+      // 1. Transitorio brillante del golpe de badajo (ruido filtrado metálico + ping inarmónico ultra corto)
+      try {
+        const clickDur = 0.028;
+        const bufLen = Math.max(64, Math.floor(sr * clickDur));
+        const clickBuf = ctx.createBuffer(1, bufLen, sr);
+        const data = clickBuf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          const env = Math.pow(1 - i / bufLen, 2.2);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = clickBuf;
+
+        const clickGain = ctx.createGain();
+        const clickPeak = 0.22 * intensity;
+        clickGain.gain.setValueAtTime(0.0001, start);
+        clickGain.gain.linearRampToValueAtTime(clickPeak, start + 0.0012);
+        clickGain.gain.exponentialRampToValueAtTime(0.0001, start + clickDur);
+
+        if (typeof ctx.createBiquadFilter === 'function') {
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(Math.min(7400, Math.max(2200, f0 * 5.2)), start);
+          bp.Q.setValueAtTime(2.8, start);
+          noiseSrc.connect(bp);
+          bp.connect(clickGain);
+        } else {
+          noiseSrc.connect(clickGain);
+        }
+        clickGain.connect(dest);
+        noiseSrc.start(start);
+        noiseSrc.stop(start + clickDur + 0.01);
+      } catch (e) {}
+
+      // Ping inicial del impacto del badajo contra el borde metálico
+      const clapperFreq = Math.min(nyquistCap, f0 * 3.76);
+      if (clapperFreq < nyquistCap) {
+        const pingOsc = ctx.createOscillator();
+        const pingGain = ctx.createGain();
+        pingOsc.type = 'triangle';
+        pingOsc.frequency.setValueAtTime(clapperFreq, start);
+        pingGain.gain.setValueAtTime(0.0001, start);
+        pingGain.gain.linearRampToValueAtTime(0.13 * intensity, start + 0.0015);
+        pingGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.048);
+        pingOsc.connect(pingGain);
+        pingGain.connect(dest);
+        pingOsc.start(start);
+        pingOsc.stop(start + 0.06);
+      }
+
+      // 2. Banco modal de parciales inarmónicos de bronce/acero con normalización sin recorte
+      let totalWeight = 0;
+      for (let i = 0; i < METALLIC_BELL_PARTIALS.length; i++) {
+        totalWeight += METALLIC_BELL_PARTIALS[i].amp;
+      }
+      const normScale = (0.58 * intensity) / Math.max(1, totalWeight);
+
+      for (let i = 0; i < METALLIC_BELL_PARTIALS.length; i++) {
+        const p = METALLIC_BELL_PARTIALS[i];
+        const freq = f0 * p.ratio;
+        if (freq >= nyquistCap || freq < 40) continue;
+
+        const dur = Math.max(0.06, Math.min(1.48, baseTail * p.decayScale));
+        const peakGain = Math.max(0.0005, p.amp * normScale);
+        const bloomDur = Math.min(0.085, dur * 0.14);
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = p.type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(peakGain, start + attack);
+        if (dur > bloomDur + attack + 0.02) {
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peakGain * 0.62), start + attack + bloomDur);
+        }
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(start);
+        osc.stop(start + dur + 0.025);
+      }
+
+      return true;
+    }
+
+    // --- Meta Final: Campanada metálica realista de bronce/acero + giro suave de polea ---
+    playGoalBellCelebrationSfx() {
+      if (this.muted || this.sfxSetting <= 0.01) return;
+      this.init();
+      // Tres golpes metálicos festivos en Re Mayor (A5 -> F#5 -> D6) armonizados y equilibrados con Final_Nivel.mp3
+      this.playMetallicBellStrike(880.0, 0.0, { intensity: 0.96, tail: 1.08, attack: 0.0018 });
+      this.playMetallicBellStrike(739.99, 0.24, { intensity: 0.78, tail: 0.98, attack: 0.0020 });
+      this.playMetallicBellStrike(1174.66, 0.48, { intensity: 0.86, tail: 1.24, attack: 0.0016 });
+
+      // Sutil clic rítmico de polea/driza descendiendo la bandera (bajo volumen para no ensuciar la campana)
+      for (let p = 0; p < 6; p++) {
+        this.playTone(540 + p * 24, 'triangle', 0.028, 0.026, 410, 0.18 + p * 0.16);
+      }
+    }
+
+    playGoalFlagCompleteSparkleSfx() {
+      if (this.muted || this.sfxSetting <= 0.01) return;
+      this.init();
+      const notes = [1046.5, 1318.51, 1567.98, 2093.0];
+      notes.forEach((f, idx) => {
+        this.playTone(f, 'sine', 0.24, 0.11, f * 1.04, idx * 0.04);
+        this.playTone(f * 0.5, 'triangle', 0.18, 0.06, null, idx * 0.04);
+      });
+    }
+
+    playBonusGoalFireworkBurstSfx() {
+      if (this.muted || this.sfxSetting <= 0.01) return;
+      this.init();
+      // Silbido festivo ascendente + estallido de pólvora brillante + lluvia cristalina
+      this.playTone(540, 'sine', 0.16, 0.08, 1480, 0.0);
+      this.playNoise(0.11, 0.10, 3200, 0.14);
+      const sparkleChord = [1318.51, 1567.98, 1975.53, 2637.02];
+      sparkleChord.forEach((freq, idx) => {
+        this.playTone(freq, 'triangle', 0.22, 0.09, freq * 1.03, 0.15 + idx * 0.035);
+      });
+    }
+
     /**
      * Ladrido Doble Real de la Tina ("¡Guau, guau!") reproducido con claridad y potencia
      * mediante AudioBuffer PCM a 44.1kHz al presionar la tecla 'G' o botón táctil.
@@ -1239,9 +1432,13 @@
       }
     }
 
-    // --- Habilidad de la Tina: Ladrido Doble Feroz (Tecla G) ---
+    // --- Habilidad de la Tina: Ladrido Doble Feroz (Tecla S) ---
     tinaGrowl() {
       this.playDoubleBarkSample(0.92);
+    }
+
+    tinaBark() {
+      this.tinaGrowl();
     }
 
     bark() {
@@ -1297,7 +1494,6 @@
       } finally {
         this._activeMusicBus = prevBus || null;
       }
-      this.playDoubleBarkSample(0.95);
     }
 
     biplaneBombDrop() {
@@ -1834,12 +2030,11 @@
     playStationBellChime() {
       if (this.muted || this.sfxSetting <= 0.01) return;
       this.init();
-      // Campana armónica limpia de anuncio de estación (sin voz errónea ni pitidos robóticos)
-      this.playTone(587.33, 'sine', 0.20, 0.16, null, 0.0);
-      this.playTone(739.99, 'sine', 0.22, 0.16, null, 0.18);
-      this.playTone(880.0, 'sine', 0.28, 0.17, null, 0.36);
-      this.playTone(1174.66, 'sine', 0.48, 0.18, null, 0.56);
-      this.playTone(587.33, 'triangle', 0.42, 0.07, null, 0.56);
+      // Campana metálica armónica limpia de anuncio de estación (sin voz errónea ni pitidos robóticos)
+      this.playMetallicBellStrike(587.33, 0.0, { intensity: 0.62, tail: 0.55 });
+      this.playMetallicBellStrike(739.99, 0.18, { intensity: 0.62, tail: 0.60 });
+      this.playMetallicBellStrike(880.0, 0.36, { intensity: 0.66, tail: 0.68 });
+      this.playMetallicBellStrike(1174.66, 0.56, { intensity: 0.72, tail: 0.96 });
     }
 
     /**
@@ -4270,8 +4465,8 @@
         ],
         chile_atacama: [
           '🇨🇱 Atacama 1 - Valle de la Luna',
-          '🇨🇱 Atacama 2 - Géiseres del Tatio (Synth)',
-          '🇨🇱 Atacama 3 - Salar de Atacama (Synth)',
+          '🇨🇱 Atacama 2 - Géiseres del Tatio',
+          '🇨🇱 Atacama 3 - Salar de Atacama',
           '🇨🇱 Atacama 4 - Observatorio Astronómico ALMA (Synth)'
         ],
         chile_pascua: [

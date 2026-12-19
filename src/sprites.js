@@ -259,6 +259,12 @@
         armSwing = -1.45;
         bodyBob = -1.5;
         torsoTilt = -0.1;
+      } else if (animState === 'victory' || animState === 'celebrate') {
+        const cheer = Math.abs(Math.sin(animTimer * 7.5));
+        legSwing = Math.sin(animTimer * 7.5) * 0.18;
+        armSwing = -2.35 - cheer * 0.28;
+        bodyBob = -2.2 - cheer * 2.8;
+        torsoTilt = -0.06;
       } else if (animState === 'crouch') {
         legSwing = 0.55;
         armSwing = 0.35;
@@ -763,6 +769,10 @@
     // ========================================================================
     drawRelicHD(ctx, relicKey, x, y, timer = 0, ghost = false) {
       if (!ctx) return;
+      const renderOpts = arguments.length >= 7 && arguments[6] ? arguments[6] : null;
+      const omitAura = Boolean(renderOpts && renderOpts.omitAura);
+      const omitSparkles = Boolean(renderOpts && renderOpts.omitSparkles);
+      const noPulse = Boolean(renderOpts && renderOpts.noPulse);
       const t = Number.isFinite(timer) ? timer : 0;
       const rawKey = String(relicKey || 'barcelona').toLowerCase().trim();
       const stripped = rawKey.indexOf('relic_') === 0 ? rawKey.slice(6) : rawKey;
@@ -770,7 +780,15 @@
         mallorca: 'palma',
         canary_islands: 'canarias',
         buenos_aires: 'buenosaires',
-        bsas: 'buenosaires'
+        bsas: 'buenosaires',
+        santiago: 'chile_santiago',
+        condor_andes: 'chile_santiago',
+        vina: 'chile_vina',
+        gaviota_oro: 'chile_vina',
+        atacama: 'chile_atacama',
+        meteorito_atacama: 'chile_atacama',
+        pascua: 'chile_pascua',
+        moai_dorado: 'chile_pascua'
       };
       const city = aliasMap[stripped] || stripped;
 
@@ -807,55 +825,57 @@
       ctx.translate(cx, cy);
       if (ghost) {
         ctx.globalAlpha = 0.32;
-      } else {
+      } else if (!noPulse) {
         const pulse = 1 + Math.sin(t * 2.5) * 0.04;
         ctx.scale(pulse, pulse);
       }
 
-      // 1. Aureola celestial/dorada (o aura plateada punteada en modo ghost)
-      if (ghost) {
-        const gAura = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
-        gAura.addColorStop(0, 'rgba(226, 232, 240, 0.55)');
-        gAura.addColorStop(1, 'rgba(148, 163, 184, 0)');
-        ctx.fillStyle = gAura;
-        ctx.beginPath();
-        ctx.arc(0, 0, 18, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.save();
-        ctx.setLineDash([3.5, 3]);
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, 15.5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      } else {
-        const glow = 0.82 + 0.18 * Math.sin(t * 3.1);
-        const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 21);
-        aura.addColorStop(0, `rgba(254, 249, 195, ${0.92 * glow})`);
-        aura.addColorStop(0.5, `rgba(250, 204, 21, ${0.46 * glow})`);
-        aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(0, 0, 21, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.save();
-        ctx.rotate(t * 0.45);
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.52)';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.arc(0, 0, 15.2, 0, Math.PI * 2);
-        ctx.stroke();
-        for (let r = 0; r < 8; r++) {
-          const ang = (r * Math.PI) / 4;
+      // 1. Aureola celestial/dorada (omitida cuando se renderiza el objeto puro en el Museo 3D / Vitrina)
+      if (!omitAura) {
+        if (ghost) {
+          const gAura = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+          gAura.addColorStop(0, 'rgba(226, 232, 240, 0.55)');
+          gAura.addColorStop(1, 'rgba(148, 163, 184, 0)');
+          ctx.fillStyle = gAura;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(ang) * 14.2, Math.sin(ang) * 14.2);
-          ctx.lineTo(Math.cos(ang) * 16.8, Math.sin(ang) * 16.8);
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.setLineDash([3.5, 3]);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, 15.5, 0, Math.PI * 2);
           ctx.stroke();
+          ctx.restore();
+        } else {
+          const glow = 0.82 + 0.18 * Math.sin(t * 3.1);
+          const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 21);
+          aura.addColorStop(0, `rgba(254, 249, 195, ${0.92 * glow})`);
+          aura.addColorStop(0.5, `rgba(250, 204, 21, ${0.46 * glow})`);
+          aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(0, 0, 21, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.rotate(t * 0.45);
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.52)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(0, 0, 15.2, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let r = 0; r < 8; r++) {
+            const ang = (r * Math.PI) / 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * 14.2, Math.sin(ang) * 14.2);
+            ctx.lineTo(Math.cos(ang) * 16.8, Math.sin(ang) * 16.8);
+            ctx.stroke();
+          }
+          ctx.restore();
         }
-        ctx.restore();
       }
 
       // 2. Ilustración vectorial única por ciudad (~32x32)
@@ -1267,6 +1287,241 @@
         drawSparkStar(-9.5, -6.8, 2.8, col('#fde047', '#e2e8f0'), null);
         drawSparkStar(9.6, -5.2, 2.5, col('#e9d5ff', '#f1f5f9'), null);
         drawSparkStar(8.5, 6.5, 2.2, col('#fde047', '#cbd5e1'), null);
+      } else if (city === 'chile_santiago') {
+        // Santiago de Chile: Cóndor de los Andes (insignia dorada y obsidiana cordillerana)
+        const wingGrad = ctx.createLinearGradient(-13, -9, 13, 8);
+        wingGrad.addColorStop(0, col('#fef08a', '#f1f5f9'));
+        wingGrad.addColorStop(0.5, col('#f59e0b', '#cbd5e1'));
+        wingGrad.addColorStop(1, col('#92400e', '#64748b'));
+
+        // Alas desplegadas en V majestuosa con plumas primarias
+        ctx.beginPath();
+        ctx.moveTo(0, -1.5);
+        ctx.lineTo(-6, -8.5);
+        ctx.lineTo(-13.2, -5.8);
+        ctx.lineTo(-10.5, -1.8);
+        ctx.lineTo(-12.2, 1.5);
+        ctx.lineTo(-5.5, 3.8);
+        ctx.lineTo(0, 2.5);
+        ctx.lineTo(5.5, 3.8);
+        ctx.lineTo(12.2, 1.5);
+        ctx.lineTo(10.5, -1.8);
+        ctx.lineTo(13.2, -5.8);
+        ctx.lineTo(6, -8.5);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, wingGrad, goldInk, 1.5);
+
+        // Franjas alares oscuras con filo blanco cordillerano
+        ctx.fillStyle = col('#1e293b', '#64748b');
+        ctx.beginPath();
+        ctx.ellipse(-6.8, -2.6, 3.6, 1.5, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(6.8, -2.6, 3.6, 1.5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = col('#f8fafc', '#e2e8f0');
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(-10, -4.4);
+        ctx.lineTo(-4, -5.6);
+        ctx.moveTo(4, -5.6);
+        ctx.lineTo(10, -4.4);
+        ctx.stroke();
+
+        // Cola escalonada + cuerpo central
+        ctx.beginPath();
+        ctx.moveTo(-3.4, 3.2);
+        ctx.lineTo(3.4, 3.2);
+        ctx.lineTo(4.8, 10.6);
+        ctx.lineTo(0, 12.2);
+        ctx.lineTo(-4.8, 10.6);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, col('#0f172a', '#475569'), goldInk, 1.3);
+
+        ctx.beginPath();
+        ctx.ellipse(0, 1.2, 3.8, 5.2, 0, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, col('#1e293b', '#64748b'), goldInk, 1.4);
+
+        // Collarín blanco y cabeza con cresta carmesí y pico dorado
+        ctx.beginPath();
+        ctx.ellipse(0, -3.8, 4.1, 2.2, 0, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, col('#f8fafc', '#e2e8f0'), ink, 1.1);
+        ctx.beginPath();
+        ctx.arc(0, -7.8, 3.0, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, col('#fbbf24', '#cbd5e1'), goldInk, 1.2);
+        ctx.beginPath();
+        ctx.roundRect(-2.2, -12.4, 4.4, 2.6, 1.2);
+        SpriteBank.fillAndStroke(ctx, col('#dc2626', '#94a3b8'), ink, 0.9);
+        ctx.beginPath();
+        ctx.moveTo(2.4, -8.5);
+        ctx.lineTo(5.8, -7.2);
+        ctx.lineTo(2.4, -6.2);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, col('#fef08a', '#f1f5f9'), goldInk, 0.9);
+        drawSparkStar(0, 1.2, 2.6, col('#fef08a', '#f8fafc'), null);
+      } else if (city === 'chile_vina') {
+        // Viña del Mar y Valparaíso: Gaviota de Oro sobre olas del Pacífico
+        // Pedestal de olas azules estilizadas
+        const seaGrad = ctx.createLinearGradient(-10, 4, 10, 12);
+        seaGrad.addColorStop(0, col('#38bdf8', '#cbd5e1'));
+        seaGrad.addColorStop(1, col('#0369a1', '#64748b'));
+        ctx.beginPath();
+        ctx.moveTo(-9.5, 11.2);
+        ctx.quadraticCurveTo(-5, 5.2, 0, 7.6);
+        ctx.quadraticCurveTo(5, 4.6, 9.5, 11.2);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, seaGrad, ink, 1.4);
+
+        // Cuerpo y alas en vuelo ascendente de oro pulido
+        const gullGold = ctx.createLinearGradient(-12, -11, 12, 8);
+        gullGold.addColorStop(0, col('#fef9c3', '#f8fafc'));
+        gullGold.addColorStop(0.45, col('#fde047', '#cbd5e1'));
+        gullGold.addColorStop(1, col('#b45309', '#64748b'));
+
+        // Ala izquierda elevada + ala derecha extendida
+        ctx.beginPath();
+        ctx.moveTo(-1, 2);
+        ctx.quadraticCurveTo(-8.5, -1.5, -12.8, -9.8);
+        ctx.quadraticCurveTo(-6.2, -9.4, -0.5, -3.5);
+        ctx.quadraticCurveTo(5.8, -11.2, 12.8, -8.2);
+        ctx.quadraticCurveTo(8.4, -1.2, 2.2, 2.2);
+        ctx.quadraticCurveTo(6.2, 5.5, 4.8, 7.8);
+        ctx.quadraticCurveTo(0, 5.6, -4.6, 7.5);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, gullGold, goldInk, 1.6);
+
+        // Cabeza estilizada y pico dorado
+        ctx.beginPath();
+        ctx.arc(1.2, -3.2, 2.9, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, gullGold, goldInk, 1.2);
+        ctx.beginPath();
+        ctx.moveTo(3.6, -4.0);
+        ctx.lineTo(8.2, -3.0);
+        ctx.lineTo(3.4, -1.8);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, col('#f59e0b', '#94a3b8'), goldInk, 1.0);
+
+        // Destello dorado de gala
+        drawSparkStar(-6.8, -7.2, 2.6, col('#ffffff', '#f8fafc'), null);
+        drawSparkStar(7.4, -6.2, 2.3, col('#fef08a', '#e2e8f0'), null);
+      } else if (city === 'chile_atacama') {
+        // Desierto de Atacama: Meteorito Cristalino de ALMA y el Salar (amatista / cian / oro cósmico)
+        const crystalGrad = ctx.createLinearGradient(-10, -13, 10, 12);
+        crystalGrad.addColorStop(0, col('#f5d0fe', '#f1f5f9'));
+        crystalGrad.addColorStop(0.45, col('#a855f7', '#94a3b8'));
+        crystalGrad.addColorStop(0.8, col('#4c1d95', '#475569'));
+        crystalGrad.addColorStop(1, col('#06b6d4', '#64748b'));
+
+        // Cristales laterales secundarios
+        ctx.beginPath();
+        ctx.moveTo(-4, 6);
+        ctx.lineTo(-11.5, -1.5);
+        ctx.lineTo(-8.8, -7.2);
+        ctx.lineTo(-2.5, 0);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, col('#38bdf8', '#cbd5e1'), ink, 1.3);
+
+        ctx.beginPath();
+        ctx.moveTo(4, 6);
+        ctx.lineTo(11.6, -2.5);
+        ctx.lineTo(8.5, -8.0);
+        ctx.lineTo(2.5, 0);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, col('#c084fc', '#cbd5e1'), ink, 1.3);
+
+        // Prisma central hexagonal del meteorito
+        ctx.beginPath();
+        ctx.moveTo(0, -13.2);
+        ctx.lineTo(6.8, -5.2);
+        ctx.lineTo(5.6, 7.6);
+        ctx.lineTo(0, 12.2);
+        ctx.lineTo(-5.6, 7.6);
+        ctx.lineTo(-6.8, -5.2);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, crystalGrad, ink, 1.6);
+
+        // Facetas luminosas internas
+        ctx.strokeStyle = col('rgba(255, 255, 255, 0.72)', 'rgba(226, 232, 240, 0.65)');
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(0, -12.6);
+        ctx.lineTo(0, 11.4);
+        ctx.moveTo(-6.2, -5.0);
+        ctx.lineTo(0, -2.2);
+        ctx.lineTo(6.2, -5.0);
+        ctx.moveTo(-5.2, 7.2);
+        ctx.lineTo(0, 4.2);
+        ctx.lineTo(5.2, 7.2);
+        ctx.stroke();
+
+        // Núcleo estelar de Atacama
+        drawSparkStar(0, -1.2, 3.6, col('#fef08a', '#f8fafc'), null);
+        drawSparkStar(-8.6, -7.8, 2.1, col('#67e8f9', '#e2e8f0'), null);
+      } else if (city === 'chile_pascua') {
+        // Isla de Pascua (Rapa Nui): Moái Dorado ceremonial con Pukao rojo volcánico
+        // Pedestal Ahu de piedra basalto
+        ctx.beginPath();
+        ctx.roundRect(-9.2, 8.2, 18.4, 3.8, 1.4);
+        SpriteBank.fillAndStroke(ctx, col('#475569', '#64748b'), ink, 1.3);
+
+        // Rostro alargado esculpido en oro volcánico
+        const moaiGrad = ctx.createLinearGradient(-7, -9, 8, 9);
+        moaiGrad.addColorStop(0, col('#fef08a', '#f1f5f9'));
+        moaiGrad.addColorStop(0.5, col('#f59e0b', '#cbd5e1'));
+        moaiGrad.addColorStop(1, col('#92400e', '#64748b'));
+
+        ctx.beginPath();
+        ctx.moveTo(-6.2, -8.2);
+        ctx.lineTo(6.2, -8.2);
+        ctx.lineTo(7.4, 3.8);
+        ctx.lineTo(5.6, 8.6);
+        ctx.lineTo(-5.6, 8.6);
+        ctx.lineTo(-7.4, 3.8);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, moaiGrad, goldInk, 1.6);
+
+        // Orejas talladas laterales
+        ctx.beginPath();
+        ctx.roundRect(-9.2, -2.8, 2.2, 6.2, 1);
+        ctx.roundRect(7.0, -2.8, 2.2, 6.2, 1);
+        SpriteBank.fillAndStroke(ctx, col('#d97706', '#94a3b8'), goldInk, 1.1);
+
+        // Pukao rojo (tocado volcánico de escoria roja)
+        const pukaoGrad = ctx.createLinearGradient(-6, -13.5, 6, -7.5);
+        pukaoGrad.addColorStop(0, col('#f97316', '#cbd5e1'));
+        pukaoGrad.addColorStop(1, col('#991b1b', '#475569'));
+        ctx.beginPath();
+        ctx.roundRect(-6.8, -12.6, 13.6, 5.2, 2.2);
+        SpriteBank.fillAndStroke(ctx, pukaoGrad, ink, 1.4);
+
+        // Ceja prominente, ojos ceremoniales turquesa y nariz larga tallada
+        ctx.fillStyle = col('#78350f', '#475569');
+        ctx.fillRect(-5.6, -5.6, 11.2, 1.9);
+
+        ctx.fillStyle = col('#ecfeff', '#f8fafc');
+        ctx.beginPath();
+        ctx.ellipse(-2.8, -2.4, 1.9, 1.3, 0, 0, Math.PI * 2);
+        ctx.ellipse(2.8, -2.4, 1.9, 1.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = col('#0284c7', '#475569');
+        ctx.beginPath();
+        ctx.arc(-2.8, -2.4, 0.9, 0, Math.PI * 2);
+        ctx.arc(2.8, -2.4, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-1.5, -4.0);
+        ctx.lineTo(1.5, -4.0);
+        ctx.lineTo(2.4, 3.2);
+        ctx.lineTo(-2.4, 3.2);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, col('#fde68a', '#e2e8f0'), goldInk, 1.0);
+
+        // Boca recta serena
+        ctx.strokeStyle = goldInk;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-3.4, 5.6);
+        ctx.lineTo(3.4, 5.6);
+        ctx.stroke();
       } else {
         // Ushuaia: Brújula Austral del Fin del Mundo (turquesa y latón)
         // Argolla superior de latón
@@ -1338,31 +1593,35 @@
         SpriteBank.fillAndStroke(ctx, col('#fef08a', '#f8fafc'), goldInk, 1.0);
       }
 
-      // 3. Destellos o insignia de verificación en modo ghost
-      if (ghost) {
-        ctx.globalAlpha = 0.85;
-        ctx.beginPath();
-        ctx.arc(9.2, 9.2, 5.2, 0, Math.PI * 2);
-        SpriteBank.fillAndStroke(ctx, '#334155', '#e2e8f0', 1.3);
-        ctx.strokeStyle = '#4ade80';
-        ctx.lineWidth = 1.8;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(6.7, 9.2);
-        ctx.lineTo(8.5, 11.1);
-        ctx.lineTo(11.9, 7.4);
-        ctx.stroke();
-      } else {
-        const sparkles = [
-          { sx: -12.5, sy: -10.5, phase: 0.0, size: 3.6, col: '#fef9c3' },
-          { sx: 12.8, sy: -9.5, phase: 2.1, size: 3.2, col: '#fde047' },
-          { sx: 11.5, sy: 10.8, phase: 4.0, size: 2.9, col: '#ffffff' }
-        ];
-        sparkles.forEach((sp) => {
-          const s = (0.35 + 0.65 * Math.abs(Math.sin(t * 2.4 + sp.phase))) * sp.size;
-          drawSparkStar(sp.sx, sp.sy, s, sp.col, '#92400e');
-        });
+      // 3. Destellos o insignia de verificación en modo ghost (omitidos en modo objeto puro)
+      if (!omitSparkles) {
+        if (ghost) {
+          if (!omitAura) {
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.arc(9.2, 9.2, 5.2, 0, Math.PI * 2);
+            SpriteBank.fillAndStroke(ctx, '#334155', '#e2e8f0', 1.3);
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 1.8;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(6.7, 9.2);
+            ctx.lineTo(8.5, 11.1);
+            ctx.lineTo(11.9, 7.4);
+            ctx.stroke();
+          }
+        } else {
+          const sparkles = [
+            { sx: -12.5, sy: -10.5, phase: 0.0, size: 3.6, col: '#fef9c3' },
+            { sx: 12.8, sy: -9.5, phase: 2.1, size: 3.2, col: '#fde047' },
+            { sx: 11.5, sy: 10.8, phase: 4.0, size: 2.9, col: '#ffffff' }
+          ];
+          sparkles.forEach((sp) => {
+            const s = (0.35 + 0.65 * Math.abs(Math.sin(t * 2.4 + sp.phase))) * sp.size;
+            drawSparkStar(sp.sx, sp.sy, s, sp.col, '#92400e');
+          });
+        }
       }
 
       ctx.restore();
@@ -3075,22 +3334,1113 @@
       ctx.restore();
     }
 
-    drawFlagHD(ctx, x, y, time, city = 'barcelona') {
+    setGoalArrivalState(state = null) {
+      this.goalArrivalAnimState = state;
+    }
+
+    /**
+     * Meta monumental y exageradamente festiva exclusiva para niveles de Bonus Frenético
+     * (sin texto ni letras en estandarte ni medallón; fuegos artificiales, confeti continuo,
+     * mástil dorado gigante con estrella de 5 puntas, estandarte azul marino con estrellas y borlas doradas,
+     * y medallón gigante de estrella dorada con corona de laureles violetas y dorados).
+     */
+    drawBonusGoalMonumentHD(ctx, x, y, time, goalState = null) {
+      const celebrating = Boolean(goalState && goalState.celebrating);
+      const flagDropProgress = celebrating
+        ? Math.max(0, Math.min(1, Number(goalState.flagDropProgress) || 0))
+        : 0;
+      const pulleyAngle = celebrating
+        ? Number(goalState.pulleyAngle) || 0
+        : Math.sin(time * 1.6) * 0.16;
+      const bellSwing = celebrating
+        ? Number(goalState.bellSwing) || 0
+        : Math.sin(time * 2.3) * 0.04;
+      const ropePullY = celebrating ? Number(goalState.ropePullY) || 0 : 0;
+      const shockwaveTime =
+        goalState && goalState.shockwaveActive ? Number(goalState.shockwaveTime) || 0 : -1;
+      const completeFlash = celebrating
+        ? Math.max(0, Math.min(1, Number(goalState.completeFlash) || 0))
+        : 0;
+
+      const groundY = 136;
+      const mastX = 6;
+      const mastTopY = -176;
+      const crownStarY = -198;
+      const pulleyX = 16.5;
+      const pulleyY = -162;
+      const bellPivotX = 24;
+      const bellPivotY = 17;
+
+      const drawFivePointStarPath = (cx, cy, outerR, innerR, rotOffset = -Math.PI * 0.5) => {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = rotOffset + (i * Math.PI) / 5;
+          const px = cx + Math.cos(a) * r;
+          const py = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      };
+
+      const drawFacetedGoldStar3D = (cx, cy, outerR, innerR, rotOffset = -Math.PI * 0.5, lineW = 2.4) => {
+        const pts = [];
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = rotOffset + (i * Math.PI) / 5;
+          pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+        }
+        // Facetas biseladas 3D alternando luz especular y oro cálido
+        const facetPalette = [
+          '#fef9c3', '#d97706',
+          '#fde047', '#b45309',
+          '#fef08a', '#92400e',
+          '#fbbf24', '#b45309',
+          '#fef9c3', '#d97706'
+        ];
+        for (let i = 0; i < 10; i++) {
+          const nxt = pts[(i + 1) % 10];
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.lineTo(nxt.x, nxt.y);
+          ctx.closePath();
+          ctx.fillStyle = facetPalette[i];
+          ctx.fill();
+        }
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+          else ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = lineW;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Realce interior de aristas hacia el vértice central
+        ctx.strokeStyle = 'rgba(254, 249, 195, 0.65)';
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < 10; i += 2) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.stroke();
+        }
+      };
+
+      const drawSparkle4 = (sx, sy, rad, col = '#fef9c3', alpha = 1) => {
+        if (alpha <= 0.02 || rad <= 0.4) return;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        const ir = rad * 0.24;
+        ctx.moveTo(sx, sy - rad);
+        ctx.lineTo(sx + ir, sy - ir);
+        ctx.lineTo(sx + rad, sy);
+        ctx.lineTo(sx + ir, sy + ir);
+        ctx.lineTo(sx, sy + rad);
+        ctx.lineTo(sx - ir, sy + ir);
+        ctx.lineTo(sx - rad, sy);
+        ctx.lineTo(sx - ir, sy - ir);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const drawSkyFirework = (fx, fy, period, phase, maxR, colA, colB, spokes = 14) => {
+        const speedMul = celebrating ? 1.65 : 1.0;
+        const cycle = ((time * speedMul + phase) % period) / period;
+        if (cycle > 0.84) return;
+        const prog = cycle / 0.84;
+        const ease = 1 - Math.pow(1 - prog, 2.2);
+        const radius = maxR * (0.18 + 0.82 * ease);
+        const fade = prog < 0.25 ? prog / 0.25 : Math.pow(1 - (prog - 0.25) / 0.75, 1.35);
+        if (fade <= 0.03) return;
+
+        ctx.save();
+        const coreGlow = ctx.createRadialGradient(fx, fy, 1, fx, fy, radius * 0.72);
+        coreGlow.addColorStop(0, `rgba(255, 255, 255, ${(fade * 0.55).toFixed(3)})`);
+        coreGlow.addColorStop(0.45, `rgba(253, 224, 71, ${(fade * 0.22).toFixed(3)})`);
+        coreGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = coreGlow;
+        ctx.beginPath();
+        ctx.arc(fx, fy, radius * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineCap = 'round';
+        for (let s = 0; s < spokes; s++) {
+          const ang = (s / spokes) * Math.PI * 2 + phase * 0.7;
+          const rIn = radius * (0.16 + prog * 0.26);
+          const rOut = radius * (s % 2 === 0 ? 1.0 : 0.78);
+          const droop = prog * prog * 8.5;
+          const x1 = fx + Math.cos(ang) * rIn;
+          const y1 = fy + Math.sin(ang) * rIn + droop * 0.35;
+          const x2 = fx + Math.cos(ang) * rOut;
+          const y2 = fy + Math.sin(ang) * rOut + droop;
+
+          ctx.strokeStyle = s % 2 === 0 ? colA : colB;
+          ctx.globalAlpha = fade * 0.92;
+          ctx.lineWidth = s % 2 === 0 ? 2.1 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5 - 2.2, x2, y2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#fef9c3';
+          ctx.globalAlpha = fade;
+          ctx.beginPath();
+          ctx.arc(x2, y2, s % 2 === 0 ? 2.1 : 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
       ctx.save();
       ctx.translate(x, y);
 
-      // Base y mástil metálico con brillo
-      SpriteBank.drawCapsule(ctx, 6, 0, 6, 68, 3.0, '#e2e8f0', '#0f172a', 2.2);
+      // 0. Resplandor áureo monumental detrás del mástil + fuegos artificiales en el cielo
+      const auraPulse = 0.5 + 0.5 * Math.sin(time * (celebrating ? 8.5 : 3.2));
+      const grandHaloR = celebrating ? 128 + auraPulse * 18 : 96 + auraPulse * 12;
+      const skyAura = ctx.createRadialGradient(mastX, crownStarY + 24, 6, mastX, crownStarY + 24, grandHaloR);
+      skyAura.addColorStop(0, `rgba(254, 249, 195, ${(celebrating ? 0.56 : 0.36).toFixed(3)})`);
+      skyAura.addColorStop(0.42, `rgba(250, 204, 21, ${(celebrating ? 0.28 : 0.16).toFixed(3)})`);
+      skyAura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = skyAura;
       ctx.beginPath();
-      ctx.arc(6, -2, 5.2, 0, Math.PI * 2);
-      SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 2.0);
+      ctx.arc(mastX, crownStarY + 24, grandHaloR, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Bandera ondeando con curvas Bézier
+      drawSkyFirework(-58, -166, 2.35, 0.15, celebrating ? 46 : 36, '#f43f5e', '#fde047', 16);
+      drawSkyFirework(82, -182, 2.65, 1.05, celebrating ? 48 : 38, '#38bdf8', '#4ade80', 16);
+      drawSkyFirework(-12, -214, 2.95, 1.95, celebrating ? 42 : 30, '#a855f7', '#fb923c', 14);
+      if (celebrating) {
+        drawSkyFirework(122, -148, 1.85, 0.55, 44, '#fde047', '#f472b6', 16);
+        drawSkyFirework(-92, -134, 2.05, 1.35, 40, '#4ade80', '#38bdf8', 14);
+        drawSkyFirework(38, -218, 1.75, 0.95, 44, '#fb923c', '#fef08a', 16);
+      }
+
+      // 1. Guirnaldas festivas de banderines coloridos desde el brazo izquierdo hacia la cima del mástil
+      const pennantPalette = ['#ef4444', '#38bdf8', '#fde047', '#4ade80', '#a855f7', '#fb923c', '#f472b6'];
+      const drawPennantGarland = (x0, y0, cxCtrl, cyCtrl, x1, y1, count, phaseShift) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cxCtrl, cyCtrl, x1, y1);
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cxCtrl, cyCtrl, x1, y1);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        for (let p = 0; p < count; p++) {
+          const u = (p + 0.5) / count;
+          const inv = 1 - u;
+          const px = inv * inv * x0 + 2 * inv * u * cxCtrl + u * u * x1;
+          const py = inv * inv * y0 + 2 * inv * u * cyCtrl + u * u * y1;
+          const tx = 2 * inv * (cxCtrl - x0) + 2 * u * (x1 - cxCtrl);
+          const ty = 2 * inv * (cyCtrl - y0) + 2 * u * (y1 - cyCtrl);
+          const tLen = Math.max(1, Math.hypot(tx, ty));
+          const ux = tx / tLen;
+          const uy = ty / tLen;
+          const flutter = Math.sin(time * (celebrating ? 12.5 : 5.4) + p * 0.9 + phaseShift) * 2.2;
+          const halfBase = 5.4;
+          ctx.beginPath();
+          ctx.moveTo(px - ux * halfBase, py - uy * halfBase);
+          ctx.lineTo(px + ux * halfBase, py + uy * halfBase);
+          ctx.lineTo(px + flutter, py + 12.5);
+          ctx.closePath();
+          SpriteBank.fillAndStroke(ctx, pennantPalette[(p + phaseShift) % pennantPalette.length], '#0f172a', 1.35);
+        }
+        ctx.restore();
+      };
+      drawPennantGarland(-88, -104, -44, -112, mastX - 4, -168, 7, 0);
+      drawPennantGarland(-88, -104, -46, -84, mastX - 4, -124, 5, 3);
+
+      // Tensor oblicuo dorado de soporte bajo la punta del brazo izquierdo
+      SpriteBank.drawCapsule(ctx, -84, -104, -68, -68, 1.8, '#f59e0b', '#0f172a', 1.4);
+
+      // 2. Circuito dorado de driza y polea del gran estandarte
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(13.5, pulleyY);
+      ctx.lineTo(13.5, -42);
+      ctx.moveTo(19.2, pulleyY);
+      ctx.lineTo(19.2, -42);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(13.5, pulleyY);
+      ctx.lineTo(13.5, -42);
+      ctx.moveTo(19.2, pulleyY);
+      ctx.lineTo(19.2, -42);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 4.5]);
+      ctx.lineDashOffset = -(pulleyAngle * 6.5);
+      ctx.beginPath();
+      ctx.moveTo(13.5, pulleyY + 2);
+      ctx.lineTo(13.5, -44);
+      ctx.stroke();
+      ctx.lineDashOffset = pulleyAngle * 6.5;
+      ctx.beginPath();
+      ctx.moveTo(19.2, pulleyY + 2);
+      ctx.lineTo(19.2, -44);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // 3. ESTANDARTE ENORME (Lado derecho: azul marino profundo + estrellas doradas + bordes rojo/oro + borlas doradas, SIN LETRAS)
+      const bannerX = 13;
+      const bannerW = 134;
+      const bannerH = 68;
+      const bannerNotchX = bannerX + bannerW - 24;
+      const waveSpd = celebrating ? 7.8 : 4.4;
+      const waveAmp = celebrating ? 1.22 : 1.0;
+      const w1 = Math.sin(time * waveSpd) * 7.5 * waveAmp;
+      const w2 = Math.cos(time * waveSpd - 0.55) * 9.0 * waveAmp;
+      const wTip = Math.sin(time * waveSpd - 1.25) * 6.5 * waveAmp;
+      const bannerSlideY = -162 + flagDropProgress * 34; // Queda siempre muy por encima del cartel derecho
+
+      const evalBannerTopY = (u) => {
+        const inv = 1 - u;
+        return (
+          inv * inv * inv * 0 +
+          3 * inv * inv * u * (-8 + w1) +
+          3 * inv * u * u * (10 - w2) +
+          u * u * u * (-5 + wTip)
+        );
+      };
+      const evalBannerBotY = (u) => bannerH + evalBannerTopY(u);
+
+      const traceBannerShape = (insetY = 0, rightInsetX = 0) => {
+        const xL = bannerX;
+        const xR = bannerX + bannerW - rightInsetX;
+        const xNotch = bannerNotchX - rightInsetX * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(xL, insetY);
+        ctx.bezierCurveTo(
+          xL + bannerW * 0.33,
+          insetY - 8 + w1,
+          xL + bannerW * 0.68,
+          insetY + 10 - w2,
+          xR,
+          insetY - 5 + wTip
+        );
+        ctx.quadraticCurveTo(
+          xNotch + 6,
+          bannerH * 0.30 + wTip * 0.65,
+          xNotch,
+          bannerH * 0.50 + (w2 + wTip) * 0.42
+        );
+        ctx.quadraticCurveTo(
+          xNotch + 6,
+          bannerH * 0.70 + wTip * 0.65,
+          xR,
+          bannerH - insetY - 5 + wTip
+        );
+        ctx.bezierCurveTo(
+          xL + bannerW * 0.68,
+          bannerH - insetY + 10 - w2,
+          xL + bannerW * 0.33,
+          bannerH - insetY - 8 + w1,
+          xL,
+          bannerH - insetY
+        );
+        ctx.closePath();
+      };
+
+      ctx.save();
+      ctx.translate(0, bannerSlideY);
+
+      // Argollas doradas que sujetan el estandarte al mástil
+      for (let hk = 0; hk < 4; hk++) {
+        const hy = 4 + (hk * (bannerH - 8)) / 3;
+        ctx.beginPath();
+        ctx.roundRect(8.5, hy - 2.4, 7.2, 4.8, 2);
+        SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 1.5);
+      }
+
+      // 3a. Borlas / flecos dorados colgando a lo largo de todo el borde curvo inferior
+      const fringeCount = 26;
+      for (let f = 0; f < fringeCount; f++) {
+        const u = (f + 0.35) / fringeCount;
+        const fx = bannerX + 2 + u * (bannerW - 5);
+        const fy = evalBannerBotY(u) - 1;
+        const sway = Math.sin(time * (celebrating ? 13 : 6.2) + f * 0.55) * 1.9;
+        const fLen = 9.5 + (f % 2) * 2.0;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx + sway, fy + fLen);
+        ctx.stroke();
+
+        ctx.strokeStyle = f % 2 === 0 ? '#fde047' : '#f59e0b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx + sway, fy + fLen);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(fx + sway, fy + fLen + 0.8, 1.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3b. Cuerpo del estandarte recortado con bordes rojo/dorado y campo azul marino estrellado
+      ctx.save();
+      traceBannerShape(0, 0);
+      ctx.clip();
+
+      // Capa exterior dorada
+      const goldTrimGrad = ctx.createLinearGradient(bannerX, -14, bannerX, bannerH + 14);
+      goldTrimGrad.addColorStop(0, '#fef08a');
+      goldTrimGrad.addColorStop(0.5, '#f59e0b');
+      goldTrimGrad.addColorStop(1, '#fde047');
+      ctx.fillStyle = goldTrimGrad;
+      ctx.fillRect(bannerX - 4, -24, bannerW + 12, bannerH + 48);
+
+      // Franja carmesí real (bordes curvos rojo intenso)
+      traceBannerShape(3.2, 3.6);
+      const redBandGrad = ctx.createLinearGradient(bannerX, 0, bannerX + bannerW, bannerH);
+      redBandGrad.addColorStop(0, '#991b1b');
+      redBandGrad.addColorStop(0.5, '#dc2626');
+      redBandGrad.addColorStop(1, '#b91c1c');
+      ctx.fillStyle = redBandGrad;
+      ctx.fill();
+
+      // Filete dorado interior entre la banda roja y el campo azul marino
+      traceBannerShape(10.2, 10.5);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+
+      // Campo central azul marino profundo
+      traceBannerShape(12.6, 13.0);
+      const navyGrad = ctx.createLinearGradient(bannerX, 8, bannerX + bannerW, bannerH - 8);
+      navyGrad.addColorStop(0, '#091533');
+      navyGrad.addColorStop(0.38, '#172554');
+      navyGrad.addColorStop(0.72, '#1e3a8a');
+      navyGrad.addColorStop(1, '#0b193c');
+      ctx.fillStyle = navyGrad;
+      ctx.fill();
+
+      // Pliegues de seda ondulantes sobre el azul marino
+      const silkFoldGrad = ctx.createLinearGradient(bannerX, 0, bannerX + bannerW, 0);
+      silkFoldGrad.addColorStop(0, 'rgba(255,255,255,0.12)');
+      silkFoldGrad.addColorStop(0.28, 'rgba(15,23,42,0.18)');
+      silkFoldGrad.addColorStop(0.56, 'rgba(255,255,255,0.15)');
+      silkFoldGrad.addColorStop(0.82, 'rgba(2,6,23,0.22)');
+      silkFoldGrad.addColorStop(1, 'rgba(255,255,255,0.10)');
+      ctx.fillStyle = silkFoldGrad;
+      ctx.fillRect(bannerX, -20, bannerW + 8, bannerH + 40);
+
+      // Estrella dorada central del estandarte + hojas de laurel doradas + constelación de estrellas (CERO TEXTO)
+      const centerU = 0.44;
+      const centerStarX = bannerX + bannerW * centerU;
+      const centerStarY = evalBannerTopY(centerU) + bannerH * 0.50;
+      drawFacetedGoldStar3D(centerStarX, centerStarY, 12.6, 5.5, -Math.PI * 0.5, 1.5);
+
+      // Ramas doradas curvas a ambos lados de la estrella central del estandarte
+      for (const side of [-1, 1]) {
+        for (let lf = 0; lf < 4; lf++) {
+          const lx = centerStarX + side * (15 + lf * 5.2);
+          const ly = centerStarY + 5.5 - lf * 2.6 + side * 0.4;
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(side * (-0.55 + lf * 0.22));
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 4.4, 1.9, 0, 0, Math.PI * 2);
+          SpriteBank.fillAndStroke(ctx, lf % 2 === 0 ? '#fde047' : '#f59e0b', '#78350f', 0.8);
+          ctx.restore();
+        }
+      }
+
+      // Constelación de estrellas doradas repartidas por el paño azul marino
+      const bannerStars = [
+        { u: 0.14, v: 0.34, r: 4.6 },
+        { u: 0.18, v: 0.68, r: 3.8 },
+        { u: 0.28, v: 0.28, r: 3.6 },
+        { u: 0.29, v: 0.72, r: 4.8 },
+        { u: 0.42, v: 0.25, r: 3.4 },
+        { u: 0.46, v: 0.76, r: 3.4 },
+        { u: 0.59, v: 0.30, r: 4.8 },
+        { u: 0.62, v: 0.70, r: 4.0 },
+        { u: 0.73, v: 0.40, r: 5.2 },
+        { u: 0.75, v: 0.66, r: 3.6 },
+        { u: 0.84, v: 0.30, r: 3.5 }
+      ];
+      for (let bs = 0; bs < bannerStars.length; bs++) {
+        const st = bannerStars[bs];
+        const sx = bannerX + bannerW * st.u;
+        const sy = evalBannerTopY(st.u) + bannerH * st.v;
+        const twinkle = 0.88 + 0.18 * Math.sin(time * 5.5 + bs * 1.1);
+        drawFivePointStarPath(sx, sy, st.r * twinkle, st.r * 0.44 * twinkle);
+        SpriteBank.fillAndStroke(ctx, bs % 2 === 0 ? '#fef08a' : '#fbbf24', '#78350f', 0.85);
+      }
+      ctx.restore();
+
+      // Contorno exterior nítido del gran estandarte
+      traceBannerShape(0, 0);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      if (completeFlash > 0.02) {
+        const bGlow = ctx.createRadialGradient(bannerX + 64, bannerH * 0.5, 6, bannerX + 64, bannerH * 0.5, 76);
+        bGlow.addColorStop(0, `rgba(255, 255, 255, ${(completeFlash * 0.90).toFixed(3)})`);
+        bGlow.addColorStop(0.5, `rgba(253, 224, 71, ${(completeFlash * 0.62).toFixed(3)})`);
+        bGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = bGlow;
+        ctx.beginPath();
+        ctx.arc(bannerX + 64, bannerH * 0.5, 76, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 4. BRAZO ORNAMENTAL IZQUIERDO + MEDALLÓN GIGANTE DE ESTRELLA DORADA Y LAURELES VIOLETAS/DORADOS (SIN LETRAS)
+      // Ménsula de volutas de oro forjado uniendo el brazo izquierdo con el mástil
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-36, -100);
+      ctx.quadraticCurveTo(-12, -96, mastX - 5, -74);
+      ctx.stroke();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-36, -100);
+      ctx.quadraticCurveTo(-12, -96, mastX - 5, -74);
+      ctx.stroke();
+
+      // Volutas decorativas bajo el travesaño izquierdo
+      for (const vxPos of [-66, -24]) {
+        ctx.beginPath();
+        ctx.arc(vxPos, -95.5, 4.4, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.5);
+      }
+      ctx.restore();
+
+      // Travesaño horizontal dorado grueso con remate esférico izquierdo
+      SpriteBank.drawCapsule(ctx, -90, -102, mastX + 18, -102, 4.2, '#fbbf24', '#0f172a', 2.2);
+      ctx.strokeStyle = '#fef9c3';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-86, -103.6);
+      ctx.lineTo(mastX + 14, -103.6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-93, -102, 5.2, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 2.0);
+      ctx.beginPath();
+      ctx.arc(mastX + 20, -102, 4.2, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 1.8);
+
+      // Cadenas doradas de suspensión del medallón gigante
+      const medAnchorX = -46;
+      const medSway = Math.sin(time * (celebrating ? 8.5 : 2.6)) * (celebrating ? 0.085 : 0.028);
+      SpriteBank.drawCapsule(ctx, -64, -100, -58, -78, 2.0, '#fde047', '#0f172a', 1.5);
+      SpriteBank.drawCapsule(ctx, -28, -100, -34, -78, 2.0, '#fde047', '#0f172a', 1.5);
+
+      ctx.save();
+      ctx.translate(medAnchorX, -98);
+      ctx.rotate(medSway);
+      ctx.translate(0, 48); // Centro del medallón en (medAnchorX, -50)
+
+      // Resplandor posterior del medallón
+      const medGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, celebrating ? 56 : 46);
+      medGlow.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+      medGlow.addColorStop(0.58, 'rgba(168, 85, 247, 0.18)');
+      medGlow.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = medGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, celebrating ? 56 : 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Broche floral esmeralda/dorado superior del medallón
+      for (const sgn of [-1, 1]) {
+        ctx.save();
+        ctx.translate(sgn * 9, -31);
+        ctx.rotate(sgn * -0.48);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 7.2, 3.3, 0, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#22c55e', '#0f172a', 1.5);
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(0, -33.5, 4.6, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 1.7);
+
+      // Disco circular dorado macizo de fondo del medallón
+      const medDiskGrad = ctx.createRadialGradient(-8, -10, 4, 0, 0, 33);
+      medDiskGrad.addColorStop(0, '#fef9c3');
+      medDiskGrad.addColorStop(0.48, '#fbbf24');
+      medDiskGrad.addColorStop(0.82, '#d97706');
+      medDiskGrad.addColorStop(1, '#78350f');
+      ctx.beginPath();
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, medDiskGrad, '#0f172a', 2.4);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fillStyle = '#4c1d95';
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Corona exuberante de LAURELES VIOLETAS Y DORADOS rodeando el medallón
+      const leafCount = 9;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < leafCount; i++) {
+          const frac = i / (leafCount - 1);
+          // Va desde abajo (cerca de PI/2) subiendo por el costado hasta arriba (-PI*0.36)
+          const baseAng = side > 0
+            ? Math.PI * 0.44 - frac * Math.PI * 0.78
+            : Math.PI * 0.56 + frac * Math.PI * 0.78;
+          const wreathR = 32.5;
+          const lx = Math.cos(baseAng) * wreathR;
+          const ly = Math.sin(baseAng) * wreathR;
+
+          // Hoja exterior violeta imperial + nervadura amatista
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(baseAng + (side > 0 ? -Math.PI * 0.34 : Math.PI * 0.34));
+          ctx.beginPath();
+          ctx.moveTo(-7.2, 0);
+          ctx.quadraticCurveTo(0, -4.6, 7.6, 0);
+          ctx.quadraticCurveTo(0, 4.6, -7.2, 0);
+          ctx.closePath();
+          const purpleLeafGrad = ctx.createLinearGradient(-7, -3, 7, 3);
+          purpleLeafGrad.addColorStop(0, '#a855f7');
+          purpleLeafGrad.addColorStop(0.55, '#7e22ce');
+          purpleLeafGrad.addColorStop(1, '#581c87');
+          SpriteBank.fillAndStroke(ctx, purpleLeafGrad, '#0f172a', 1.45);
+          ctx.strokeStyle = '#e9d5ff';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(-4.8, 0);
+          ctx.lineTo(5.0, 0);
+          ctx.stroke();
+          ctx.restore();
+
+          // Hoja interior dorada entrelazada
+          const inAng = baseAng + (side > 0 ? -0.05 : 0.05);
+          const gx = Math.cos(inAng) * 28.2;
+          const gy = Math.sin(inAng) * 28.2;
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(inAng + (side > 0 ? -Math.PI * 0.52 : Math.PI * 0.52));
+          ctx.beginPath();
+          ctx.moveTo(-5.8, 0);
+          ctx.quadraticCurveTo(0, -3.5, 6.2, 0);
+          ctx.quadraticCurveTo(0, 3.5, -5.8, 0);
+          ctx.closePath();
+          SpriteBank.fillAndStroke(ctx, i % 2 === 0 ? '#fde047' : '#f59e0b', '#0f172a', 1.25);
+          ctx.restore();
+        }
+      }
+
+      // Gema cabujón púrpura/rubí engarzada en oro en la base de la corona de laureles
+      ctx.beginPath();
+      ctx.ellipse(0, 33.5, 7.6, 5.8, 0, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.8);
+      const gemGrad = ctx.createRadialGradient(-1.8, 31.8, 0.8, 0, 33.5, 5.5);
+      gemGrad.addColorStop(0, '#fbcfe8');
+      gemGrad.addColorStop(0.45, '#db2777');
+      gemGrad.addColorStop(1, '#701a75');
+      ctx.beginPath();
+      ctx.ellipse(0, 33.5, 5.2, 3.8, 0, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, gemGrad, '#4a044e', 1.1);
+
+      // Estrella dorada 3D gigante en el corazón del medallón (SIN TEXTO)
+      drawFacetedGoldStar3D(0, -1, 27.5, 12.0, -Math.PI * 0.5, 2.3);
+      ctx.restore();
+
+      // 5. MÁSTIL DORADO GIGANTE CON RELIEVE + ESTRELLA DORADA GIGANTE DE 5 PUNTAS EN LA CIMA
+      const mastGrad = ctx.createLinearGradient(mastX - 7.5, 0, mastX + 7.5, 0);
+      mastGrad.addColorStop(0, '#92400e');
+      mastGrad.addColorStop(0.22, '#f59e0b');
+      mastGrad.addColorStop(0.46, '#fef9c3');
+      mastGrad.addColorStop(0.72, '#fbbf24');
+      mastGrad.addColorStop(1, '#78350f');
+      ctx.beginPath();
+      ctx.roundRect(mastX - 7.0, mastTopY, 14.0, groundY - 42 - mastTopY, 4.5);
+      SpriteBank.fillAndStroke(ctx, mastGrad, '#0f172a', 2.4);
+
+      // Estrías verticales en bajorrelieve a lo largo del fuste dorado
+      ctx.strokeStyle = 'rgba(120, 53, 15, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(mastX - 2.6, mastTopY + 8);
+      ctx.lineTo(mastX - 2.6, groundY - 48);
+      ctx.moveTo(mastX + 2.8, mastTopY + 8);
+      ctx.lineTo(mastX + 2.8, groundY - 48);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(mastX - 0.6, mastTopY + 8);
+      ctx.lineTo(mastX - 0.6, groundY - 48);
+      ctx.stroke();
+
+      // Anillos dorados repujados con remaches perlados
+      const bonusRingYs = [-166, -138, -102, -44, 15, 58];
+      for (let r = 0; r < bonusRingYs.length; r++) {
+        const ry = bonusRingYs[r];
+        ctx.beginPath();
+        ctx.roundRect(mastX - 9.2, ry - 2.6, 18.4, 5.2, 2.2);
+        SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 1.7);
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(mastX - 4.2, ry, 1.1, 0, Math.PI * 2);
+        ctx.arc(mastX + 4.2, ry, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Polea dorada superior e inferior del gran estandarte
+      ctx.save();
+      ctx.translate(pulleyX, pulleyY);
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.8, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 1.8);
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#78350f';
+      ctx.fill();
+      ctx.rotate(pulleyAngle);
+      ctx.strokeStyle = '#fef9c3';
+      ctx.lineWidth = 1.6;
+      for (let sp = 0; sp < 4; sp++) {
+        const ang = sp * Math.PI * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * -4.4, Math.sin(ang) * -4.4);
+        ctx.lineTo(Math.cos(ang) * 4.4, Math.sin(ang) * 4.4);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Capitel real dorado bajo la estrella de la cima
+      ctx.beginPath();
+      ctx.moveTo(mastX - 12, mastTopY - 2);
+      ctx.lineTo(mastX + 12, mastTopY - 2);
+      ctx.lineTo(mastX + 8.5, mastTopY + 7);
+      ctx.lineTo(mastX - 8.5, mastTopY + 7);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.9);
+
+      // Halo radiante y rayos pulsantes de la ESTRELLA DORADA GIGANTE DE 5 PUNTAS en la cima
+      const crownPulse = 1 + Math.sin(time * (celebrating ? 10 : 4.2)) * (celebrating ? 0.14 : 0.07);
+      const crownHaloR = (celebrating ? 58 : 44) * crownPulse;
+      const crownHalo = ctx.createRadialGradient(mastX, crownStarY, 3, mastX, crownStarY, crownHaloR);
+      crownHalo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      crownHalo.addColorStop(0.32, 'rgba(254, 240, 138, 0.72)');
+      crownHalo.addColorStop(0.68, 'rgba(250, 204, 21, 0.26)');
+      crownHalo.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = crownHalo;
+      ctx.beginPath();
+      ctx.arc(mastX, crownStarY, crownHaloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(mastX, crownStarY);
+      ctx.rotate(time * (celebrating ? 1.15 : 0.35));
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.72)';
+      ctx.lineWidth = 2.0;
+      for (let ryIdx = 0; ryIdx < 8; ryIdx++) {
+        const ra = (ryIdx * Math.PI) / 4;
+        const rLen = (ryIdx % 2 === 0 ? 38 : 29) * crownPulse;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ra) * 12, Math.sin(ra) * 12);
+        ctx.lineTo(Math.cos(ra) * rLen, Math.sin(ra) * rLen);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(mastX, crownStarY);
+      ctx.scale(crownPulse, crownPulse);
+      drawFacetedGoldStar3D(0, 0, 26.0, 11.2, -Math.PI * 0.5, 2.4);
+      ctx.restore();
+
+      // 6. PEDESTAL DORADO / ORNAMENTAL FESTIVO apoyado exactamente en groundY = 136
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(mastX, groundY, 38, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Alfombra festiva de confeti posado alrededor del pedestal
+      const groundConfettiCols = ['#f43f5e', '#fde047', '#38bdf8', '#4ade80', '#a855f7', '#fb923c'];
+      for (let gc = 0; gc < 18; gc++) {
+        const gx = mastX - 54 + gc * 6.2 + Math.sin(gc * 2.7) * 2.5;
+        const gy = groundY - 1.5 + (gc % 3) * 0.9;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(Math.sin(gc * 1.9) * 0.5);
+        ctx.fillStyle = groundConfettiCols[gc % groundConfettiCols.length];
+        ctx.fillRect(-2.6, -1.1, 5.2, 2.2);
+        ctx.restore();
+      }
+
+      const pedGoldGrad = ctx.createLinearGradient(mastX - 32, groundY - 52, mastX + 32, groundY);
+      pedGoldGrad.addColorStop(0, '#fef9c3');
+      pedGoldGrad.addColorStop(0.32, '#fde047');
+      pedGoldGrad.addColorStop(0.68, '#f59e0b');
+      pedGoldGrad.addColorStop(1, '#b45309');
+
+      // Escalón dorado inferior e intermedio
+      ctx.beginPath();
+      ctx.roundRect(mastX - 32, groundY - 8.5, 64, 8.5, 3);
+      SpriteBank.fillAndStroke(ctx, pedGoldGrad, '#0f172a', 2.2);
+
+      ctx.beginPath();
+      ctx.roundRect(mastX - 25, groundY - 17, 50, 9.0, 2.8);
+      SpriteBank.fillAndStroke(ctx, pedGoldGrad, '#0f172a', 2.1);
+
+      // Dado ornamental dorado con tablero cincelado y joya central
+      ctx.beginPath();
+      ctx.roundRect(mastX - 18, groundY - 41, 36, 24.5, 3);
+      SpriteBank.fillAndStroke(ctx, pedGoldGrad, '#0f172a', 2.2);
+
+      ctx.beginPath();
+      ctx.roundRect(mastX - 12.5, groundY - 36.5, 25, 15.5, 2);
+      SpriteBank.fillAndStroke(ctx, '#b45309', '#78350f', 1.4);
+
+      drawFivePointStarPath(mastX, groundY - 28.8, 6.4, 2.8);
+      SpriteBank.fillAndStroke(ctx, '#fef9c3', '#0f172a', 1.2);
+
+      // Cornisa superior y collarín acampanado dorado
+      ctx.beginPath();
+      ctx.roundRect(mastX - 21, groundY - 46, 42, 5.5, 2.2);
+      SpriteBank.fillAndStroke(ctx, '#fef08a', '#0f172a', 1.9);
+
+      ctx.beginPath();
+      ctx.moveTo(mastX - 14, groundY - 46);
+      ctx.quadraticCurveTo(mastX - 11, groundY - 54, mastX - 7, groundY - 54);
+      ctx.lineTo(mastX + 7, groundY - 54);
+      ctx.quadraticCurveTo(mastX + 11, groundY - 54, mastX + 14, groundY - 46);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, pedGoldGrad, '#0f172a', 1.9);
+
+      // Destello estelar brillante sobre el pedestal dorado
+      const baseGleam = 0.65 + 0.35 * Math.sin(time * 6.5);
+      drawSparkle4(mastX - 5, groundY - 39, 9.5 * baseGleam, '#ffffff', 0.92);
+
+      // 7. Campana dorada real + soga y borla accesible (~48 px sobre el suelo)
+      SpriteBank.drawCapsule(
+        ctx,
+        mastX + 6.5,
+        bellPivotY - 2,
+        bellPivotX + 4,
+        bellPivotY - 2,
+        2.4,
+        '#fde047',
+        '#0f172a',
+        1.7
+      );
+
+      if (shockwaveTime >= 0 && shockwaveTime < 1.45) {
+        const bellCenterY = bellPivotY + 9;
+        for (let wIdx = 0; wIdx < 4; wIdx++) {
+          const wt = shockwaveTime - wIdx * 0.18;
+          if (wt <= 0 || wt > 0.95) continue;
+          const prog = wt / 0.95;
+          const ringR = 10 + prog * 68;
+          const alpha = Math.pow(1 - prog, 1.4) * 0.9;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(bellPivotX, bellCenterY, ringR, 0, Math.PI * 2);
+          ctx.strokeStyle =
+            wIdx % 2 === 0
+              ? `rgba(253, 224, 71, ${alpha.toFixed(3)})`
+              : `rgba(192, 132, 252, ${(alpha * 0.88).toFixed(3)})`;
+          ctx.lineWidth = 3.0 - prog * 1.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      const ropeStartX = bellPivotX - Math.sin(bellSwing) * 14.5;
+      const ropeStartY = bellPivotY + Math.cos(bellSwing) * 14.5;
+      const idlePulse = 0.5 + 0.5 * Math.sin(time * 5.6);
+      const tasselX = bellPivotX - Math.sin(bellSwing * 1.15) * 8.5;
+      const tasselY = groundY - 48 - ropePullY + (celebrating ? 0 : Math.sin(time * 4.4) * 1.5);
+
+      const tasselGlowR = celebrating ? 16 : 11 + idlePulse * 4.2;
+      const tasselGlow = ctx.createRadialGradient(tasselX, tasselY, 1.5, tasselX, tasselY, tasselGlowR);
+      tasselGlow.addColorStop(0, 'rgba(254, 249, 195, 0.80)');
+      tasselGlow.addColorStop(0.55, 'rgba(250, 204, 21, 0.30)');
+      tasselGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = tasselGlow;
+      ctx.beginPath();
+      ctx.arc(tasselX, tasselY, tasselGlowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      const ropeMidX = (ropeStartX + tasselX) * 0.5 + Math.sin(bellSwing) * 2.5;
+      const ropeMidY = (ropeStartY + tasselY) * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(ropeStartX, ropeStartY);
+      ctx.quadraticCurveTo(ropeMidX, ropeMidY, tasselX, tasselY - 4);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5.6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(ropeStartX, ropeStartY);
+      ctx.quadraticCurveTo(ropeMidX, ropeMidY, tasselX, tasselY - 4);
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(tasselX, tasselY);
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 2.0);
+      ctx.beginPath();
+      ctx.roundRect(-3.8, -6.8, 7.6, 4.0, 1.8);
+      SpriteBank.fillAndStroke(ctx, '#dc2626', '#0f172a', 1.4);
+      ctx.beginPath();
+      ctx.moveTo(-3.0, 3.6);
+      ctx.lineTo(3.0, 3.6);
+      ctx.lineTo(4.8, 9.6);
+      ctx.lineTo(-4.8, 9.6);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, '#ef4444', '#0f172a', 1.3);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(bellPivotX, bellPivotY);
+      ctx.rotate(bellSwing);
+      ctx.beginPath();
+      ctx.arc(Math.sin(bellSwing * 1.4) * 2.2, 16.0, 2.9, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 1.5);
+      const bellGrad = ctx.createLinearGradient(-10, 2, 10, 16);
+      bellGrad.addColorStop(0, '#fef9c3');
+      bellGrad.addColorStop(0.35, '#fde047');
+      bellGrad.addColorStop(0.75, '#f59e0b');
+      bellGrad.addColorStop(1, '#b45309');
+      ctx.beginPath();
+      ctx.moveTo(-4.5, 2.2);
+      ctx.quadraticCurveTo(-6.2, 2.2, -6.6, 6.8);
+      ctx.quadraticCurveTo(-7.2, 12.2, -10.2, 14.6);
+      ctx.quadraticCurveTo(-10.4, 16.0, -8.2, 16.0);
+      ctx.lineTo(8.2, 16.0);
+      ctx.quadraticCurveTo(10.4, 16.0, 10.2, 14.6);
+      ctx.quadraticCurveTo(7.2, 12.2, 6.6, 6.8);
+      ctx.quadraticCurveTo(6.2, 2.2, 4.5, 2.2);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, bellGrad, '#0f172a', 2.0);
+      ctx.restore();
+
+      // 8. Lluvia "pimporroteante" continua de confeti multicolor y chispas doradas alrededor de toda la meta
+      const confettiCount = celebrating ? 52 : 32;
+      const confettiSpanH = 335;
+      for (let c = 0; c < confettiCount; c++) {
+        const seedA = Math.sin(c * 12.9898 + 4.1414) * 43758.5453;
+        const fracX = seedA - Math.floor(seedA);
+        const seedB = Math.sin(c * 78.233 + 1.732) * 24634.6345;
+        const fracPhase = seedB - Math.floor(seedB);
+
+        const fallRate = (celebrating ? 82 : 44) + (c % 5) * 9;
+        const localDrop = (time * fallRate + fracPhase * confettiSpanH) % confettiSpanH;
+        const cy = -202 + localDrop;
+        const spreadX = -104 + fracX * 238;
+        const swayX = Math.sin(time * 3.8 + c * 1.37) * (6 + (c % 3) * 3.2);
+        const cx = spreadX + swayX;
+
+        // No cubrir la zona de cartel de parada/Subte a la derecha (x > 58, y > -26)
+        if (cx > 56 && cy > -28) continue;
+
+        const fadeEdge =
+          localDrop < 24
+            ? localDrop / 24
+            : localDrop > confettiSpanH - 22
+            ? (confettiSpanH - localDrop) / 22
+            : 1;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, fadeEdge * 0.94));
+        ctx.translate(cx, cy);
+        ctx.rotate(time * (2.6 + (c % 4) * 0.8) + c);
+        const flipScale = 0.35 + 0.65 * Math.abs(Math.cos(time * 5.2 + c * 0.9));
+        ctx.scale(1, flipScale);
+        ctx.fillStyle = pennantPalette[c % pennantPalette.length];
+        ctx.fillRect(-3.4, -1.7, 6.8, 3.4);
+        ctx.restore();
+      }
+
+      // Destellos dorados centelleantes flotando alrededor del mástil, medallón y estandarte
+      const sparkleCoords = [
+        [-22, -182], [32, -190], [-74, -124], [-86, -52],
+        [-14, -44], [46, -158], [98, -152], [68, -90],
+        [-34, 18], [34, -22], [-18, 92], [28, 108],
+        [-58, 76], [14, -122]
+      ];
+      const activeSparkles = celebrating ? sparkleCoords.length : 10;
+      for (let sp = 0; sp < activeSparkles; sp++) {
+        const sc = sparkleCoords[sp];
+        const pulse = Math.sin(time * (celebrating ? 9.5 : 4.8) + sp * 1.45);
+        if (pulse <= -0.15) continue;
+        const amp = (pulse + 0.15) / 1.15;
+        drawSparkle4(
+          sc[0] + Math.sin(time * 2.1 + sp) * 2.5,
+          sc[1] + Math.cos(time * 2.4 + sp) * 2.5,
+          (celebrating ? 7.8 : 5.8) * amp,
+          sp % 3 === 0 ? '#ffffff' : '#fef08a',
+          amp * 0.95
+        );
+      }
+
+      ctx.restore();
+    }
+
+    drawFlagHD(ctx, x, y, time, city = 'barcelona') {
+      const goalState = (arguments.length > 5 && arguments[5]) || this.goalArrivalAnimState || null;
+      const isBonusGoal = Boolean(
+        (goalState && goalState.isBonus) ||
+          city === 'bonus' ||
+          city === 'bonus_ibiza' ||
+          city === 'bonus_iguazu' ||
+          city === 'ch_bonus_paine' ||
+          city === 'secret_spain' ||
+          city === 'secret_argentina' ||
+          city === 'secret_chile'
+      );
+      if (isBonusGoal) {
+        this.drawBonusGoalMonumentHD(ctx, x, y, time, goalState);
+        return;
+      }
+      const celebrating = Boolean(goalState && goalState.celebrating);
+      const flagDropProgress = celebrating
+        ? Math.max(0, Math.min(1, Number(goalState.flagDropProgress) || 0))
+        : 0;
+      const pulleyAngle = celebrating
+        ? Number(goalState.pulleyAngle) || 0
+        : Math.sin(time * 1.4) * 0.14;
+      const bellSwing = celebrating
+        ? Number(goalState.bellSwing) || 0
+        : Math.sin(time * 2.1) * 0.032;
+      const ropePullY = celebrating ? Number(goalState.ropePullY) || 0 : 0;
+      const shockwaveTime =
+        goalState && goalState.shockwaveActive ? Number(goalState.shockwaveTime) || 0 : -1;
+      const completeFlash = celebrating
+        ? Math.max(0, Math.min(1, Number(goalState.completeFlash) || 0))
+        : 0;
+
+      // En espacio local de drawFlagHD (y = flagY - 68), el suelo firme (flagY + 68) está exactamente en groundY = +136
+      const groundY = 136;
+      const mastX = 6;
+      const pulleyX = 13.5;
+      const pulleyY = -66;
+      const bellPivotX = 22;
+      const bellPivotY = 17; // ~119 px sobre el suelo (campana 103..119 px sobre el suelo)
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // 1. Guirnalda superior discreta desde el brazo izquierdo hasta la punta del mástil
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-82, -62);
+      ctx.quadraticCurveTo(-40, -64, 3, -75);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      const topPennantColors = ['#ef4444', '#facc15', '#38bdf8'];
+      for (let tp = 0; tp < 3; tp++) {
+        const u = 0.24 + tp * 0.26;
+        const px = -82 * (1 - u) * (1 - u) + 2 * -40 * (1 - u) * u + 3 * u * u;
+        const py = -62 * (1 - u) * (1 - u) + 2 * -64 * (1 - u) * u + -75 * u * u;
+        const flutter = Math.sin(time * (celebrating ? 11 : 4.5) + tp * 1.1) * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px - 3.6, py);
+        ctx.lineTo(px + 3.6, py - 1.0);
+        ctx.lineTo(px + flutter, py + 7.2);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, topPennantColors[tp], '#0f172a', 1.1);
+      }
+      ctx.restore();
+
+      // 2. Circuito cerrado del cable de driza entre la polea superior y el retorno inferior
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(10.8, pulleyY);
+      ctx.lineTo(10.8, 6);
+      ctx.moveTo(15.6, pulleyY);
+      ctx.lineTo(15.6, 6);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(10.8, pulleyY);
+      ctx.lineTo(10.8, 6);
+      ctx.moveTo(15.6, pulleyY);
+      ctx.lineTo(15.6, 6);
+      ctx.stroke();
+
+      // Marcas de trenzado desplazándose con el giro de la polea
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([2.5, 4.5]);
+      ctx.lineDashOffset = -(pulleyAngle * 6.2);
+      ctx.beginPath();
+      ctx.moveTo(10.8, pulleyY + 2);
+      ctx.lineTo(10.8, 4);
+      ctx.stroke();
+      ctx.lineDashOffset = pulleyAngle * 6.2;
+      ctx.beginPath();
+      ctx.moveTo(15.6, pulleyY + 2);
+      ctx.lineTo(15.6, 4);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // 3. Bandera regional dinámica enganchada a la driza de la polea (se desliza al ganar)
       const flagW = 38;
       const flagH = 26;
-      const wave1 = Math.sin(time * 5) * 4;
-      const wave2 = Math.cos(time * 5) * 5;
+      const waveSpeed = celebrating ? 8.2 : 5.0;
+      const waveAmp = celebrating ? 1.16 : 1.0;
+      const wave1 = Math.sin(time * waveSpeed) * 4 * waveAmp;
+      const wave2 = Math.cos(time * waveSpeed) * 5 * waveAmp;
       const wave = wave1;
+      const flagSlideY = -64 + flagDropProgress * 52; // Sube en -64 y desciende hasta -12 sobre la campana
+
+      ctx.save();
+      ctx.translate(0, flagSlideY);
+
+      // Mosquetones dorados que enganchan la bandera al cable de la polea
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(7.2, 3, 4.6, 3.2, 1.2);
+      ctx.roundRect(7.2, 23.5, 4.6, 3.2, 1.2);
+      ctx.fill();
+      ctx.stroke();
+
       ctx.beginPath();
       ctx.moveTo(8, 2);
       ctx.bezierCurveTo(22, 2 + wave1, 34, 2 - wave2, 8 + flagW, 4 + wave2);
@@ -3109,7 +4459,7 @@
         ctx.fillRect(6, -6, 44, 42);
         ctx.fillStyle = '#dc2626';
         for (let s = 0; s < 4; s++) {
-          const sy = 4.6 + s * 5.6 + Math.sin(time * 5) * 0.6;
+          const sy = 4.6 + s * 5.6 + Math.sin(time * waveSpeed) * 0.6;
           ctx.fillRect(19, sy, 31, 2.8);
         }
 
@@ -3259,6 +4609,460 @@
         flagGrad.addColorStop(1, '#fbbf24');
         SpriteBank.fillAndStroke(ctx, flagGrad, '#0f172a', 2.0);
       }
+
+      // Destello dorado de completado al finalizar la bajada de bandera
+      if (completeFlash > 0.02) {
+        const flashGlow = ctx.createRadialGradient(26, 15, 2, 26, 15, 26);
+        flashGlow.addColorStop(0, `rgba(255, 255, 255, ${(completeFlash * 0.88).toFixed(3)})`);
+        flashGlow.addColorStop(0.45, `rgba(253, 224, 71, ${(completeFlash * 0.62).toFixed(3)})`);
+        flashGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = flashGlow;
+        ctx.beginPath();
+        ctx.arc(26, 15, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 4. Travesaño horizontal superior + ménsula ornamental
+      ctx.beginPath();
+      ctx.moveTo(-18, -62);
+      ctx.quadraticCurveTo(-4, -56, 3, -46);
+      ctx.moveTo(19, -62);
+      ctx.quadraticCurveTo(13, -57, 9, -50);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      SpriteBank.drawCapsule(ctx, -84, -62, 21, -62, 2.8, '#cbd5e1', '#0f172a', 2.0);
+      // Remates dorados de los extremos del travesaño
+      ctx.beginPath();
+      ctx.arc(-86, -62, 3.3, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.6);
+      ctx.beginPath();
+      ctx.arc(23, -62, 3.0, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.6);
+
+      // 5. Brazo izquierdo: Cartel arcade «¡LLEGADA!» + foquitos superiores + guirnalda de banderines debajo
+      // Tensores verticales de hierro forjado
+      SpriteBank.drawCapsule(ctx, -73, -60, -73, -31, 1.5, '#94a3b8', '#0f172a', 1.4);
+      SpriteBank.drawCapsule(ctx, -21, -60, -21, -31, 1.5, '#94a3b8', '#0f172a', 1.4);
+
+      // Guirnalda corta de banderines triangulares debajo del cartel
+      const garlandColors = ['#ef4444', '#facc15', '#38bdf8', '#4ade80', '#a855f7', '#fb923c'];
+      ctx.beginPath();
+      ctx.moveTo(-85, -6);
+      ctx.quadraticCurveTo(-47, 1.5, -9, -6);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      for (let g = 0; g < 6; g++) {
+        const gu = (g + 0.5) / 6;
+        const gx = -85 + gu * 76;
+        const gy = -6 + Math.sin(gu * Math.PI) * 3.8;
+        const gSway = Math.sin(time * (celebrating ? 12 : 4.8) + g * 0.85) * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(gx - 4.8, gy - 0.5);
+        ctx.lineTo(gx + 4.8, gy - 0.5);
+        ctx.lineTo(gx + gSway, gy + 8.8);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, garlandColors[g], '#0f172a', 1.3);
+      }
+
+      // Marco exterior dorado estilo arcade del cartel ¡LLEGADA!
+      const frameGrad = ctx.createLinearGradient(-88, -32, -88, -6);
+      frameGrad.addColorStop(0, '#fde047');
+      frameGrad.addColorStop(0.5, '#f59e0b');
+      frameGrad.addColorStop(1, '#b45309');
+      ctx.beginPath();
+      ctx.roundRect(-88, -32, 82, 26, 5);
+      SpriteBank.fillAndStroke(ctx, frameGrad, '#0f172a', 2.2);
+
+      // Panel interior oscuro de alto contraste
+      const innerSignGrad = ctx.createLinearGradient(-84, -29, -84, -9);
+      innerSignGrad.addColorStop(0, '#0f172a');
+      innerSignGrad.addColorStop(1, '#1e293b');
+      ctx.beginPath();
+      ctx.roundRect(-84.5, -28.5, 75, 19, 3.2);
+      SpriteBank.fillAndStroke(ctx, innerSignGrad, '#92400e', 1.1);
+
+      // Texto legible «¡LLEGADA!» con brillo festivo
+      ctx.save();
+      ctx.font = '900 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#020617';
+      ctx.fillText('¡LLEGADA!', -46.5, -17.8);
+      ctx.fillStyle =
+        celebrating && Math.floor(time * 16) % 2 === 0 ? '#fef9c3' : '#fde047';
+      ctx.fillText('¡LLEGADA!', -47, -18.8);
+      ctx.restore();
+
+      // Foquitos de colores arriba del cartel (encendidos y titilando en cascada rápida al ganar)
+      const bulbColors = ['#ef4444', '#facc15', '#38bdf8', '#4ade80', '#fb923c', '#e879f9'];
+      const cascadeStep = celebrating ? Math.floor(time * 18) : Math.floor(time * 3.4);
+      for (let b = 0; b < 6; b++) {
+        const bx = -79 + b * 12.8;
+        const by = -35.2;
+        const isCascadeLit =
+          celebrating
+            ? (b + cascadeStep) % 2 === 0 || (cascadeStep % 6) === b
+            : (cascadeStep % 6) === b || ((cascadeStep + 3) % 6) === b;
+
+        // Casquillo metálico del foquito
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.1;
+        ctx.fillRect(bx - 1.8, -33.6, 3.6, 2.2);
+        ctx.strokeRect(bx - 1.8, -33.6, 3.6, 2.2);
+
+        if (isCascadeLit) {
+          const haloR = celebrating ? 7.6 : 5.4;
+          const halo = ctx.createRadialGradient(bx, by, 0.8, bx, by, haloR);
+          halo.addColorStop(0, '#ffffff');
+          halo.addColorStop(0.42, bulbColors[b]);
+          halo.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(bx, by, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(bx, by, celebrating && isCascadeLit ? 3.0 : 2.5, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, bulbColors[b], '#0f172a', 1.2);
+        if (isCascadeLit) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(bx - 0.7, by - 0.7, 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 6. Poste vertical robusto + remate dorado superior + polea giratoria visible
+      const mastGrad = ctx.createLinearGradient(mastX - 4.5, 0, mastX + 4.5, 0);
+      mastGrad.addColorStop(0, '#94a3b8');
+      mastGrad.addColorStop(0.38, '#f8fafc');
+      mastGrad.addColorStop(0.75, '#cbd5e1');
+      mastGrad.addColorStop(1, '#475569');
+      ctx.beginPath();
+      ctx.roundRect(mastX - 4.2, -76, 8.4, 174, 3.5);
+      SpriteBank.fillAndStroke(ctx, mastGrad, '#0f172a', 2.2);
+
+      // Anillos de bronce ornamentales a lo largo del mástil
+      const ringYs = [-73, -57, 13, 56];
+      for (let r = 0; r < ringYs.length; r++) {
+        ctx.beginPath();
+        ctx.roundRect(mastX - 5.4, ringYs[r], 10.8, 3.6, 1.5);
+        SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.4);
+      }
+
+      // Remate dorado en la punta superior del mástil
+      ctx.beginPath();
+      ctx.moveTo(mastX, -91);
+      ctx.lineTo(mastX + 3.4, -82);
+      ctx.lineTo(mastX - 3.4, -82);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 1.6);
+      ctx.beginPath();
+      ctx.arc(mastX, -79.5, 5.2, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 2.0);
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(mastX - 1.6, -81.2, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Polea superior giratoria visible (ruedita con rayos) + polea inferior de retorno
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(mastX + 3.2, pulleyY - 2.4, 5.5, 4.8, 1.4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(pulleyX, pulleyY);
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.8);
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.rotate(pulleyAngle);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
+      for (let sp = 0; sp < 4; sp++) {
+        const ang = (sp * Math.PI) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * -4.2, Math.sin(ang) * -4.2);
+        ctx.lineTo(Math.cos(ang) * 4.2, Math.sin(ang) * 4.2);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fef9c3', '#0f172a', 1.1);
+      ctx.restore();
+
+      // Pequeña roldana inferior de retorno de la driza
+      ctx.save();
+      ctx.translate(13.2, 6);
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#d97706', '#0f172a', 1.4);
+      ctx.rotate(-pulleyAngle * 1.4);
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-2.4, 0);
+      ctx.lineTo(2.4, 0);
+      ctx.moveTo(0, -2.4);
+      ctx.lineTo(0, 2.4);
+      ctx.stroke();
+      ctx.restore();
+
+      // 7. Base: Pedestal de piedra escalonado con detalle ornamental apoyado sobre el suelo (groundY = 136)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(mastX, groundY, 24, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Escalón inferior de sillería apoyado exactamente en groundY
+      const stoneStepGrad = ctx.createLinearGradient(-16, groundY - 34, 28, groundY);
+      stoneStepGrad.addColorStop(0, '#e2e8f0');
+      stoneStepGrad.addColorStop(0.48, '#94a3b8');
+      stoneStepGrad.addColorStop(1, '#475569');
+      ctx.beginPath();
+      ctx.roundRect(mastX - 22, groundY - 7, 44, 7, 2);
+      SpriteBank.fillAndStroke(ctx, stoneStepGrad, '#0f172a', 2.0);
+
+      // Escalón intermedio de piedra
+      ctx.beginPath();
+      ctx.roundRect(mastX - 17, groundY - 14, 34, 7.5, 2);
+      SpriteBank.fillAndStroke(ctx, stoneStepGrad, '#0f172a', 2.0);
+
+      // Dado central del pedestal con bajorrelieve ornamental discreto
+      const plinthGrad = ctx.createLinearGradient(mastX - 13, groundY - 33, mastX + 13, groundY - 14);
+      plinthGrad.addColorStop(0, '#cbd5e1');
+      plinthGrad.addColorStop(0.55, '#94a3b8');
+      plinthGrad.addColorStop(1, '#64748b');
+      ctx.beginPath();
+      ctx.roundRect(mastX - 13, groundY - 33, 26, 19.5, 2.2);
+      SpriteBank.fillAndStroke(ctx, plinthGrad, '#0f172a', 2.0);
+
+      // Tablero interior tallado + rosetón dorado discreto
+      ctx.beginPath();
+      ctx.roundRect(mastX - 8.8, groundY - 29.2, 17.6, 12, 1.8);
+      SpriteBank.fillAndStroke(ctx, '#64748b', '#334155', 1.2);
+      ctx.beginPath();
+      ctx.moveTo(mastX, groundY - 27.2);
+      ctx.lineTo(mastX + 4.2, groundY - 23.2);
+      ctx.lineTo(mastX, groundY - 19.2);
+      ctx.lineTo(mastX - 4.2, groundY - 23.2);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.1);
+
+      // Cornisa superior de piedra y collarín dorado con volutas en la base del mástil
+      ctx.beginPath();
+      ctx.roundRect(mastX - 15, groundY - 37, 30, 4.5, 1.8);
+      SpriteBank.fillAndStroke(ctx, '#e2e8f0', '#0f172a', 1.8);
+
+      const collarGrad = ctx.createLinearGradient(mastX - 9, groundY - 44, mastX + 9, groundY - 37);
+      collarGrad.addColorStop(0, '#fde047');
+      collarGrad.addColorStop(0.55, '#f59e0b');
+      collarGrad.addColorStop(1, '#b45309');
+      ctx.beginPath();
+      ctx.moveTo(mastX - 9.5, groundY - 37);
+      ctx.quadraticCurveTo(mastX - 8, groundY - 44, mastX - 4.5, groundY - 44);
+      ctx.lineTo(mastX + 4.5, groundY - 44);
+      ctx.quadraticCurveTo(mastX + 8, groundY - 44, mastX + 9.5, groundY - 37);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, collarGrad, '#0f172a', 1.8);
+
+      // 8. Campana dorada baja (~111 px sobre el suelo) + soga vertical clara y borla/aro rojo-dorado (~48 px sobre el suelo)
+      // Ménsula derecha de soporte de la campana
+      ctx.beginPath();
+      ctx.moveTo(mastX + 4.5, bellPivotY + 6);
+      ctx.quadraticCurveTo(mastX + 10, bellPivotY + 1, bellPivotX - 2, bellPivotY - 1.5);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      SpriteBank.drawCapsule(
+        ctx,
+        mastX + 4.2,
+        bellPivotY - 2,
+        bellPivotX + 3,
+        bellPivotY - 2,
+        2.0,
+        '#fbbf24',
+        '#0f172a',
+        1.6
+      );
+
+      // Ondas expansivas concéntricas al sonar la campana en la victoria
+      if (shockwaveTime >= 0 && shockwaveTime < 1.45) {
+        const bellCenterY = bellPivotY + 9;
+        for (let wIdx = 0; wIdx < 3; wIdx++) {
+          const wt = shockwaveTime - wIdx * 0.22;
+          if (wt <= 0 || wt > 0.92) continue;
+          const prog = wt / 0.92;
+          const ringR = 8 + prog * 48;
+          const alpha = Math.pow(1 - prog, 1.5) * 0.85;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(bellPivotX, bellCenterY, ringR, 0, Math.PI * 2);
+          ctx.strokeStyle = wIdx % 2 === 0
+            ? `rgba(253, 224, 71, ${alpha.toFixed(3)})`
+            : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
+          ctx.lineWidth = 2.6 - prog * 1.6;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Coordenadas dinámicas del extremo del badajo y de la borla interactiva (~48 px sobre el suelo: groundY - 48 = 88)
+      const ropeStartX = bellPivotX - Math.sin(bellSwing) * 14.5;
+      const ropeStartY = bellPivotY + Math.cos(bellSwing) * 14.5;
+      const idlePulse = 0.5 + 0.5 * Math.sin(time * 5.2);
+      const tasselX = bellPivotX - Math.sin(bellSwing * 1.15) * 8.5;
+      const tasselY = groundY - 48 - ropePullY + (celebrating ? 0 : Math.sin(time * 4.2) * 1.4);
+
+      // Pulso luminoso sutil sobre la borla/aro para invitar al jugador a tocarla
+      const pulseRadius = celebrating ? 14 : 9.5 + idlePulse * 3.8;
+      const tasselGlow = ctx.createRadialGradient(tasselX, tasselY, 1.5, tasselX, tasselY, pulseRadius);
+      tasselGlow.addColorStop(
+        0,
+        celebrating ? 'rgba(254, 249, 195, 0.72)' : `rgba(253, 224, 71, ${(0.24 + idlePulse * 0.22).toFixed(3)})`
+      );
+      tasselGlow.addColorStop(0.55, `rgba(239, 68, 68, ${(0.14 + idlePulse * 0.14).toFixed(3)})`);
+      tasselGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = tasselGlow;
+      ctx.beginPath();
+      ctx.arc(tasselX, tasselY, pulseRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soga vertical clara y gruesa (borde oscuro nítido + alma trenzada crema brillante)
+      const ropeMidX = (ropeStartX + tasselX) * 0.5 + Math.sin(bellSwing) * 2.5;
+      const ropeMidY = (ropeStartY + tasselY) * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(ropeStartX, ropeStartY);
+      ctx.quadraticCurveTo(ropeMidX, ropeMidY, tasselX, tasselY - 4);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5.6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(ropeStartX, ropeStartY);
+      ctx.quadraticCurveTo(ropeMidX, ropeMidY, tasselX, tasselY - 4);
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Textura de trenzado sobre la soga clara
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.1;
+      for (let seg = 1; seg <= 5; seg++) {
+        const su = seg / 6;
+        const sx =
+          ropeStartX * (1 - su) * (1 - su) + 2 * ropeMidX * (1 - su) * su + tasselX * su * su;
+        const sy =
+          ropeStartY * (1 - su) * (1 - su) + 2 * ropeMidY * (1 - su) * su + (tasselY - 4) * su * su;
+        ctx.beginPath();
+        ctx.moveTo(sx - 1.5, sy - 1.1);
+        ctx.lineTo(sx + 1.5, sy + 1.1);
+        ctx.stroke();
+      }
+
+      // Borla / aro rojo-dorado brillante en el extremo inferior de la soga (~48 px sobre el suelo)
+      const tasselScale = celebrating ? 1.12 : 1.0 + idlePulse * 0.08;
+      ctx.save();
+      ctx.translate(tasselX, tasselY);
+      ctx.scale(tasselScale, tasselScale);
+
+      // Aro de agarre dorado brillante
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.0, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 2.0);
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#7f1d1d', '#0f172a', 1.1);
+
+      // Nudo carmesí superior con abrazadera dorada
+      ctx.beginPath();
+      ctx.roundRect(-3.6, -6.6, 7.2, 4.0, 1.8);
+      SpriteBank.fillAndStroke(ctx, '#dc2626', '#0f172a', 1.4);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(-3.0, -5.1, 6.0, 1.2);
+
+      // Flecos rojo-dorados inferiores de la borla
+      ctx.beginPath();
+      ctx.moveTo(-2.8, 3.6);
+      ctx.lineTo(2.8, 3.6);
+      ctx.lineTo(4.4, 9.2);
+      ctx.lineTo(-4.4, 9.2);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, '#ef4444', '#0f172a', 1.3);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-1.4, 4.4);
+      ctx.lineTo(-2.0, 8.6);
+      ctx.moveTo(1.4, 4.4);
+      ctx.lineTo(2.0, 8.6);
+      ctx.stroke();
+      ctx.restore();
+
+      // Cuerpo oscilante de la campana dorada (~105–120 px sobre el suelo)
+      ctx.save();
+      ctx.translate(bellPivotX, bellPivotY);
+      ctx.rotate(bellSwing);
+
+      // Argolla superior
+      ctx.beginPath();
+      ctx.arc(0, 0.8, 2.5, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#d97706', '#0f172a', 1.5);
+
+      // Badajo metálico dorado con ligero desfase inercial
+      const clapperX = Math.sin(bellSwing * 1.4) * 2.2;
+      ctx.beginPath();
+      ctx.arc(clapperX, 15.8, 2.8, 0, Math.PI * 2);
+      SpriteBank.fillAndStroke(ctx, '#fde047', '#0f172a', 1.5);
+
+      // Copa acampanada dorada 16-bit
+      const bellGrad = ctx.createLinearGradient(-9.5, 2, 9.5, 15);
+      bellGrad.addColorStop(0, '#fef9c3');
+      bellGrad.addColorStop(0.32, '#fbbf24');
+      bellGrad.addColorStop(0.72, '#d97706');
+      bellGrad.addColorStop(1, '#92400e');
+      ctx.beginPath();
+      ctx.moveTo(-4.2, 2.2);
+      ctx.quadraticCurveTo(-5.8, 2.2, -6.2, 6.5);
+      ctx.quadraticCurveTo(-6.8, 11.8, -9.6, 14.2);
+      ctx.quadraticCurveTo(-9.8, 15.6, -7.8, 15.6);
+      ctx.lineTo(7.8, 15.6);
+      ctx.quadraticCurveTo(9.8, 15.6, 9.6, 14.2);
+      ctx.quadraticCurveTo(6.8, 11.8, 6.2, 6.5);
+      ctx.quadraticCurveTo(5.8, 2.2, 4.2, 2.2);
+      ctx.closePath();
+      SpriteBank.fillAndStroke(ctx, bellGrad, '#0f172a', 2.0);
+
+      // Franja cincelada y reflejo especular sobre la campana
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-6.8, 12.2);
+      ctx.lineTo(6.8, 12.2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-3.4, 4.2);
+      ctx.quadraticCurveTo(-4.2, 8.2, -5.4, 11.2);
+      ctx.stroke();
+      ctx.restore();
 
       ctx.restore();
     }
@@ -3602,6 +5406,12 @@
     getGoalFlagDrawX(ctx, flagX, opts = {}) {
       const stopAnchorX = flagX + 78;
       const signBoxLeftX = stopAnchorX + this.getGoalStationLeftOffset(ctx, opts);
+      if (opts && opts.isBonus) {
+        // En niveles de Bonus el estandarte gigante vuela alto por encima del cartel de parada/Subte;
+        // despeja el pedestal dorado y la campana respecto al cartel sin taparlo jamás.
+        const bonusPedestalClearX = 48;
+        return Math.min(flagX, signBoxLeftX - bonusPedestalClearX);
+      }
       const flagRightOffsetFromDrawX = 46; // mástil (+6) + bandera ondeante (+38) + margen (+2)
       const clearGap = 26;
       return Math.min(flagX, signBoxLeftX - clearGap - flagRightOffsetFromDrawX);
@@ -7806,9 +9616,10 @@
       const by = e.y + e.h;
       const facing = e.facing === 'left' ? -1 : 1;
       const disarmed = !e.hasFernetBottle;
+      const drinking = !disarmed && Boolean(e.drinkingFernet || e.drinkTimer > 0);
       const punching = disarmed && e.punchTimer > 0;
-      const bob = Math.sin(time * (disarmed ? 10 : 6)) * 1.6;
-      const stride = Math.sin(time * (disarmed ? 10.5 : 5.5)) * (disarmed ? 7.5 : 4.5);
+      const bob = drinking ? Math.sin(time * 7) * 0.7 : Math.sin(time * (disarmed ? 10 : 6)) * 1.6;
+      const stride = drinking ? 0 : Math.sin(time * (disarmed ? 10.5 : 5.5)) * (disarmed ? 7.5 : 4.5);
       const shockShake = e.disarmTimer > 0 ? Math.sin(time * 52) * 3 : 0;
 
       ctx.translate(cx + shockShake, by);
@@ -7935,11 +9746,28 @@
         ctx.stroke();
       }
 
-      // Brazo delantero: Fase 1 con botella cortada de Fernet vs Fase 2 lanzando piñas
+      // Brazo delantero: Fase 1 con botella cortada de Fernet (normal o tomando trago) vs Fase 2 lanzando piñas
       if (!disarmed) {
-        const lift = e.throwAnim > 0 ? -9 : Math.sin(time * 6) * 2;
-        SpriteBank.drawCapsule(ctx, 10, -40 + bob, 17, -33 + bob + lift, 3.4, '#fdba74', '#090d16', 1.6);
-        this.drawFernetBottleHD(ctx, 11, -51 + bob + lift, 14, 18, 0.18);
+        if (drinking) {
+          const sipOsc = Math.sin(time * 9) * 1.2;
+          // Brazo flexionado acercando el vaso cortado a la boca
+          SpriteBank.drawCapsule(ctx, 10, -40 + bob, 14, -46 + bob + sipOsc * 0.4, 3.4, '#fdba74', '#090d16', 1.6);
+          this.drawFernetBottleHD(ctx, 5, -60 + bob + sipOsc * 0.5, 14, 18, -0.78 + sipOsc * 0.05);
+          // Espuma y burbujitas frescas mientras toma fernet
+          ctx.fillStyle = '#fef3c7';
+          for (let b = 0; b < 3; b++) {
+            const bPhase = (time * 3.8 + b * 0.34) % 1;
+            const bx = 9 + Math.sin(time * 6 + b * 2.1) * 3.2;
+            const by = -58 + bob - bPhase * 13;
+            ctx.beginPath();
+            ctx.arc(bx, by, 1.9 - bPhase * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          const lift = e.throwAnim > 0 ? -9 : Math.sin(time * 6) * 2;
+          SpriteBank.drawCapsule(ctx, 10, -40 + bob, 17, -33 + bob + lift, 3.4, '#fdba74', '#090d16', 1.6);
+          this.drawFernetBottleHD(ctx, 11, -51 + bob + lift, 14, 18, 0.18);
+        }
       } else {
         const reach = punching ? 23 : 13 + Math.sin(time * 12) * 2;
         const punchY = punching ? -42 + bob : -34 + bob;
@@ -9303,11 +11131,208 @@
       const sx = b.x - cameraX;
       if (sx < -80 || sx > 1060) return;
 
-      const flap = Math.sin(time * 22 + b.wingOffset);
+      const kind = (b && b.swarmKind) || 'frigate';
+      const isSwarm = Boolean(b && b.isFinalSwarm);
+      const flap = Math.sin(time * (isSwarm ? 28 : 22) + b.wingOffset);
       ctx.save();
       ctx.translate(sx + b.w * 0.5, b.y + b.h * 0.5);
       if (b.facing === 'right') ctx.scale(-1, 1);
       if (b.scaredFlying) ctx.rotate(-0.48);
+
+      // Estela de velocidad agresiva cuando forma parte de la bandada final de Zona 4
+      if (isSwarm && !b.scaredFlying) {
+        ctx.strokeStyle =
+          kind === 'pelican'
+            ? 'rgba(56, 189, 248, 0.55)'
+            : kind === 'atacama_hawk'
+            ? 'rgba(251, 146, 60, 0.55)'
+            : 'rgba(239, 68, 68, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(14, -4);
+        ctx.lineTo(28, -5);
+        ctx.moveTo(14, 4);
+        ctx.lineTo(26, 5);
+        ctx.stroke();
+      }
+
+      if (kind === 'condor') {
+        // Cóndor Andino agresivo en picada (Santiago Z4)
+        ctx.beginPath();
+        ctx.moveTo(8, -2);
+        ctx.lineTo(23, -6);
+        ctx.lineTo(22, 5);
+        ctx.lineTo(8, 3);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#0f172a', '#020617', 1.4);
+
+        ctx.save();
+        ctx.rotate(-flap * 0.58);
+        ctx.beginPath();
+        ctx.moveTo(0, -2);
+        ctx.lineTo(13, -21);
+        ctx.lineTo(24, -12);
+        ctx.lineTo(8, 1);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#1e293b', '#020617', 1.4);
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.ellipse(-1, 1, 14, 6.2, 0.08, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#0f172a', '#020617', 1.6);
+
+        // Collarín blanco andino
+        ctx.beginPath();
+        ctx.ellipse(-10, -0.5, 4.4, 5.4, -0.18, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#f8fafc', '#0f172a', 1.3);
+
+        // Cabeza + cresta carmesí + pico ganchudo dorado
+        ctx.beginPath();
+        ctx.arc(-14.5, -3.5, 4.4, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#fca5a5', '#0f172a', 1.3);
+        ctx.beginPath();
+        ctx.roundRect(-17.5, -9.5, 6.2, 3.6, 1.5);
+        SpriteBank.fillAndStroke(ctx, '#dc2626', '#7f1d1d', 1.0);
+        ctx.beginPath();
+        ctx.moveTo(-18, -4.2);
+        ctx.lineTo(-25, -1.8);
+        ctx.lineTo(-18, -0.8);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#fbbf24', '#0f172a', 1.2);
+
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-15.5, -4.2, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.rotate(flap * 0.68);
+        ctx.beginPath();
+        ctx.moveTo(-2, -1);
+        ctx.lineTo(10, -22);
+        ctx.lineTo(24, -10);
+        ctx.lineTo(5, 3);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#020617', '#0f172a', 1.5);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.ellipse(11, -11, 5.5, 2.2, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+
+      if (kind === 'pelican') {
+        // Pelícano / Ave Porteña agresiva en picada (Viña / Valparaíso Z4)
+        ctx.save();
+        ctx.rotate(-flap * 0.55);
+        ctx.beginPath();
+        ctx.moveTo(0, -2);
+        ctx.lineTo(13, -19);
+        ctx.lineTo(22, -9);
+        ctx.lineTo(6, 2);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#475569', '#0f172a', 1.4);
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.ellipse(1, 1.5, 13.5, 6.4, 0.06, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#e2e8f0', '#0f172a', 1.6);
+
+        ctx.beginPath();
+        ctx.arc(-10, -4, 5.0, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#f8fafc', '#0f172a', 1.4);
+
+        ctx.beginPath();
+        ctx.moveTo(-14, -5.5);
+        ctx.lineTo(-27, -3.0);
+        ctx.lineTo(-14.5, -1.8);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#f59e0b', '#0f172a', 1.2);
+
+        ctx.beginPath();
+        ctx.moveTo(-14, -2.0);
+        ctx.quadraticCurveTo(-20, 6.8, -25.5, -2.4);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#ef4444', '#7f1d1d', 1.2);
+
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-11.5, -4.8, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.rotate(flap * 0.68);
+        ctx.beginPath();
+        ctx.moveTo(-2, -1);
+        ctx.lineTo(11, -20);
+        ctx.lineTo(23, -7);
+        ctx.lineTo(5, 3);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#64748b', '#0f172a', 1.5);
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+
+      if (kind === 'atacama_hawk') {
+        // Aguilucho / Halcón del Altiplano de Atacama en picada (Atacama Z4)
+        ctx.beginPath();
+        ctx.moveTo(8, -1);
+        ctx.lineTo(24, -6);
+        ctx.lineTo(18, 0);
+        ctx.lineTo(24, 6);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#7c2d12', '#1c1917', 1.3);
+
+        ctx.save();
+        ctx.rotate(-flap * 0.60);
+        ctx.beginPath();
+        ctx.moveTo(1, -2);
+        ctx.lineTo(14, -21);
+        ctx.lineTo(23, -10);
+        ctx.lineTo(8, 2);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#9a3412', '#1c1917', 1.4);
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.ellipse(-1, 1, 13.5, 5.6, 0.08, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#b45309', '#1c1917', 1.6);
+
+        ctx.beginPath();
+        ctx.ellipse(-4, 3.2, 8.2, 2.8, 0.06, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#fef3c7', '#78350f', 1.0);
+
+        ctx.beginPath();
+        ctx.arc(-11, -3.5, 4.6, 0, Math.PI * 2);
+        SpriteBank.fillAndStroke(ctx, '#78350f', '#1c1917', 1.4);
+        ctx.beginPath();
+        ctx.moveTo(-15, -4.5);
+        ctx.lineTo(-23, -2.0);
+        ctx.lineTo(-15, -1.0);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#facc15', '#1c1917', 1.2);
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(-12, -4.4, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.rotate(flap * 0.70);
+        ctx.beginPath();
+        ctx.moveTo(-1, -1);
+        ctx.lineTo(11, -22);
+        ctx.lineTo(24, -8);
+        ctx.lineTo(5, 3);
+        ctx.closePath();
+        SpriteBank.fillAndStroke(ctx, '#c2410c', '#1c1917', 1.5);
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
 
       // Cola profundamente ahorquillada característica de la fragata del Pacífico
       ctx.beginPath();
@@ -9350,9 +11375,9 @@
       ctx.closePath();
       SpriteBank.fillAndStroke(ctx, '#94a3b8', '#0f172a', 1.2);
 
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = isSwarm ? '#ef4444' : '#fde047';
       ctx.beginPath();
-      ctx.arc(-11, -5, 1.3, 0, Math.PI * 2);
+      ctx.arc(-11, -5, 1.4, 0, Math.PI * 2);
       ctx.fill();
 
       // Ala delantera larga en "W"
@@ -10554,20 +12579,41 @@
         obelisco_dorado: 'buenosaires',
         mate_campeon: 'rosario',
         fernet_mistico: 'cordoba',
-        brujula_austral: 'ushuaia'
+        brujula_austral: 'ushuaia',
+        relic_barcelona: 'barcelona',
+        relic_madrid: 'madrid',
+        relic_palma: 'palma',
+        relic_canarias: 'canarias',
+        relic_buenosaires: 'buenosaires',
+        relic_rosario: 'rosario',
+        relic_cordoba: 'cordoba',
+        relic_ushuaia: 'ushuaia',
+        condor_andes: 'chile_santiago',
+        gaviota_oro: 'chile_vina',
+        meteorito_atacama: 'chile_atacama',
+        moai_dorado: 'chile_pascua',
+        relic_chile_santiago: 'chile_santiago',
+        relic_chile_vina: 'chile_vina',
+        relic_chile_atacama: 'chile_atacama',
+        relic_chile_pascua: 'chile_pascua'
       };
       const key = keyMap[relicKey] || relicKey || 'barcelona';
-      const palettes = {
-        barcelona: { core: '#38bdf8', deep: '#0369a1', accent: '#facc15', velvet: '#0c2340', tag: 'GAUDÍ · BCN' },
-        madrid: { core: '#fbbf24', deep: '#92400e', accent: '#ef4444', velvet: '#3a0d16', tag: 'CORONA · MAD' },
-        palma: { core: '#f59e0b', deep: '#78350f', accent: '#fef3c7', velvet: '#2b1808', tag: 'PALMA · PMI' },
-        canarias: { core: '#f97316', deep: '#7c2d12', accent: '#fde047', velvet: '#2a0e05', tag: 'TEIDE · CAN' },
-        buenosaires: { core: '#eab308', deep: '#713f12', accent: '#60a5fa', velvet: '#0f2544', tag: 'PORTEÑO · BA' },
-        rosario: { core: '#34d399', deep: '#065f46', accent: '#facc15', velvet: '#08291d', tag: 'PARANÁ · ROS' },
-        cordoba: { core: '#a78bfa', deep: '#4c1d95', accent: '#fbbf24', velvet: '#1f103b', tag: 'SIERRAS · CBA' },
-        ushuaia: { core: '#60a5fa', deep: '#1e3a8a', accent: '#f8fafc', velvet: '#081b38', tag: 'AUSTRAL · USH' }
+      // Perfil volumétrico 3D exclusivo por reliquia (objeto puro sin medallón)
+      const relicProfiles = {
+        barcelona: { core: '#38bdf8', deep: '#0369a1', accent: '#facc15', edgeLight: '#7dd3fc', depth: 0.125, scaleBoost: 1.08 },
+        madrid: { core: '#fbbf24', deep: '#92400e', accent: '#ef4444', edgeLight: '#fef08a', depth: 0.145, scaleBoost: 1.05 },
+        palma: { core: '#f59e0b', deep: '#78350f', accent: '#fef3c7', edgeLight: '#fde68a', depth: 0.130, scaleBoost: 1.04 },
+        canarias: { core: '#f97316', deep: '#7c2d12', accent: '#fde047', edgeLight: '#fb923c', depth: 0.148, scaleBoost: 1.06 },
+        buenosaires: { core: '#fde047', deep: '#854d0e', accent: '#60a5fa', edgeLight: '#fef9c3', depth: 0.138, scaleBoost: 1.08 },
+        rosario: { core: '#34d399', deep: '#065f46', accent: '#facc15', edgeLight: '#cbd5e1', depth: 0.150, scaleBoost: 1.05 },
+        cordoba: { core: '#a78bfa', deep: '#4c1d95', accent: '#fbbf24', edgeLight: '#d8b4fe', depth: 0.145, scaleBoost: 1.06 },
+        ushuaia: { core: '#22d3ee', deep: '#0e7490', accent: '#fbbf24', edgeLight: '#fde047', depth: 0.122, scaleBoost: 1.04 },
+        chile_santiago: { core: '#f59e0b', deep: '#78350f', accent: '#dc2626', edgeLight: '#fef08a', depth: 0.136, scaleBoost: 1.07 },
+        chile_vina: { core: '#fde047', deep: '#a16207', accent: '#38bdf8', edgeLight: '#fef9c3', depth: 0.132, scaleBoost: 1.06 },
+        chile_atacama: { core: '#c084fc', deep: '#581c87', accent: '#38bdf8', edgeLight: '#f5d0fe', depth: 0.152, scaleBoost: 1.07 },
+        chile_pascua: { core: '#fb923c', deep: '#7c2d12', accent: '#ef4444', edgeLight: '#fed7aa', depth: 0.150, scaleBoost: 1.05 }
       };
-      const pal = palettes[key] || palettes.barcelona;
+      const pal = relicProfiles[key] || relicProfiles.barcelona;
 
       const TWO_PI = Math.PI * 2;
       let ny = yaw % TWO_PI;
@@ -10579,262 +12625,15385 @@
       const cosP = Math.cos(clampedPitch);
       const sinP = Math.sin(clampedPitch);
 
-      const R = size * 0.44;
-      const halfDepth = size * 0.115;
-      const floatY = Math.sin(timer * 2.2) * 3.5;
+      const halfDepth = size * pal.depth;
+      const objScale = (size * 0.88 * pal.scaleBoost) / 26;
+      const camDist = size * 3.3;
+      const floatY = Math.sin(timer * 2.2) * 3.8;
       const px = cx;
       const py = cy + floatY;
-
-      const traceOctagon = (radius, chamfer = 0.24) => {
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const ang = (i * Math.PI) / 4 + Math.PI / 8;
-          const rMul = i % 2 === 0 ? 1 : 1 - chamfer * 0.04;
-          const vx = Math.cos(ang) * radius * rMul;
-          const vy = Math.sin(ang) * radius * rMul;
-          if (i === 0) ctx.moveTo(vx, vy);
-          else ctx.lineTo(vx, vy);
-        }
-        ctx.closePath();
-      };
-
-      const projectSlice = (zVal, flipBack = false) => {
-        const ax = flipBack ? -cosY : cosY;
-        const bx = (flipBack ? -sinY : sinY) * sinP;
-        const e = zVal * sinY;
-        const f = -zVal * cosY * sinP;
-        ctx.transform(ax, bx, 0, cosP, px + e, py + f);
-      };
-
-      ctx.save();
-
-      // Ground spotlight & soft volumetric aura
-      const auraGrad = ctx.createRadialGradient(px, py, R * 0.2, px, py, size * 0.92);
-      auraGrad.addColorStop(0, pal.core + '44');
-      auraGrad.addColorStop(0.5, pal.deep + '1e');
-      auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = auraGrad;
-      ctx.beginPath();
-      ctx.arc(px, py, size * 0.92, 0, TWO_PI);
-      ctx.fill();
-
-      const shadowY = cy + size * 0.62;
-      const shadowRx = Math.max(size * 0.16, size * (0.36 * Math.abs(cosY) + 0.14));
-      const shadowRy = Math.max(7, size * 0.065);
-      const shGrad = ctx.createRadialGradient(px + sinY * 8, shadowY, 2, px + sinY * 8, shadowY, shadowRx);
-      shGrad.addColorStop(0, 'rgba(0,0,0,0.68)');
-      shGrad.addColorStop(0.65, 'rgba(0,0,0,0.28)');
-      shGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = shGrad;
-      ctx.beginPath();
-      ctx.ellipse(px + sinY * 8, shadowY, shadowRx, shadowRy, 0, 0, TWO_PI);
-      ctx.fill();
-
-      // Volumetric 3D slab extrusion (painter-ordered back-to-front along rotated Z)
-      const sliceCount = 18;
-      const frontIsCloser = cosY >= 0;
-      const safeCos = Math.abs(cosY);
-
-      for (let idx = 0; idx <= sliceCount; idx++) {
-        const tRaw = idx / sliceCount;
-        const z = frontIsCloser
-          ? -halfDepth + tRaw * (halfDepth * 2)
-          : halfDepth - tRaw * (halfDepth * 2);
-
-        const isOuterCap = idx === 0 || idx === sliceCount;
-        const tEdge = (z + halfDepth) / (halfDepth * 2);
-        const shadeWave = 0.5 + 0.5 * Math.sin(tEdge * Math.PI * 3 + sinY * 1.4);
-
-        ctx.save();
-        if (safeCos < 0.028) {
-          // Edge-on fallback thickness slice so the rim always reads solidly
-          const xOff = px + z * sinY;
-          const yOff = py - z * cosY * sinP;
-          const edgeH = R * cosP * 0.96;
-          ctx.fillStyle = idx % 3 === 0 ? '#fde68a' : shadeWave > 0.55 ? '#d97706' : '#78350f';
-          ctx.fillRect(xOff - 1.6, yOff - edgeH, 3.2, edgeH * 2);
-          ctx.restore();
-          continue;
-        }
-
-        projectSlice(z, false);
-
-        // Subtle beveled rim flare toward middle of medallion thickness
-        const bevelFactor = 1 - Math.pow(Math.abs(tEdge - 0.5) * 2, 2.2) * 0.035;
-        const sliceR = R * bevelFactor;
-        traceOctagon(sliceR);
-
-        if (isOuterCap) {
-          const rimGrad = ctx.createLinearGradient(-sliceR, -sliceR, sliceR, sliceR);
-          rimGrad.addColorStop(0, '#fef08a');
-          rimGrad.addColorStop(0.45, '#f59e0b');
-          rimGrad.addColorStop(1, '#92400e');
-          ctx.fillStyle = rimGrad;
-          ctx.fill();
-          ctx.lineWidth = 2.2 / Math.max(0.25, safeCos);
-          ctx.strokeStyle = '#451a03';
-          ctx.stroke();
-        } else {
-          // Knurled bronze/gold extruded side walls
-          const isRib = idx % 3 === 0;
-          ctx.fillStyle = isRib ? '#f59e0b' : shadeWave > 0.5 ? '#b45309' : '#582506';
-          ctx.fill();
-          ctx.lineWidth = 1;
-          ctx.strokeStyle = 'rgba(254, 240, 138, 0.16)';
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
+      const pedestalY = cy + size * 0.56;
 
       const relicFn =
         this && typeof this.drawRelicHD === 'function'
           ? this.drawRelicHD
           : SpriteBank.prototype.drawRelicHD;
+      const pureRelicOpts = { omitAura: true, omitSparkles: true, noPulse: true };
 
-      // Render Front Sculpted Face + 3D Extruded Relief Layers when facing camera
-      if (cosY >= 0.025) {
-        ctx.save();
-        projectSlice(halfDepth, false);
+      const minCos = 0.095;
+      const effCos = cosY >= 0 ? Math.max(minCos, cosY) : Math.min(-minCos, cosY);
+      const bodyMinCos = 0.145;
+      const bodyCos = cosY >= 0 ? Math.max(bodyMinCos, cosY) : Math.min(-bodyMinCos, cosY);
 
-        // Recessed inner velvet & beveled metallic collar
-        traceOctagon(R * 0.87);
-        const bezelGrad = ctx.createLinearGradient(-R, -R, R, R);
-        bezelGrad.addColorStop(0, '#78350f');
-        bezelGrad.addColorStop(0.5, '#fbbf24');
-        bezelGrad.addColorStop(1, '#451a03');
-        ctx.fillStyle = bezelGrad;
-        ctx.fill();
+      const applySliceTransform = (targetCtx, originX, originY, zVal, bevelMul, useBodyCos = false) => {
+        const worldZ = zVal * cosY * cosP;
+        const persp = camDist / Math.max(camDist * 0.45, camDist - worldZ);
+        const ax = (useBodyCos ? bodyCos : effCos) * persp;
+        const bx = sinY * sinP * persp;
+        const tx = originX + zVal * sinY * persp;
+        const ty = originY - zVal * cosY * sinP * persp;
+        targetCtx.transform(ax, bx, 0, cosP * persp, tx, ty);
+        targetCtx.scale(objScale * bevelMul, objScale * bevelMul);
+      };
 
-        ctx.beginPath();
-        ctx.arc(0, 0, R * 0.77, 0, TWO_PI);
-        const cushionGrad = ctx.createRadialGradient(-R * 0.2, -R * 0.22, R * 0.06, 0, 0, R * 0.78);
-        cushionGrad.addColorStop(0, pal.core + '55');
-        cushionGrad.addColorStop(0.42, pal.velvet);
-        cushionGrad.addColorStop(1, '#050814');
-        ctx.fillStyle = cushionGrad;
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = pal.accent;
-        ctx.stroke();
-
-        // Subtle star filigree inside jewel chamber
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.13)';
-        ctx.lineWidth = 1.2;
-        for (let rIdx = 0; rIdx < 8; rIdx++) {
-          const a = (rIdx * Math.PI) / 4;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * R * 0.18, Math.sin(a) * R * 0.18);
-          ctx.lineTo(Math.cos(a) * R * 0.71, Math.sin(a) * R * 0.71);
-          ctx.stroke();
+      // Caché offscreen por reliquia para giro 3D fluido (sin recalcular 24+ vectores ni ctx.filter por frame)
+      const cacheBufSize = 192;
+      const cacheHalf = cacheBufSize * 0.5;
+      const cacheDrawScale = cacheBufSize / 36;
+      const cacheLogicalSpan = cacheBufSize / cacheDrawScale;
+      const cacheLogicalHalf = cacheLogicalSpan * 0.5;
+      let cachedRelic = null;
+      if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        if (!SpriteBank._relic3DSpriteCache) {
+          SpriteBank._relic3DSpriteCache = Object.create(null);
         }
-        ctx.restore();
-        ctx.restore();
+        cachedRelic = SpriteBank._relic3DSpriteCache[key] || null;
+        if (!cachedRelic) {
+          const makeOffscreen = () => {
+            const c = document.createElement('canvas');
+            c.width = cacheBufSize;
+            c.height = cacheBufSize;
+            return c;
+          };
+          const faceCanvas = makeOffscreen();
+          const fctx = faceCanvas.getContext('2d');
+          const sideDarkCanvas = makeOffscreen();
+          const sdctx = sideDarkCanvas.getContext('2d');
+          const sideMidCanvas = makeOffscreen();
+          const smctx = sideMidCanvas.getContext('2d');
+          if (fctx && sdctx && smctx) {
+            fctx.save();
+            fctx.translate(cacheHalf, cacheHalf);
+            fctx.scale(cacheDrawScale, cacheDrawScale);
+            relicFn.call(this, fctx, key, -13, -13, 0, false, pureRelicOpts);
+            fctx.restore();
 
-        // True multi-layer 3D pop-out relief of the city's Relic Sprite!
-        const reliefLayers = 6;
-        const reliefScale = (R * 1.48) / 28;
-        for (let r = 0; r < reliefLayers; r++) {
-          const zRel = halfDepth + 1.5 + r * 2.1;
-          ctx.save();
-          projectSlice(zRel, false);
-          ctx.scale(reliefScale, reliefScale);
-          if (r < reliefLayers - 1) {
-            ctx.globalAlpha = 0.24 + r * 0.08;
-            // Darker extruded relief base slightly recessed/shifted to create 3D thickness
-            ctx.filter = 'brightness(0.45) sepia(0.85) saturate(2.4)';
-            relicFn.call(this, ctx, key, -14, -14, timer, false);
-          } else {
-            ctx.globalAlpha = 1;
-            ctx.filter = 'none';
-            relicFn.call(this, ctx, key, -14, -14, timer, false);
+            // Silueta lateral sólida ligeramente dilatada y tintada con degradado metálico continuo
+            // para eliminar huecos, franjas y líneas separadas al rotar de perfil (ej. Corona Real)
+            const bakeSolidSide = (sctx, topCol, midCol, botCol) => {
+              sctx.save();
+              sctx.drawImage(faceCanvas, -1.6, 0);
+              sctx.drawImage(faceCanvas, 1.6, 0);
+              sctx.drawImage(faceCanvas, 0, -0.8);
+              sctx.drawImage(faceCanvas, 0, 0.8);
+              sctx.drawImage(faceCanvas, 0, 0);
+              sctx.globalCompositeOperation = 'source-atop';
+              const g = sctx.createLinearGradient(0, 12, 0, cacheBufSize - 12);
+              g.addColorStop(0, topCol);
+              g.addColorStop(0.45, midCol);
+              g.addColorStop(1, botCol);
+              sctx.fillStyle = g;
+              sctx.fillRect(0, 0, cacheBufSize, cacheBufSize);
+              sctx.restore();
+            };
+
+            bakeSolidSide(sdctx, pal.deep, pal.core, pal.deep);
+            bakeSolidSide(smctx, pal.edgeLight, pal.core, pal.deep);
+
+            cachedRelic = { faceCanvas, sideDarkCanvas, sideMidCanvas };
+            SpriteBank._relic3DSpriteCache[key] = cachedRelic;
           }
-          ctx.restore();
+        }
+      }
+
+      ctx.save();
+
+      // 1. Aura volumétrica sutil y pedestal de luz debajo del objeto flotante (sin medallón)
+      const auraGrad = ctx.createRadialGradient(px, py, size * 0.08, px, py, size * 0.86);
+      auraGrad.addColorStop(0, pal.core + '38');
+      auraGrad.addColorStop(0.48, pal.deep + '18');
+      auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, size * 0.86, 0, TWO_PI);
+      ctx.fill();
+
+      // Haz ascendente sutil de luz museográfica desde el pedestal inferior
+      const beamGrad = ctx.createLinearGradient(px, pedestalY, px, py - size * 0.32);
+      beamGrad.addColorStop(0, pal.core + '2a');
+      beamGrad.addColorStop(0.55, pal.core + '0c');
+      beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(px - size * 0.34, pedestalY);
+      ctx.lineTo(px + size * 0.34, pedestalY);
+      ctx.lineTo(px + size * 0.50, py - size * 0.30);
+      ctx.lineTo(px - size * 0.50, py - size * 0.30);
+      ctx.closePath();
+      ctx.fill();
+
+      // Anillos sutiles de luz del pedestal y sombra proyectada en el suelo
+      const pedRx = size * 0.38;
+      const pedRy = Math.max(9, size * 0.072);
+      const pedGrad = ctx.createRadialGradient(px, pedestalY, 2, px, pedestalY, pedRx * 1.15);
+      pedGrad.addColorStop(0, pal.core + '44');
+      pedGrad.addColorStop(0.58, pal.deep + '22');
+      pedGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = pedGrad;
+      ctx.beginPath();
+      ctx.ellipse(px, pedestalY, pedRx * 1.15, pedRy * 1.35, 0, 0, TWO_PI);
+      ctx.fill();
+
+      ctx.strokeStyle = pal.accent + '48';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(px, pedestalY, pedRx * 0.86, pedRy * 0.88, 0, 0, TWO_PI);
+      ctx.stroke();
+
+      ctx.strokeStyle = pal.core + '30';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.ellipse(px, pedestalY, pedRx * 1.08, pedRy * 1.12, 0, 0, TWO_PI);
+      ctx.stroke();
+
+      const shadowRx = Math.max(size * 0.14, size * (0.28 * Math.abs(cosY) + 0.12));
+      const shadowRy = Math.max(5.5, size * 0.048);
+      const shGrad = ctx.createRadialGradient(px + sinY * 6, pedestalY, 1, px + sinY * 6, pedestalY, shadowRx);
+      shGrad.addColorStop(0, 'rgba(0,0,0,0.68)');
+      shGrad.addColorStop(0.65, 'rgba(0,0,0,0.26)');
+      shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.ellipse(px + sinY * 6, pedestalY, shadowRx, shadowRy, 0, 0, TWO_PI);
+      ctx.fill();
+
+      // Destellos orbitales traseros
+      const orbitMotes = [];
+      for (let sp = 0; sp < 6; sp++) {
+        const spA = timer * 1.35 + sp * (TWO_PI / 6);
+        orbitMotes.push({
+          x: px + Math.cos(spA) * (size * 0.46),
+          y: py + Math.sin(spA * 1.4) * (size * 0.30) + Math.sin(spA) * sinP * 14,
+          z: Math.sin(spA),
+          alpha: 0.28 + 0.48 * Math.abs(Math.sin(timer * 3.4 + sp * 1.5)),
+          r: 1.4 + (sp % 2) * 0.9
+        });
+      }
+      for (let i = 0; i < orbitMotes.length; i++) {
+        const m = orbitMotes[i];
+        if (m.z >= 0) continue;
+        ctx.fillStyle = `rgba(254, 240, 138, ${(m.alpha * 0.55).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, TWO_PI);
+        ctx.fill();
+      }
+
+      // 2. Extrusión 3D real en perspectiva de la silueta pura del objeto (densa y maciza sin líneas de perfil)
+      const sliceCount = 22;
+      const projectedSpan = Math.abs(sinY) * halfDepth * 2;
+      const totalSlices = cachedRelic
+        ? Math.max(sliceCount, Math.min(84, Math.ceil(projectedSpan * 2.1) + 20))
+        : Math.max(sliceCount, Math.min(44, Math.ceil(projectedSpan * 1.1) + 18));
+      const frontIsCloser = cosY >= 0;
+      let nearZ = frontIsCloser ? halfDepth : -halfDepth;
+      let nearBevel = 0.915;
+
+      for (let idx = 0; idx <= totalSlices; idx++) {
+        const tRaw = idx / totalSlices;
+        const z = frontIsCloser
+          ? -halfDepth + tRaw * (halfDepth * 2)
+          : halfDepth - tRaw * (halfDepth * 2);
+        const tNorm = z / Math.max(1, halfDepth); // [-1..1]
+        const bevel = 1 - Math.pow(Math.abs(tNorm), 2.6) * 0.055;
+        const isNearFace = idx === totalSlices;
+        if (isNearFace) {
+          nearZ = z;
+          nearBevel = bevel;
         }
 
-        // Dynamic 3D Fresnel glass/crystal sheen sweep across front dome
         ctx.save();
-        projectSlice(halfDepth + 13, false);
-        ctx.beginPath();
-        ctx.arc(0, 0, R * 0.76, 0, TWO_PI);
-        ctx.clip();
-        const specX = -sinY * R * 0.75;
-        const specGrad = ctx.createLinearGradient(specX - 24, -R, specX + 34, R);
-        specGrad.addColorStop(0, 'rgba(255,255,255,0)');
-        specGrad.addColorStop(0.45, 'rgba(255,255,255,0.22)');
-        specGrad.addColorStop(0.55, 'rgba(255,255,255,0.06)');
-        specGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = specGrad;
-        ctx.fillRect(-R, -R, R * 2, R * 2);
-        ctx.restore();
-      } else if (cosY <= -0.025) {
-        // Render Engraved 3D Museum Reverse Seal when user orbits behind (> 90 deg)
-        ctx.save();
-        projectSlice(-halfDepth, true);
+        applySliceTransform(ctx, px, py, z, bevel, !isNearFace);
 
-        traceOctagon(R * 0.87);
-        const backGrad = ctx.createRadialGradient(-R * 0.2, -R * 0.2, 4, 0, 0, R * 0.9);
-        backGrad.addColorStop(0, '#f59e0b');
-        backGrad.addColorStop(0.55, '#92400e');
-        backGrad.addColorStop(1, '#451a03');
-        ctx.fillStyle = backGrad;
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(0, 0, R * 0.75, 0, TWO_PI);
-        ctx.fillStyle = pal.velvet;
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = '#fbbf24';
-        ctx.stroke();
-
-        // Compass rose engraved filigree + bas-relief relic silhouette
-        ctx.save();
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(0, 0, R * 0.56, 0, TWO_PI);
-        ctx.stroke();
-        for (let s = 0; s < 8; s++) {
-          const ang = (s * Math.PI) / 4;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(ang) * R * 0.54, Math.sin(ang) * R * 0.54);
-          ctx.stroke();
+        if (cachedRelic) {
+          if (!isNearFace) {
+            // Canto lateral sólido y continuo mediante caché offscreen (cero líneas separadas ni filter por frame)
+            const rimWave = 0.5 + 0.5 * Math.sin(tNorm * Math.PI * 0.85 + sinY * 1.25);
+            const useMid = idx > 0 && (rimWave > 0.52 || tRaw > 0.62);
+            ctx.drawImage(
+              useMid ? cachedRelic.sideMidCanvas : cachedRelic.sideDarkCanvas,
+              -cacheLogicalHalf,
+              -cacheLogicalHalf,
+              cacheLogicalSpan,
+              cacheLogicalSpan
+            );
+          } else {
+            // Cara principal nítida (frontal o dorso escultórico del mismo objeto al girar > 90°)
+            ctx.drawImage(
+              cachedRelic.faceCanvas,
+              -cacheLogicalHalf,
+              -cacheLogicalHalf,
+              cacheLogicalSpan,
+              cacheLogicalSpan
+            );
+          }
+        } else if (!isNearFace) {
+          // Respaldo vectorial (entornos headless sin document)
+          const rimWave = 0.5 + 0.5 * Math.sin(tNorm * Math.PI * 0.9 + sinY * 1.45);
+          const depthShade = idx === 0
+            ? 0.28
+            : 0.34 + 0.30 * rimWave + 0.16 * tRaw;
+          ctx.filter = `brightness(${depthShade.toFixed(2)}) contrast(1.14) saturate(1.18)`;
+          relicFn.call(this, ctx, key, -13, -13, timer, false, pureRelicOpts);
+        } else {
+          const faceBright = frontIsCloser
+            ? 0.90 + 0.15 * Math.abs(cosY)
+            : 0.78 + 0.16 * Math.abs(cosY);
+          ctx.filter = `brightness(${faceBright.toFixed(2)}) contrast(1.05)`;
+          relicFn.call(this, ctx, key, -13, -13, timer, false, pureRelicOpts);
         }
-        const reliefScale = (R * 1.15) / 28;
-        ctx.scale(-reliefScale, reliefScale);
-        ctx.globalAlpha = 0.28;
-        relicFn.call(this, ctx, key, -14, -14, timer, false);
-        ctx.restore();
-
-        // City stamp engraved on reverse plaque
-        ctx.fillStyle = '#fef3c7';
-        ctx.font = 'bold 10px "Press Start 2P", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(pal.tag, 0, -R * 0.42);
-        ctx.fillStyle = '#facc15';
-        ctx.font = 'bold 7.5px "Press Start 2P", monospace';
-        ctx.fillText('MUSEO OFICIAL 1/1', 0, R * 0.44);
         ctx.restore();
       }
 
-      // Orbiting museum sparkles
-      for (let sp = 0; sp < 4; sp++) {
-        const spA = timer * 1.7 + sp * (Math.PI / 2);
-        const spX = px + Math.cos(spA) * (R * 1.15);
-        const spY = py + Math.sin(spA * 1.3) * (R * 0.72);
-        const spAlpha = 0.35 + 0.45 * Math.sin(timer * 4.5 + sp * 1.7);
-        ctx.fillStyle = `rgba(254, 240, 138, ${Math.max(0.08, spAlpha).toFixed(2)})`;
+      // 3. Reflejo especular dinámico al rotar 360°, recortado estrictamente a la silueta pura del objeto
+      if (typeof document !== 'undefined') {
+        const specBufSize = 320;
+        if (!SpriteBank._relic3DSpecCanvas) {
+          const sc = document.createElement('canvas');
+          sc.width = specBufSize;
+          sc.height = specBufSize;
+          SpriteBank._relic3DSpecCanvas = sc;
+        }
+        const specCanvas = SpriteBank._relic3DSpecCanvas;
+        const sctx = specCanvas.getContext('2d');
+        if (sctx) {
+          const halfBuf = specBufSize * 0.5;
+          sctx.setTransform(1, 0, 0, 1, 0, 0);
+          sctx.globalCompositeOperation = 'source-over';
+          sctx.clearRect(0, 0, specBufSize, specBufSize);
+
+          sctx.save();
+          applySliceTransform(sctx, halfBuf, halfBuf, nearZ, nearBevel, false);
+          if (cachedRelic) {
+            sctx.drawImage(
+              cachedRelic.faceCanvas,
+              -cacheLogicalHalf,
+              -cacheLogicalHalf,
+              cacheLogicalSpan,
+              cacheLogicalSpan
+            );
+          } else {
+            relicFn.call(this, sctx, key, -13, -13, timer, false, pureRelicOpts);
+          }
+          sctx.restore();
+
+          sctx.save();
+          sctx.globalCompositeOperation = 'source-atop';
+          const sweepX = halfBuf - sinY * size * 0.68;
+          const sweepY = halfBuf - sinP * size * 0.28;
+          const specGrad = sctx.createLinearGradient(
+            sweepX - size * 0.24,
+            sweepY - size * 0.48,
+            sweepX + size * 0.28,
+            sweepY + size * 0.48
+          );
+          specGrad.addColorStop(0, 'rgba(255,255,255,0)');
+          specGrad.addColorStop(0.42, 'rgba(255,255,255,0.42)');
+          specGrad.addColorStop(0.52, pal.edgeLight + '55');
+          specGrad.addColorStop(0.62, 'rgba(255,255,255,0.12)');
+          specGrad.addColorStop(1, 'rgba(255,255,255,0)');
+          sctx.fillStyle = specGrad;
+          sctx.fillRect(0, 0, specBufSize, specBufSize);
+          sctx.restore();
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.44 * (0.35 + 0.65 * Math.abs(cosY));
+          ctx.drawImage(specCanvas, px - halfBuf, py - halfBuf);
+          ctx.restore();
+        }
+      }
+
+      // Destellos orbitales frontales
+      for (let i = 0; i < orbitMotes.length; i++) {
+        const m = orbitMotes[i];
+        if (m.z < 0) continue;
+        ctx.fillStyle = `rgba(254, 249, 195, ${Math.min(0.95, m.alpha).toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(spX, spY, 2.2, 0, TWO_PI);
+        ctx.arc(m.x, m.y, m.r, 0, TWO_PI);
         ctx.fill();
       }
 
       ctx.restore();
     }
+
+    // ========================================================================
+    // ESCENOGRAFÍA PROCEDURAL 16-BIT / HD — VIÑA DEL MAR Y VALPARAÍSO (CHILE)
+    // 7 Hitos Monumentales basados en fotografías de referencia + Capas Parallax
+    // ========================================================================
+
+    /**
+     * Capa 0/1 helper: Bandada de gaviotas y pelícanos planeando suavemente en el cielo costero.
+     */
+    static drawVinaSeabirdFlockHD(ctx, cameraX, w, time, opts = {}) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const isSunset = !!opts.sunset;
+      const isDusk = !!opts.dusk;
+      const count = opts.count || 7;
+      const birdCol = isDusk
+        ? 'rgba(253, 230, 138, 0.72)'
+        : isSunset
+          ? 'rgba(71, 35, 32, 0.68)'
+          : 'rgba(15, 23, 42, 0.58)';
+      const wingHighlight = isSunset ? 'rgba(254, 215, 170, 0.6)' : 'rgba(255, 255, 255, 0.8)';
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const span = w + 280;
+      for (let i = 0; i < count; i++) {
+        const speed = 14 + (i % 3) * 6;
+        const dir = i % 4 === 0 ? -1 : 1;
+        const rawX = (i * 195 + t * speed * dir - cam * (0.06 + (i % 3) * 0.02)) % span;
+        const bx = ((rawX + span) % span) - 140;
+        const by = 42 + (i % 4) * 26 + Math.sin(t * 1.4 + i * 1.7) * 5;
+        const sc = 0.65 + (i % 3) * 0.22;
+        const flap = Math.sin(t * (4.2 + (i % 3) * 0.7) + i * 2.1) * 4.5 * sc;
+        const isPelican = i % 3 === 2;
+
+        ctx.strokeStyle = birdCol;
+        ctx.lineWidth = (isPelican ? 2.1 : 1.6) * sc;
+        ctx.beginPath();
+        ctx.moveTo(bx - 12 * sc, by - flap);
+        ctx.quadraticCurveTo(bx - 5 * sc, by - 4.5 * sc - flap * 0.4, bx, by);
+        ctx.quadraticCurveTo(bx + 5 * sc, by - 4.5 * sc - flap * 0.4, bx + 12 * sc, by - flap);
+        ctx.stroke();
+
+        if (isPelican) {
+          ctx.fillStyle = birdCol;
+          ctx.beginPath();
+          ctx.ellipse(bx, by + 0.8 * sc, 4.2 * sc, 1.8 * sc, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = wingHighlight;
+          ctx.lineWidth = 0.9 * sc;
+          ctx.beginPath();
+          ctx.moveTo(bx - 6 * sc, by - 2.2 * sc - flap * 0.35);
+          ctx.lineTo(bx + 6 * sc, by - 2.2 * sc - flap * 0.35);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Palmera costera estilizada de Viña del Mar (Phoenix / Washingtonia) con frondas animadas.
+     */
+    static drawVinaCoastalPalmHD(ctx, x, baseY, trunkH = 128, lean = 10, time = 0, opts = {}) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const scale = Number.isFinite(opts.scale) ? opts.scale : 1;
+      const silhouette = !!opts.silhouette;
+      const sunset = !!opts.sunset;
+      const alpha = Number.isFinite(opts.alpha) ? opts.alpha : 1;
+      const sway = Math.sin(t * 1.45 + x * 0.025) * 4.2 * scale;
+      const topX = x + lean * scale + sway;
+      const topY = baseY - trunkH * scale;
+      const midX = x + lean * 0.42 * scale + sway * 0.35;
+      const midY = baseY - trunkH * 0.52 * scale;
+
+      ctx.save();
+      if (alpha < 1) ctx.globalAlpha = alpha;
+
+      // Tronco ahusado con anillos de corteza
+      const baseHalf = 6.2 * scale;
+      const topHalf = 3.2 * scale;
+      ctx.fillStyle = silhouette ? '#291713' : (sunset ? '#5c3422' : '#785032');
+      ctx.beginPath();
+      ctx.moveTo(x - baseHalf, baseY);
+      ctx.quadraticCurveTo(midX - baseHalf * 0.72, midY, topX - topHalf, topY);
+      ctx.lineTo(topX + topHalf, topY);
+      ctx.quadraticCurveTo(midX + baseHalf * 0.72, midY, x + baseHalf, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Iluminación lateral del tronco + anillos 16-bit
+      if (!silhouette) {
+        ctx.strokeStyle = sunset ? '#ea8c55' : '#a97b50';
+        ctx.lineWidth = 2.0 * scale;
+        ctx.beginPath();
+        ctx.moveTo(x - baseHalf * 0.45, baseY - 2);
+        ctx.quadraticCurveTo(midX - baseHalf * 0.35, midY, topX - topHalf * 0.35, topY + 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(30, 18, 10, 0.34)';
+        ctx.lineWidth = 1.1 * scale;
+        const rings = Math.max(5, Math.floor((trunkH * scale) / 14));
+        for (let r = 1; r < rings; r++) {
+          const u = r / rings;
+          const rx = (1 - u) * (1 - u) * x + 2 * (1 - u) * u * midX + u * u * topX;
+          const ry = (1 - u) * (1 - u) * baseY + 2 * (1 - u) * u * midY + u * u * topY;
+          const hw = baseHalf + (topHalf - baseHalf) * u;
+          ctx.beginPath();
+          ctx.moveTo(rx - hw, ry);
+          ctx.lineTo(rx + hw, ry + 1.2 * scale);
+          ctx.stroke();
+        }
+      }
+
+      // Corona de frondas arqueadas
+      const frondAngles = [-2.85, -2.35, -1.85, -1.35, -0.85, -0.35, 0.15, 0.55, 2.72];
+      for (let i = 0; i < frondAngles.length; i++) {
+        const ang = frondAngles[i] + Math.sin(t * 1.6 + i * 0.9 + x * 0.015) * 0.045;
+        const flen = (36 + (i % 3) * 9) * scale;
+        const ex = topX + Math.cos(ang) * flen;
+        const ey = topY + Math.sin(ang) * flen + 13 * scale;
+        const cx1 = topX + Math.cos(ang) * flen * 0.52;
+        const cy1 = topY + Math.sin(ang) * flen * 0.34 - 8 * scale;
+        const cx2 = topX + Math.cos(ang) * flen * 0.48;
+        const cy2 = topY + Math.sin(ang) * flen * 0.58 + 5 * scale;
+
+        ctx.fillStyle = silhouette
+          ? (i % 2 === 0 ? '#1f1514' : '#33201b')
+          : sunset
+            ? (i % 2 === 0 ? '#1e3a24' : '#365314')
+            : (i % 2 === 0 ? '#15803d' : '#22c55e');
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.quadraticCurveTo(cx1, cy1, ex, ey);
+        ctx.quadraticCurveTo(cx2, cy2, topX, topY);
+        ctx.closePath();
+        ctx.fill();
+
+        if (sunset && !silhouette && i % 2 === 1) {
+          ctx.strokeStyle = 'rgba(253, 186, 116, 0.45)';
+          ctx.lineWidth = 1.0 * scale;
+          ctx.beginPath();
+          ctx.moveTo(topX, topY);
+          ctx.quadraticCurveTo(cx1, cy1, ex, ey);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 1 (Horizonte lejano — parallax muy lento):
+     * Océano Pacífico con brillos animados de oleaje, barcos cargueros lejanos en la bahía
+     * y siluetas de cerros cubiertos de casitas miniaturizadas en la distancia.
+     */
+    static drawVinaPacificHorizonHD(ctx, cameraX, w, horizonY, waterBottomY, time, opts = {}) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const mode = opts.mode || 'day'; // 'day' | 'sunset' | 'valpo_day' | 'dusk'
+      const showFarHills = opts.showFarHills !== false;
+
+      ctx.save();
+
+      // 1. Siluetas lejanas de cerros costeros cubiertos de casitas miniaturizadas (pf = 0.08)
+      if (showFarHills) {
+        const hillSpan = 1440;
+        const hillOff = -(((cam * 0.08) % hillSpan + hillSpan) % hillSpan);
+        const ridgeColor =
+          mode === 'dusk'
+            ? '#131d36'
+            : mode === 'sunset'
+              ? '#5b4b6b'
+              : mode === 'valpo_day'
+                ? '#5b7ea1'
+                : '#648cb0';
+        const ridgeMidColor =
+          mode === 'dusk'
+            ? '#1e293b'
+            : mode === 'sunset'
+              ? '#7c5368'
+              : mode === 'valpo_day'
+                ? '#4c7193'
+                : '#52789a';
+
+        for (let rep = -1; rep <= 1; rep++) {
+          const bx = hillOff + rep * hillSpan;
+          if (bx + hillSpan < -60 || bx > w + 60) continue;
+
+          // Cordón trasero de cerros de la bahía
+          ctx.fillStyle = ridgeColor;
+          ctx.beginPath();
+          ctx.moveTo(bx, horizonY + 4);
+          ctx.lineTo(bx + 140, horizonY - 34);
+          ctx.lineTo(bx + 320, horizonY - 52);
+          ctx.lineTo(bx + 540, horizonY - 36);
+          ctx.lineTo(bx + 760, horizonY - 58);
+          ctx.lineTo(bx + 990, horizonY - 40);
+          ctx.lineTo(bx + 1230, horizonY - 48);
+          ctx.lineTo(bx + hillSpan, horizonY - 26);
+          ctx.lineTo(bx + hillSpan, horizonY + 4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Ladera media con casitas miniaturizadas en anfiteatro
+          ctx.fillStyle = ridgeMidColor;
+          ctx.beginPath();
+          ctx.moveTo(bx, horizonY + 4);
+          ctx.lineTo(bx + 190, horizonY - 24);
+          ctx.lineTo(bx + 420, horizonY - 36);
+          ctx.lineTo(bx + 680, horizonY - 22);
+          ctx.lineTo(bx + 920, horizonY - 38);
+          ctx.lineTo(bx + 1180, horizonY - 24);
+          ctx.lineTo(bx + hillSpan, horizonY - 18);
+          ctx.lineTo(bx + hillSpan, horizonY + 4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Casitas miniaturizadas / luces urbanas en los cerros lejanos
+          const miniDayCols = ['#f8fafc', '#fde047', '#fb7185', '#93c5fd', '#fdba74', '#e2e8f0'];
+          const miniDuskCols = ['#fef08a', '#fbbf24', '#fb923c', '#7dd3fc', '#fde68a'];
+          const miniSunsetCols = ['#fed7aa', '#fde68a', '#fda4af', '#e2e8f0'];
+          const palette = mode === 'dusk' ? miniDuskCols : (mode === 'sunset' ? miniSunsetCols : miniDayCols);
+
+          for (let hIdx = 0; hIdx < 68; hIdx++) {
+            const hx = bx + 16 + hIdx * 21 + ((hIdx * 7) % 9);
+            if (hx < -10 || hx > w + 10) continue;
+            const hillEnvelope =
+              22 + Math.sin((hx - bx) * 0.0085) * 10 + Math.cos((hx - bx) * 0.017) * 6;
+            const rowFrac = ((hIdx * 13) % 10) / 10;
+            const hy = horizonY - 4 - rowFrac * Math.max(8, hillEnvelope - 4);
+            ctx.fillStyle = palette[hIdx % palette.length];
+            if (mode === 'dusk') {
+              const tw = 0.6 + 0.4 * Math.sin(t * 2.2 + hIdx * 1.3);
+              ctx.globalAlpha = tw;
+              ctx.fillRect(hx, hy, 2.4, 2.2);
+              ctx.globalAlpha = 1;
+            } else {
+              const mw = 4 + (hIdx % 3) * 1.5;
+              const mh = 3.5 + (hIdx % 2) * 1.5;
+              ctx.globalAlpha = mode === 'sunset' ? 0.58 : 0.72;
+              ctx.fillRect(hx, hy - mh, mw, mh);
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+      }
+
+      // 2. Océano Pacífico con gradiente de profundidad según hora del día
+      const seaH = Math.max(10, waterBottomY - horizonY);
+      const seaGrad = ctx.createLinearGradient(0, horizonY, 0, waterBottomY);
+      if (mode === 'sunset') {
+        seaGrad.addColorStop(0.0, '#f59e0b');
+        seaGrad.addColorStop(0.22, '#c26d54');
+        seaGrad.addColorStop(0.55, '#3b587a');
+        seaGrad.addColorStop(1.0, '#1e3a5f');
+      } else if (mode === 'dusk') {
+        seaGrad.addColorStop(0.0, '#475569');
+        seaGrad.addColorStop(0.28, '#1e3a8a');
+        seaGrad.addColorStop(0.72, '#172554');
+        seaGrad.addColorStop(1.0, '#0f172a');
+      } else {
+        seaGrad.addColorStop(0.0, '#0369a1');
+        seaGrad.addColorStop(0.32, '#0284c7');
+        seaGrad.addColorStop(0.74, '#0ea5e9');
+        seaGrad.addColorStop(1.0, '#075985');
+      }
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, horizonY, w, seaH);
+
+      // Sendero de reflejo solar sobre el agua en atardecer / crepúsculo
+      if (mode === 'sunset' || mode === 'dusk') {
+        const sunRefX = Number.isFinite(opts.sunX) ? opts.sunX : w * 0.52;
+        const colMaxW = mode === 'sunset' ? 160 : 115;
+        for (let row = 0; row < 12; row++) {
+          const frac = row / 11;
+          const ry = horizonY + 3 + frac * (seaH - 8);
+          const rw = (22 + frac * colMaxW) * (0.85 + 0.15 * Math.sin(t * 2.6 + row * 1.4));
+          const shift = Math.sin(t * 2.1 + row * 1.9) * (4 + frac * 9);
+          ctx.fillStyle =
+            mode === 'sunset'
+              ? `rgba(254, 240, 138, ${(0.52 - frac * 0.28).toFixed(2)})`
+              : `rgba(251, 191, 36, ${(0.34 - frac * 0.18).toFixed(2)})`;
+          ctx.fillRect(sunRefX - rw * 0.5 + shift, ry, rw, 2.2 + frac * 1.8);
+        }
+      }
+
+      // Línea luminosa del horizonte marino
+      ctx.fillStyle =
+        mode === 'sunset'
+          ? 'rgba(254, 243, 199, 0.55)'
+          : mode === 'dusk'
+            ? 'rgba(251, 191, 36, 0.32)'
+            : 'rgba(224, 242, 254, 0.52)';
+      ctx.fillRect(0, horizonY, w, 1.8);
+
+      // 3. Barcos cargueros lejanos navegando en la bahía (pf = 0.13)
+      const shipSpan = 1620;
+      const shipOff = -(((cam * 0.13 + t * 5.5) % shipSpan + shipSpan) % shipSpan);
+      const ships = [
+        { dx: 180, len: 68, hull: '#991b1b', upper: '#334155', containers: ['#dc2626', '#2563eb', '#eab308'] },
+        { dx: 740, len: 54, hull: '#1e293b', upper: '#cbd5e1', containers: ['#ea580c', '#0284c7'] },
+        { dx: 1260, len: 76, hull: '#7f1d1d', upper: '#475569', containers: ['#2563eb', '#dc2626', '#16a34a', '#f59e0b'] }
+      ];
+      for (let rep = -1; rep <= 1; rep++) {
+        const base = shipOff + rep * shipSpan;
+        for (let s = 0; s < ships.length; s++) {
+          const sh = ships[s];
+          const sx = base + sh.dx;
+          if (sx + sh.len < -30 || sx > w + 30) continue;
+          const sy = horizonY + 3 + (s % 2) * 5;
+          const bob = Math.sin(t * 1.8 + s * 2.1) * 0.8;
+
+          // Casco y línea de flotación roja
+          ctx.fillStyle = mode === 'sunset' ? '#272235' : sh.upper;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy + bob);
+          ctx.lineTo(sx + sh.len, sy + bob);
+          ctx.lineTo(sx + sh.len - 5, sy + 6 + bob);
+          ctx.lineTo(sx + 4, sy + 6 + bob);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = mode === 'sunset' ? '#4c1d24' : sh.hull;
+          ctx.fillRect(sx + 3, sy + 4 + bob, sh.len - 7, 2.6);
+
+          // Contenedores apilados + puente de mando blanco
+          const cw = 9;
+          for (let c = 0; c < sh.containers.length; c++) {
+            ctx.fillStyle = mode === 'sunset' ? '#3b2c40' : sh.containers[c];
+            ctx.fillRect(sx + 8 + c * (cw + 1.5), sy - 4.5 + bob, cw, 4.5);
+          }
+          ctx.fillStyle = mode === 'sunset' ? '#4b3b52' : '#f8fafc';
+          ctx.fillRect(sx + sh.len - 16, sy - 10 + bob, 10, 10);
+          if (mode === 'dusk' || mode === 'sunset') {
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(sx + sh.len - 14, sy - 8 + bob, 2.5, 2);
+            ctx.fillRect(sx + sh.len - 10, sy - 8 + bob, 2.5, 2);
+          }
+          // Estela blanca sutil
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.36)';
+          ctx.fillRect(sx - 10, sy + 6.2 + bob, sh.len + 16, 1.4);
+        }
+      }
+
+      // 4. Brillos animados de oleaje horizontal sobre el Pacífico
+      const waveStroke =
+        mode === 'sunset'
+          ? 'rgba(254, 215, 170, 0.44)'
+          : mode === 'dusk'
+            ? 'rgba(253, 224, 71, 0.30)'
+            : 'rgba(224, 242, 254, 0.48)';
+      ctx.strokeStyle = waveStroke;
+      ctx.lineWidth = 1.6;
+      const waveSpan = w + 260;
+      for (let i = 0; i < 20; i++) {
+        const wy = horizonY + 12 + ((i * 19) % Math.max(18, seaH - 18));
+        const spd = mode === 'dusk' ? 42 : 16;
+        const wxRaw = (i * 157 - cam * 0.22 - t * spd) % waveSpan;
+        const wx = ((wxRaw + waveSpan) % waveSpan) - 130;
+        const len = 24 + (i % 4) * 14;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.quadraticCurveTo(wx + len * 0.5, wy - 1.6 * Math.sin(t * 2.5 + i), wx + len, wy);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO A — CASTILLO WULFF (Viña del Mar · ref. foto `viña 1` / castillo sobre rocas)
+     * Castillo costero de piedra arena/gris sobre peñón oscuro con espuma blanca animada,
+     * torre cilíndrica con techo cónico verde cobre oxidado, puente con arco abierto sobre el mar,
+     * torrecilla vigía con bandera ondeante y torreón circular almenado con ventanales góticos.
+     */
+    static drawVinaCastilloWulffHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Peñón de rocas volcánicas costeras oscuras + espuma blanca rompiendo en la base
+      const rockPolys = [
+        [[-220, 0], [-198, -56], [-152, -74], [-96, -64], [-42, -32], [18, -46], [96, -54], [156, -34], [210, -20], [238, 0]],
+        [[-188, 0], [-164, -44], [-118, -58], [-74, -42], [-56, 0]],
+        [[46, 0], [64, -42], [116, -48], [154, -26], [192, -32], [222, 0]]
+      ];
+      const rockCols = ['#292524', '#44403c', '#57534e'];
+      for (let r = 0; r < rockPolys.length; r++) {
+        ctx.fillStyle = rockCols[r];
+        ctx.beginPath();
+        const pts = rockPolys[r];
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let p = 1; p < pts.length; p++) ctx.lineTo(pts[p][0], pts[p][1]);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Facetas claras sobre las rocas iluminadas por el sol del Pacífico
+      ctx.fillStyle = '#78716c';
+      const rockGlints = [
+        [-170, -48, 22, 9], [-126, -62, 24, 10], [72, -40, 26, 8], [122, -36, 22, 8], [176, -24, 18, 6]
+      ];
+      for (let g = 0; g < rockGlints.length; g++) {
+        const rg = rockGlints[g];
+        ctx.beginPath();
+        ctx.ellipse(rg[0], rg[1], rg[2] * 0.5, rg[3] * 0.5, -0.22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Cuerpo izquierdo de piedra arena/crema + zócalo rústico de mampostería
+      const mainLeft = -212;
+      const mainW = 104;
+      const mainTop = -224;
+      ctx.fillStyle = '#6b655a';
+      ctx.fillRect(mainLeft, -108, mainW, 64);
+      // Bloques rústicos en el zócalo
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 5; col++) {
+          ctx.fillStyle = (row + col) % 2 === 0 ? '#857d6e' : '#575249';
+          ctx.fillRect(mainLeft + 4 + col * 19 + (row % 2) * 5, -104 + row * 12, 16, 9);
+        }
+      }
+      const wallGrad = ctx.createLinearGradient(mainLeft, mainTop, mainLeft + mainW, mainTop);
+      wallGrad.addColorStop(0, '#cfc2aa');
+      wallGrad.addColorStop(0.55, '#e8dfd0');
+      wallGrad.addColorStop(1, '#c5b79c');
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(mainLeft, mainTop, mainW, 122);
+      ctx.strokeStyle = '#9c8f78';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(mainLeft, mainTop, mainW, 122);
+
+      // Almenas superiores del cuerpo principal + molduras blancas
+      ctx.fillStyle = '#f5f0e6';
+      ctx.fillRect(mainLeft - 2, mainTop - 6, mainW + 4, 6);
+      for (let mx = mainLeft; mx < mainLeft + mainW - 6; mx += 16) {
+        ctx.fillRect(mx, mainTop - 13, 10, 8);
+      }
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(mainLeft, -162, mainW, 4);
+      // Ventanales y balcón blanco en el cuerpo izquierdo
+      ctx.fillStyle = '#332924';
+      ctx.fillRect(mainLeft + 14, -206, 20, 32);
+      ctx.fillRect(mainLeft + 54, -206, 22, 34);
+      ctx.fillRect(mainLeft + 14, -148, 22, 30);
+      ctx.fillRect(mainLeft + 56, -148, 18, 30);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mainLeft + 14, -206, 20, 32);
+      ctx.strokeRect(mainLeft + 54, -206, 22, 34);
+      ctx.strokeRect(mainLeft + 14, -148, 22, 30);
+      // Balconcillo blanco saliente
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(mainLeft + 48, -172, 36, 12);
+      ctx.fillStyle = '#94a3b8';
+      for (let bx = mainLeft + 52; bx <= mainLeft + 78; bx += 6) {
+        ctx.fillRect(bx, -170, 2.5, 8);
+      }
+
+      // 3. Torre cilíndrica izquierda con icónico TECHO CÓNICO VERDE COBRE OXIDADO
+      const coneX = -96;
+      const coneW = 50;
+      const coneGrad = ctx.createLinearGradient(coneX - coneW * 0.5, 0, coneX + coneW * 0.5, 0);
+      coneGrad.addColorStop(0, '#9c8c72');
+      coneGrad.addColorStop(0.35, '#cbbba0');
+      coneGrad.addColorStop(0.72, '#b6a58a');
+      coneGrad.addColorStop(1, '#7c6e58');
+      ctx.fillStyle = coneGrad;
+      ctx.fillRect(coneX - coneW * 0.5, -242, coneW, 178);
+      // Ventana ojival blanca en la torre cónica + saetera superior
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(coneX - 11, -158, 22, 42, [11, 11, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#3b2f2a';
+      ctx.beginPath();
+      ctx.roundRect(coneX - 8, -154, 16, 36, [8, 8, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#29201c';
+      ctx.fillRect(coneX - 4, -226, 8, 16);
+      // Cornisa blanca moldeada bajo el cono
+      ctx.fillStyle = '#e7e5e4';
+      ctx.fillRect(coneX - 31, -248, 62, 7);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(coneX - 33, -252, 66, 5);
+      // Techo cónico de cobre verde oxidado (patina)
+      const roofGrad = ctx.createLinearGradient(coneX - 30, -252, coneX + 30, -252);
+      roofGrad.addColorStop(0, '#7eb598');
+      roofGrad.addColorStop(0.42, '#5c9477');
+      roofGrad.addColorStop(0.8, '#3f6e57');
+      roofGrad.addColorStop(1, '#2b4f3e');
+      ctx.fillStyle = roofGrad;
+      ctx.beginPath();
+      ctx.moveTo(coneX - 32, -252);
+      ctx.lineTo(coneX, -326);
+      ctx.lineTo(coneX + 32, -252);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#2b4f3e';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      // Espiga/aguja metálica superior
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(coneX, -326);
+      ctx.lineTo(coneX, -338);
+      ctx.stroke();
+
+      // 4. PUENTE CON ARCO ABIERTO SOBRE EL MAR (entre torre cónica y torreón costero)
+      const bridgeLeft = -71;
+      const bridgeRight = 10;
+      const bridgeTop = -168;
+      ctx.fillStyle = '#b9aa90';
+      ctx.beginPath();
+      ctx.moveTo(bridgeLeft, bridgeTop);
+      ctx.lineTo(bridgeRight, bridgeTop);
+      ctx.lineTo(bridgeRight, -78);
+      ctx.quadraticCurveTo((bridgeLeft + bridgeRight) * 0.5, -124, bridgeLeft, -90);
+      ctx.closePath();
+      ctx.fill();
+      // Sombra intradós del arco abierto
+      ctx.strokeStyle = '#574e42';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(bridgeLeft, -90);
+      ctx.quadraticCurveTo((bridgeLeft + bridgeRight) * 0.5, -124, bridgeRight, -78);
+      ctx.stroke();
+      // Galería con dos ventanales ojivales + almenas blancas del puente
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(bridgeLeft, bridgeTop - 5, bridgeRight - bridgeLeft, 5);
+      for (let bx = bridgeLeft + 4; bx < bridgeRight - 6; bx += 14) {
+        ctx.fillRect(bx, bridgeTop - 11, 8, 6);
+      }
+      for (let wIdx = 0; wIdx < 2; wIdx++) {
+        const wx = bridgeLeft + 13 + wIdx * 24;
+        ctx.fillStyle = '#332924';
+        ctx.beginPath();
+        ctx.roundRect(wx, bridgeTop + 12, 14, 24, [7, 7, 0, 0]);
+        ctx.fill();
+        ctx.strokeStyle = '#e7dfd0';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
+      // 5. GRAN TORREÓN CIRCULAR COSTERO ALMENADO (símbolo del Castillo Wulff sobre el Pacífico)
+      const keepX = 56;
+      const keepW = 94;
+      const keepTop = -212;
+      const keepGrad = ctx.createLinearGradient(keepX - keepW * 0.5, 0, keepX + keepW * 0.5, 0);
+      keepGrad.addColorStop(0, '#857d6e');
+      keepGrad.addColorStop(0.28, '#aba290');
+      keepGrad.addColorStop(0.68, '#b8af9c');
+      keepGrad.addColorStop(1, '#7a7262');
+      ctx.fillStyle = keepGrad;
+      ctx.fillRect(keepX - keepW * 0.5, keepTop, keepW, 174);
+      // Base cilíndrica ligeramente más ancha asentada en la roca
+      ctx.fillStyle = '#8b816f';
+      ctx.fillRect(keepX - keepW * 0.5 - 3, -96, keepW + 6, 58);
+      // Banda moldurada media + almenas blancas del torreón
+      ctx.fillStyle = '#e7dfd0';
+      ctx.fillRect(keepX - keepW * 0.5 - 3, -110, keepW + 6, 8);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(keepX - keepW * 0.5 - 4, keepTop - 6, keepW + 8, 7);
+      for (let kx = keepX - keepW * 0.5 - 2; kx < keepX + keepW * 0.5 - 6; kx += 15) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(kx, keepTop - 14, 10, 9);
+      }
+      // Ventanales góticos arqueados con ribete blanco y postigo marrón abierto
+      const winX = keepX + 18;
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(winX - 10, -162);
+      ctx.lineTo(winX + 4, -184);
+      ctx.lineTo(winX + 18, -162);
+      ctx.stroke();
+      ctx.fillStyle = '#29201c';
+      ctx.beginPath();
+      ctx.roundRect(winX - 7, -168, 9, 36, [5, 5, 0, 0]);
+      ctx.roundRect(winX + 5, -168, 9, 36, [5, 5, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#5c3422';
+      ctx.fillRect(winX + 15, -165, 9, 33);
+
+      // 6. Torrecilla vigía adosada con ménsula, almenas blancas y mástil con bandera ondeante
+      const watchX = 5;
+      const watchW = 30;
+      const watchTop = -246;
+      ctx.fillStyle = '#9a907d';
+      ctx.fillRect(watchX - watchW * 0.5, watchTop, watchW, 114);
+      ctx.fillStyle = '#d6cfc2';
+      ctx.beginPath();
+      ctx.moveTo(watchX - watchW * 0.5 - 3, -132);
+      ctx.lineTo(watchX + watchW * 0.5 + 3, -132);
+      ctx.lineTo(watchX + watchW * 0.5 - 4, -118);
+      ctx.lineTo(watchX - watchW * 0.5 + 4, -118);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(watchX - watchW * 0.5 - 4, watchTop - 5, watchW + 8, 6);
+      for (let wx = watchX - watchW * 0.5 - 3; wx <= watchX + watchW * 0.5 - 4; wx += 9) {
+        ctx.fillRect(wx, watchTop - 12, 6, 8);
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(watchX + 4, -206, 5, 10);
+
+      // Mástil y bandera ondeante sobre la torrecilla
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(watchX, watchTop - 12);
+      ctx.lineTo(watchX, watchTop - 58);
+      ctx.stroke();
+      const fw = Math.sin(t * 5.2) * 3.5;
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(watchX + 1, watchTop - 56, 8, 7);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(watchX + 9, watchTop - 56);
+      ctx.quadraticCurveTo(watchX + 17, watchTop - 56 + fw * 0.6, watchX + 24, watchTop - 55 + fw);
+      ctx.lineTo(watchX + 24, watchTop - 49 + fw);
+      ctx.lineTo(watchX + 9, watchTop - 49);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(watchX + 1, watchTop - 49);
+      ctx.quadraticCurveTo(watchX + 13, watchTop - 49 + fw * 0.6, watchX + 24, watchTop - 48 + fw);
+      ctx.lineTo(watchX + 24, watchTop - 42 + fw);
+      ctx.lineTo(watchX + 1, watchTop - 42);
+      ctx.closePath();
+      ctx.fill();
+
+      // 7. Espuma blanca animada rompiendo dinámicamente sobre el peñón y bajo el arco
+      const foamWave = Math.sin(t * 3.1) * 4;
+      ctx.fillStyle = 'rgba(240, 249, 255, 0.88)';
+      const foamSpots = [
+        [-176, -12, 34, 8], [-110, -8, 42, 10], [-36, -14, 38, 9],
+        [44, -10, 44, 9], [124, -12, 46, 10], [186, -8, 34, 8]
+      ];
+      for (let f = 0; f < foamSpots.length; f++) {
+        const sp = foamSpots[f];
+        const pulse = 1 + 0.16 * Math.sin(t * 3.4 + f * 1.4);
+        ctx.beginPath();
+        ctx.ellipse(sp[0] + foamWave * (f % 2 === 0 ? 0.5 : -0.4), sp[1], sp[2] * 0.5 * pulse, sp[3] * 0.5 * pulse, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-228, -4);
+      ctx.quadraticCurveTo(-120, -14 + foamWave * 0.5, -24, -6 - foamWave * 0.4);
+      ctx.quadraticCurveTo(90, -16 + foamWave * 0.6, 236, -4);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO B — HOTEL SHERATON MIRAMAR Y CALETA ABARCA (Viña del Mar · ref. foto 1)
+     * Hotel blanco curvo escalonado con bandas vidriadas turquesa, terraza sobre roqueríos con
+     * piscina celeste brillante y sombrillas, playa dorada de Caleta Abarca y ladera urbana detrás.
+     */
+    static drawVinaSheratonMiramarHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Ladera urbana de Viña del Mar detrás del hotel (edificios y vegetación costera)
+      ctx.fillStyle = '#365314';
+      ctx.beginPath();
+      ctx.moveTo(-290, -18);
+      ctx.quadraticCurveTo(-165, -184, -20, -172);
+      ctx.quadraticCurveTo(130, -162, 295, -138);
+      ctx.lineTo(310, -18);
+      ctx.closePath();
+      ctx.fill();
+
+      const hillTowers = [
+        [-220, -198, 52, 74, '#e2e8f0'],
+        [-162, -206, 46, 82, '#f1f5f9'],
+        [-112, -178, 38, 62, '#cbd5e1'],
+        [168, -194, 42, 78, '#e2e8f0'],
+        [216, -186, 36, 68, '#d6d3d1']
+      ];
+      for (let i = 0; i < hillTowers.length; i++) {
+        const ht = hillTowers[i];
+        ctx.fillStyle = ht[4];
+        ctx.fillRect(ht[0], ht[1], ht[2], ht[3]);
+        ctx.fillStyle = '#475569';
+        for (let wy = ht[1] + 8; wy < ht[1] + ht[3] - 8; wy += 9) {
+          ctx.fillRect(ht[0] + 5, wy, ht[2] - 10, 3.5);
+        }
+      }
+
+      // 2. Playa Caleta Abarca a la derecha (arena dorada + ola de espuma curva + sombrillas)
+      ctx.fillStyle = '#e5cfa3';
+      ctx.beginPath();
+      ctx.moveTo(95, -96);
+      ctx.quadraticCurveTo(195, -118, 305, -124);
+      ctx.lineTo(305, -24);
+      ctx.quadraticCurveTo(190, -34, 98, -12);
+      ctx.closePath();
+      ctx.fill();
+      // Espuma animada lamiendo la playa
+      const beachShift = Math.sin(t * 2.4) * 3.5;
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.9)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(108, -22 + beachShift * 0.4);
+      ctx.quadraticCurveTo(196, -42 - beachShift * 0.4, 300, -34 + beachShift * 0.3);
+      ctx.stroke();
+      // Sombrillas diminutas en la arena
+      const parasols = [
+        [162, -74, '#ef4444'], [196, -82, '#0284c7'], [234, -88, '#facc15'], [264, -76, '#14b8a6']
+      ];
+      for (let p = 0; p < parasols.length; p++) {
+        const ps = parasols[p];
+        ctx.fillStyle = ps[2];
+        ctx.beginPath();
+        ctx.arc(ps[0], ps[1], 7, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // 3. Muro costero curvo a la izquierda y roqueríos oscuros bajo el hotel
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-292, -62, 160, 42);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(-292, -68, 158, 7);
+
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.moveTo(-162, 0);
+      ctx.lineTo(-142, -38);
+      ctx.lineTo(-65, -46);
+      ctx.lineTo(20, -48);
+      ctx.lineTo(118, -42);
+      ctx.lineTo(148, -14);
+      ctx.lineTo(164, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. Cuerpo principal curvo escalonado del Hotel Sheraton Miramar
+      const hW = 248;
+      const hLeft = -132;
+      const bodyTop = -194;
+      // Volumen blanco retrasado superior (penthouse + núcleo técnico)
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.roundRect(hLeft + 18, bodyTop - 22, hW - 36, 26, [12, 12, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(hLeft + 114, bodyTop - 40, 68, 22);
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(hLeft + 26, bodyTop - 15, hW - 52, 8);
+
+      // Cuerpo principal curvo con 6 bandas horizontales alternadas (balcón blanco + vidrio turquesa)
+      const hotelGrad = ctx.createLinearGradient(hLeft, 0, hLeft + hW, 0);
+      hotelGrad.addColorStop(0, '#cbd5e1');
+      hotelGrad.addColorStop(0.32, '#f8fafc');
+      hotelGrad.addColorStop(0.68, '#ffffff');
+      hotelGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = hotelGrad;
+      ctx.beginPath();
+      ctx.moveTo(hLeft, bodyTop);
+      ctx.quadraticCurveTo(hLeft + hW * 0.5, bodyTop + 16, hLeft + hW, bodyTop);
+      ctx.lineTo(hLeft + hW, -64);
+      ctx.quadraticCurveTo(hLeft + hW * 0.5, -46, hLeft, -64);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Bandas curvas de ventanas azul-turquesa y barandas blancas (7 pisos emblemáticos)
+      for (let fl = 0; fl < 6; fl++) {
+        const fy = bodyTop + 10 + fl * 19;
+        // Franja de vidrio verde-turquesa oscuro reflejando el Pacífico
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = 8.5;
+        ctx.beginPath();
+        ctx.moveTo(hLeft + 6, fy);
+        ctx.quadraticCurveTo(hLeft + hW * 0.5, fy + 16, hLeft + hW - 6, fy);
+        ctx.stroke();
+        // Reflejos luminosos en los ventanales
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(hLeft + 24, fy - 1);
+        ctx.quadraticCurveTo(hLeft + hW * 0.5, fy + 14, hLeft + hW - 44, fy + 1);
+        ctx.stroke();
+        // Losa blanca de balcón
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(hLeft + 2, fy + 8);
+        ctx.quadraticCurveTo(hLeft + hW * 0.5, fy + 24, hLeft + hW - 2, fy + 8);
+        ctx.stroke();
+      }
+
+      // Pabellón semicircular de salones inferiores
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.roundRect(-24, -84, 108, 34, [18, 18, 8, 8]);
+      ctx.fill();
+      ctx.fillStyle = '#115e59';
+      ctx.fillRect(-16, -74, 92, 12);
+
+      // 5. Plataforma costera saliente sobre las rocas + PISCINA CELESTE BRILLANTE
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(-78, -52);
+      ctx.lineTo(54, -52);
+      ctx.lineTo(72, -16);
+      ctx.lineTo(-10, -10);
+      ctx.lineTo(-84, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Piscina turquesa luminosa
+      const poolGrad = ctx.createLinearGradient(-16, -44, 48, -20);
+      poolGrad.addColorStop(0, '#38bdf8');
+      poolGrad.addColorStop(0.5, '#06b6d4');
+      poolGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = poolGrad;
+      ctx.beginPath();
+      ctx.ellipse(20, -32, 32, 12, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Destello animado sobre el agua de la piscina
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+      ctx.fillRect(6 + Math.sin(t * 2.8) * 6, -34, 18, 2.5);
+
+      // Sombrillas blancas en el deck de la piscina
+      for (let u = 0; u < 3; u++) {
+        const ux = -60 + u * 18;
+        const uy = -44 + (u % 2) * 4;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ux, uy, 6.5, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // Espuma blanca animada rompiendo contra las rocas de la piscina
+      const fPulse = Math.sin(t * 3.0) * 3;
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.88)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-154, -6);
+      ctx.quadraticCurveTo(-40, -14 + fPulse, 70, -6 - fPulse);
+      ctx.quadraticCurveTo(126, -12 + fPulse, 174, -5);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO C — CARTEL "VIÑA" + GAVIOTA EN PLAYA LOS MARINEROS (ref. foto 2 al atardecer)
+     * Deck de madera, zócalo escalonado turquesa ("MIRO · PLAYA LOS MARINEROS · CHILE"),
+     * pedestal con escultura plateada de la Gaviota a contraluz dorado, letras 3D blancas "VIÑA"
+     * y palmeras costeras enmarcando contra el atardecer dorado-naranja.
+     */
+    static drawVinaPlayaMarinerosSignHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Arena dorada costera de Playa Los Marineros al atardecer + deck de tablas de madera
+      ctx.fillStyle = '#b48a62';
+      ctx.fillRect(-265, -62, 530, 32);
+      const deckGrad = ctx.createLinearGradient(0, -34, 0, 0);
+      deckGrad.addColorStop(0, '#9a6b3e');
+      deckGrad.addColorStop(0.55, '#7c532e');
+      deckGrad.addColorStop(1, '#5c3c20');
+      ctx.fillStyle = deckGrad;
+      ctx.fillRect(-268, -34, 536, 34);
+      // Tablas longitudinales y juntas del deck de madera
+      ctx.strokeStyle = 'rgba(42, 24, 12, 0.45)';
+      ctx.lineWidth = 1.2;
+      for (let dy = -28; dy <= -4; dy += 6) {
+        ctx.beginPath();
+        ctx.moveTo(-268, dy);
+        ctx.lineTo(268, dy);
+        ctx.stroke();
+      }
+      for (let dx = -240; dx <= 240; dx += 48) {
+        ctx.beginPath();
+        ctx.moveTo(dx, -34);
+        ctx.lineTo(dx - 24, 0);
+        ctx.stroke();
+      }
+
+      // 2. Palmeras enmarcando la postal (izquierda cercana, derecha media — fiel a foto 2)
+      SpriteBank.drawVinaCoastalPalmHD(ctx, -236, -16, 198, 18, t, { scale: 1.05, sunset: true });
+      SpriteBank.drawVinaCoastalPalmHD(ctx, 218, -58, 128, -10, t, { scale: 0.78, sunset: true });
+
+      // 3. Zócalo escalonado TURQUESA-CALIPSO ("MIRO · PLAYA LOS MARINEROS · CHILE")
+      const baseLeft = -205;
+      const baseW = 415;
+      const baseTop = -64;
+      const baseH = 34;
+      // Canto lateral izquierdo iluminado por el sol dorado
+      ctx.fillStyle = '#47b8a8';
+      ctx.beginPath();
+      ctx.moveTo(baseLeft - 14, baseTop + 4);
+      ctx.lineTo(baseLeft, baseTop);
+      ctx.lineTo(baseLeft, baseTop + baseH);
+      ctx.lineTo(baseLeft - 14, baseTop + baseH - 4);
+      ctx.closePath();
+      ctx.fill();
+      // Tapa superior luminosa
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath();
+      ctx.moveTo(baseLeft - 14, baseTop + 4);
+      ctx.lineTo(baseLeft, baseTop);
+      ctx.lineTo(baseLeft + baseW, baseTop);
+      ctx.lineTo(baseLeft + baseW - 10, baseTop + 6);
+      ctx.closePath();
+      ctx.fill();
+      // Cara frontal turquesa con tablones horizontales sutiles
+      const tealGrad = ctx.createLinearGradient(baseLeft, baseTop, baseLeft + baseW, baseTop + baseH);
+      tealGrad.addColorStop(0, '#0d9488');
+      tealGrad.addColorStop(0.5, '#0f766e');
+      tealGrad.addColorStop(1, '#115e59');
+      ctx.fillStyle = tealGrad;
+      ctx.fillRect(baseLeft, baseTop + 4, baseW, baseH - 4);
+      ctx.strokeStyle = 'rgba(153, 246, 228, 0.25)';
+      ctx.lineWidth = 1;
+      for (let sy = baseTop + 12; sy < baseTop + baseH - 2; sy += 7) {
+        ctx.beginPath();
+        ctx.moveTo(baseLeft, sy);
+        ctx.lineTo(baseLeft + baseW, sy);
+        ctx.stroke();
+      }
+      // Textos icónicos del cartel de Playa Los Marineros
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 12px "Georgia", serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('MIRÓ', baseLeft + 18, baseTop + 24);
+      ctx.font = '900 11.5px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PLAYA LOS MARINEROS', baseLeft + 216, baseTop + 24);
+      ctx.font = 'bold 9.5px "Segoe UI", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('CHILE', baseLeft + baseW - 14, baseTop + 23);
+
+      // 4. ESCULTURA MONUMENTAL DE LA GAVIOTA DEL FESTIVAL (pedestal + alas curvadas a contraluz)
+      const gvX = -118;
+      const pedBaseY = baseTop + 2;
+      // Pedestal cilíndrico metálico con placa frontal y resplandor naranja izquierdo
+      const pedGrad = ctx.createLinearGradient(gvX - 24, 0, gvX + 24, 0);
+      pedGrad.addColorStop(0, '#f59e0b');
+      pedGrad.addColorStop(0.28, '#92400e');
+      pedGrad.addColorStop(0.68, '#64748b');
+      pedGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = pedGrad;
+      ctx.fillRect(gvX - 22, pedBaseY - 42, 44, 42);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(gvX - 26, pedBaseY - 5, 52, 6);
+      ctx.fillRect(gvX - 24, pedBaseY - 45, 48, 4);
+      // Placa conmemorativa en el pedestal
+      ctx.fillStyle = '#d6d3d1';
+      ctx.fillRect(gvX - 10, pedBaseY - 36, 22, 24);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(gvX - 7, pedBaseY - 31, 16, 2);
+      ctx.fillRect(gvX - 7, pedBaseY - 26, 13, 2);
+      ctx.fillRect(gvX - 7, pedBaseY - 21, 15, 2);
+
+      // Cuerpo y alas escultóricas de la Gaviota plateada con filo dorado a contraluz
+      const gullGrad = ctx.createLinearGradient(gvX - 72, pedBaseY - 145, gvX + 54, pedBaseY - 45);
+      gullGrad.addColorStop(0, '#94a3b8');
+      gullGrad.addColorStop(0.5, '#64748b');
+      gullGrad.addColorStop(1, '#475569');
+      // Borde dorado a contraluz (sol detrás)
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(gvX - 8, pedBaseY - 44);
+      ctx.lineTo(gvX - 4, pedBaseY - 62);
+      ctx.lineTo(gvX - 50, pedBaseY - 68);
+      ctx.lineTo(gvX - 42, pedBaseY - 82);
+      ctx.quadraticCurveTo(gvX - 28, pedBaseY - 118, gvX - 76, pedBaseY - 140);
+      ctx.lineTo(gvX - 66, pedBaseY - 150);
+      ctx.quadraticCurveTo(gvX - 16, pedBaseY - 142, gvX - 2, pedBaseY - 104);
+      ctx.quadraticCurveTo(gvX + 26, pedBaseY - 122, gvX + 66, pedBaseY - 102);
+      ctx.quadraticCurveTo(gvX + 30, pedBaseY - 94, gvX + 16, pedBaseY - 72);
+      ctx.lineTo(gvX + 34, pedBaseY - 60);
+      ctx.lineTo(gvX + 10, pedBaseY - 56);
+      ctx.lineTo(gvX + 14, pedBaseY - 44);
+      ctx.closePath();
+      ctx.fill();
+
+      // Silueta principal metálica gris-plata ligeramente desplazada a la derecha (deja el rim light dorado)
+      ctx.fillStyle = gullGrad;
+      ctx.beginPath();
+      ctx.moveTo(gvX - 5, pedBaseY - 44);
+      ctx.lineTo(gvX - 1, pedBaseY - 62);
+      ctx.lineTo(gvX - 45, pedBaseY - 68);
+      ctx.lineTo(gvX - 38, pedBaseY - 81);
+      ctx.quadraticCurveTo(gvX - 22, pedBaseY - 116, gvX - 70, pedBaseY - 139);
+      ctx.lineTo(gvX - 62, pedBaseY - 148);
+      ctx.quadraticCurveTo(gvX - 12, pedBaseY - 140, gvX + 1, pedBaseY - 103);
+      ctx.quadraticCurveTo(gvX + 28, pedBaseY - 120, gvX + 67, pedBaseY - 101);
+      ctx.quadraticCurveTo(gvX + 31, pedBaseY - 93, gvX + 18, pedBaseY - 71);
+      ctx.lineTo(gvX + 35, pedBaseY - 59);
+      ctx.lineTo(gvX + 11, pedBaseY - 55);
+      ctx.lineTo(gvX + 14, pedBaseY - 44);
+      ctx.closePath();
+      ctx.fill();
+
+      // 5. LETRAS 3D MONUMENTALES BLANCAS "VIÑA" con cantos laterales bañados en luz dorada
+      const lettersY = baseTop + 2;
+      const lettersX = 76;
+      ctx.save();
+      ctx.font = '900 84px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      // Extrusión 3D cálida izquierda (luz solar poniente sobre los cantos)
+      for (let d = 9; d >= 1; d--) {
+        ctx.fillStyle = d > 5 ? '#d97706' : '#f59e0b';
+        ctx.fillText('VIÑA', lettersX - d * 1.15, lettersY - d * 0.25);
+      }
+      // Cara frontal blanco marfil luminoso
+      const letterGrad = ctx.createLinearGradient(0, lettersY - 76, 0, lettersY);
+      letterGrad.addColorStop(0, '#f8fafc');
+      letterGrad.addColorStop(0.6, '#e2e8f0');
+      letterGrad.addColorStop(1, '#fef3c7');
+      ctx.fillStyle = letterGrad;
+      ctx.fillText('VIÑA', lettersX, lettersY);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeText('VIÑA', lettersX, lettersY);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO D — RELOJ DE FLORES DE VIÑA DEL MAR (ref. foto 6)
+     * Ladera de parque verde con rocas/palmeras atrás, seto recortado, franja floral "VIÑA DEL MAR",
+     * esfera elíptica de flores rojas y rosadas texturizadas, números amarillos 1..12 y manecillas blancas animadas.
+     */
+    static drawVinaRelojDeFloresHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Cerro rocoso y parque arbolado trasero del Reloj de Flores
+      ctx.fillStyle = '#5c4033';
+      ctx.beginPath();
+      ctx.moveTo(-250, -186);
+      ctx.quadraticCurveTo(-125, -296, 15, -284);
+      ctx.quadraticCurveTo(145, -278, 255, -186);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#785a40';
+      ctx.beginPath();
+      ctx.moveTo(-185, -196);
+      ctx.quadraticCurveTo(-60, -276, 75, -258);
+      ctx.lineTo(155, -196);
+      ctx.closePath();
+      ctx.fill();
+      // Masas verdes y palmeras jóvenes en la ladera superior
+      const bgBushes = [
+        [-190, -206, 46, '#14532d'], [-110, -218, 52, '#365314'], [-24, -228, 48, '#3f6212'],
+        [68, -218, 50, '#166534'], [156, -210, 48, '#14532d'], [216, -198, 40, '#365314']
+      ];
+      for (let b = 0; b < bgBushes.length; b++) {
+        const bs = bgBushes[b];
+        ctx.fillStyle = bs[3];
+        ctx.beginPath();
+        ctx.arc(bs[0], bs[1], bs[2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+      SpriteBank.drawVinaCoastalPalmHD(ctx, -188, -196, 68, -8, t, { scale: 0.56 });
+      SpriteBank.drawVinaCoastalPalmHD(ctx, 134, -194, 76, 6, t, { scale: 0.62 });
+      SpriteBank.drawVinaCoastalPalmHD(ctx, 224, -142, 128, 12, t, { scale: 0.82 });
+
+      // 2. Pradera verde inclinada (talud del Reloj de Flores)
+      const lawnGrad = ctx.createLinearGradient(0, -195, 0, 0);
+      lawnGrad.addColorStop(0, '#65a30d');
+      lawnGrad.addColorStop(0.52, '#4d7c0f');
+      lawnGrad.addColorStop(1, '#3f6212');
+      ctx.fillStyle = lawnGrad;
+      ctx.beginPath();
+      ctx.moveTo(-266, 0);
+      ctx.lineTo(-214, -194);
+      ctx.lineTo(214, -194);
+      ctx.lineTo(266, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Seto rectangular verde recortado sobre el cartel
+      ctx.fillStyle = '#365314';
+      ctx.beginPath();
+      ctx.roundRect(-188, -210, 376, 18, 6);
+      ctx.fill();
+      ctx.fillStyle = '#65a30d';
+      ctx.beginPath();
+      ctx.roundRect(-186, -210, 372, 7, 4);
+      ctx.fill();
+
+      // 3. Banner floral superior "VIÑA DEL MAR" (flores rojas + borde dorado + letras amarillas)
+      ctx.fillStyle = '#a16207';
+      ctx.fillRect(-176, -190, 352, 24);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(-172, -187, 344, 18);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 13.5px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('VIÑA DEL MAR', 0, -173.5);
+
+      // 4. Gran Esfera Floral Elíptica del Reloj de Flores
+      const clockY = -92;
+      // Anillo empedrado / borde floral claro exterior
+      ctx.fillStyle = '#d6cfc2';
+      ctx.beginPath();
+      ctx.ellipse(0, clockY, 168, 68, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#78716c';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Corona principal de flores rojas intensas
+      const redGrad = ctx.createRadialGradient(0, clockY - 12, 18, 0, clockY, 162);
+      redGrad.addColorStop(0, '#ef4444');
+      redGrad.addColorStop(0.58, '#b91c1c');
+      redGrad.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = redGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, clockY, 156, 61, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Punteado de flores 16-bit sobre la corona roja
+      for (let f = 0; f < 44; f++) {
+        const ang = (f / 44) * Math.PI * 2;
+        const radScale = 0.72 + (f % 3) * 0.11;
+        const fx = Math.cos(ang) * 142 * radScale;
+        const fy = clockY + Math.sin(ang) * 54 * radScale;
+        ctx.fillStyle = f % 2 === 0 ? '#fca5a5' : '#dc2626';
+        ctx.fillRect(fx - 2, fy - 1.5, 4, 3);
+      }
+
+      // Anillo interior de flores rosadas + núcleo verde césped
+      ctx.fillStyle = '#db2777';
+      ctx.beginPath();
+      ctx.ellipse(0, clockY, 80, 31, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.ellipse(0, clockY - 2, 66, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4d7c0f';
+      ctx.beginPath();
+      ctx.ellipse(0, clockY, 34, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 12 números horarios amarillos florales (1..12)
+      ctx.font = '900 12px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let num = 1; num <= 12; num++) {
+        const ang = (num / 12) * Math.PI * 2 - Math.PI * 0.5;
+        const nx = Math.cos(ang) * 122;
+        const ny = clockY + Math.sin(ang) * 46;
+        ctx.fillStyle = '#713f12';
+        ctx.fillText(String(num), nx + 1, ny + 1.5);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(String(num), nx, ny);
+      }
+
+      // Manecillas blancas caladas giratorias + sombra sobre las flores
+      const minA = t * 0.42 - 0.55;
+      const hrA = t * 0.07 + 2.38;
+      const secA = t * 1.45 - 2.1;
+      const drawHand = (ang, rxLen, ryLen, lw, col, dyOff = 0) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, clockY + dyOff);
+        ctx.lineTo(Math.cos(ang) * rxLen, clockY + dyOff + Math.sin(ang) * ryLen);
+        ctx.stroke();
+      };
+      // Sombra proyectada
+      drawHand(hrA, 88, 34, 6.2, 'rgba(15, 23, 42, 0.32)', 5);
+      drawHand(minA, 126, 48, 5.0, 'rgba(15, 23, 42, 0.30)', 5);
+      // Manecillas blancas
+      drawHand(hrA, 88, 34, 5.6, '#ffffff', 0);
+      drawHand(minA, 126, 48, 4.4, '#f8fafc', 0);
+      drawHand(secA, 136, 51, 1.6, '#fef9c3', 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, clockY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 5. Arbustos de rosas blancas y follaje en el borde delantero del jardín
+      for (let rx = -246; rx <= 246; rx += 32) {
+        if (Math.abs(rx) < 92) continue;
+        ctx.fillStyle = (Math.abs(rx) % 64 === 0) ? '#15803d' : '#166534';
+        ctx.beginPath();
+        ctx.arc(rx, -8, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fefce8';
+        ctx.fillRect(rx - 6, -15, 4, 4);
+        ctx.fillRect(rx + 4, -11, 3.5, 3.5);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO E — CERROS DE VALPARAÍSO (Cerro Alegre / Concepción · ref. foto 5)
+     * Anfiteatro escalonado de fachadas multicolores (azul cobalto, rojo, amarillo, menta, terracota),
+     * techos de zinc oxidado, campanario/torre distante, vegetación de quebrada y cables sutiles.
+     */
+    static drawValpoCerrosAnfiteatroHD(ctx, cx, groundY, time = 0, scale = 1, dusk = false) {
+      if (!ctx) return;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Perfil del cerro + torre residencial lejana, aguja de iglesia y torre celeste en cresta
+      ctx.fillStyle = dusk ? '#1e293b' : '#4d7c0f';
+      ctx.beginPath();
+      ctx.moveTo(-310, 0);
+      ctx.lineTo(-290, -172);
+      ctx.quadraticCurveTo(-155, -214, 10, -228);
+      ctx.quadraticCurveTo(175, -242, 305, -264);
+      ctx.lineTo(318, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Edificio grande gris-azulado a la izquierda (ref. foto 5)
+      ctx.fillStyle = dusk ? '#334155' : '#94a3b8';
+      ctx.fillRect(-258, -244, 114, 74);
+      ctx.fillStyle = dusk ? '#1e293b' : '#475569';
+      for (let r = 0; r < 6; r++) {
+        ctx.fillRect(-252, -238 + r * 11, 102, 5);
+      }
+      // Aguja de iglesia/campanario sobre el perfil
+      ctx.fillStyle = dusk ? '#475569' : '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(-124, -210);
+      ctx.lineTo(-118, -262);
+      ctx.lineTo(-112, -210);
+      ctx.closePath();
+      ctx.fill();
+      // Torre alta turquesa en la cumbre central-derecha
+      ctx.fillStyle = dusk ? '#0e7490' : '#38bdf8';
+      ctx.fillRect(62, -262, 16, 42);
+
+      // 2. Helper para casa porteña detallada con fachada colorida, techo a dos aguas y ventanitas
+      const drawPortenoHouse = (hx, hy, hw, hh, wallCol, roofCol, winRows = 2, winCols = 3) => {
+        // Sombra lateral 3D
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+        ctx.fillRect(hx + hw, hy + 4, 6, hh - 4);
+        // Fachada principal
+        ctx.fillStyle = dusk ? '#1e293b' : wallCol;
+        ctx.fillRect(hx, hy, hw, hh);
+        if (dusk) {
+          ctx.fillStyle = wallCol;
+          ctx.globalAlpha = 0.32;
+          ctx.fillRect(hx, hy, hw, hh);
+          ctx.globalAlpha = 1;
+        }
+        // Textura vertical sutil de plancha de zinc acanalado
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+        ctx.lineWidth = 1;
+        for (let vx = hx + 7; vx < hx + hw - 3; vx += 7) {
+          ctx.beginPath();
+          ctx.moveTo(vx, hy + 2);
+          ctx.lineTo(vx, hy + hh - 2);
+          ctx.stroke();
+        }
+        // Techo inclinado o a dos aguas
+        ctx.fillStyle = dusk ? '#334155' : roofCol;
+        ctx.beginPath();
+        ctx.moveTo(hx - 4, hy + 1);
+        ctx.lineTo(hx + hw * 0.5, hy - Math.min(18, hw * 0.26));
+        ctx.lineTo(hx + hw + 4, hy + 1);
+        ctx.closePath();
+        ctx.fill();
+        // Ventanas ordenadas con marcos claros (encendidas en modo dusk)
+        const stepX = hw / (winCols + 1);
+        const stepY = Math.max(14, (hh - 10) / (winRows + 0.6));
+        for (let r = 0; r < winRows; r++) {
+          for (let c = 0; c < winCols; c++) {
+            const wx = hx + stepX * (c + 1) - 4;
+            const wy = hy + 9 + r * stepY;
+            if (wy + 10 > hy + hh - 3) continue;
+            ctx.fillStyle = dusk
+              ? ((r + c) % 2 === 0 ? '#fde047' : '#fbbf24')
+              : '#1e293b';
+            ctx.fillRect(wx, wy, 7.5, 10.5);
+            ctx.strokeStyle = dusk ? '#fef08a' : '#f8fafc';
+            ctx.lineWidth = 1.1;
+            ctx.strokeRect(wx, wy, 7.5, 10.5);
+          }
+        }
+      };
+
+      // Fila trasera elevada (terrazas altas del cerro)
+      const backRow = [
+        [-272, -162, 46, 56, '#fb923c', '#9a3412'],
+        [-214, -170, 52, 62, '#38bdf8', '#475569'],
+        [-148, -176, 50, 64, '#fde047', '#b45309'],
+        [-84, -184, 56, 68, '#f472b6', '#7c2d12'],
+        [-16, -190, 54, 72, '#34d399', '#64748b'],
+        [48, -198, 48, 72, '#eab308', '#9a3412'],
+        [106, -206, 58, 76, '#fb7185', '#b91c1c'],
+        [176, -214, 62, 78, '#2563eb', '#9a3412'],
+        [244, -206, 52, 72, '#f97316', '#7c2d12']
+      ];
+      for (let i = 0; i < backRow.length; i++) {
+        const h = backRow[i];
+        drawPortenoHouse(h[0], h[1], h[2], h[3], h[4], h[5], 2, 3);
+      }
+
+      // Fila media (casas icónicas: gran casa azul cobalto central, amarilla, menta, coral)
+      const midRow = [
+        [-286, -112, 58, 72, '#e2e8f0', '#9a3412'],
+        [-218, -118, 52, 74, '#f59e0b', '#78350f'],
+        [-154, -128, 62, 84, '#b91c1c', '#475569'],
+        [-84, -138, 66, 92, '#1d4ed8', '#c2410c'],
+        [-6, -132, 58, 84, '#f8fafc', '#64748b'],
+        [62, -126, 70, 82, '#e7d7c1', '#9a3412'],
+        [142, -134, 56, 84, '#0ea5e9', '#b45309'],
+        [206, -124, 64, 80, '#fde68a', '#7c2d12']
+      ];
+      for (let i = 0; i < midRow.length; i++) {
+        const h = midRow[i];
+        drawPortenoHouse(h[0], h[1], h[2], h[3], h[4], h[5], 3, 3);
+      }
+
+      // Vegetación verde de quebrada entre casas medias y delanteras
+      const bushes = [
+        [-238, -56, 26], [-108, -62, 24], [38, -66, 28], [134, -58, 25], [248, -68, 34], [282, -52, 30]
+      ];
+      for (let b = 0; b < bushes.length; b++) {
+        ctx.fillStyle = dusk ? '#14532d' : (b % 2 === 0 ? '#15803d' : '#4d7c0f');
+        ctx.beginPath();
+        ctx.arc(bushes[b][0], bushes[b][1], bushes[b][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Fila baja cercana asentada sobre groundY
+      const frontRow = [
+        [-264, -64, 72, 64, '#f1f5f9', '#b45309'],
+        [-182, -60, 62, 60, '#22c55e', '#ea580c'],
+        [-108, -56, 60, 56, '#ea580c', '#7c2d12'],
+        [-36, -66, 68, 66, '#cbd5e1', '#9a3412'],
+        [48, -62, 76, 62, '#eab308', '#78350f'],
+        [146, -68, 78, 68, '#f8fafc', '#c2410c'],
+        [232, -54, 62, 54, '#38bdf8', '#9a3412']
+      ];
+      for (let i = 0; i < frontRow.length; i++) {
+        const h = frontRow[i];
+        drawPortenoHouse(h[0], h[1], h[2], h[3], h[4], h[5], 2, 3);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO F — ASCENSOR TRADICIONAL DE VALPARAÍSO Y ESTACIÓN ROJA (ref. foto 4)
+     * Vía inclinada larga de doble riel trepando el cerro entre casas multicolores
+     * hacia la estación superior de zinc/madera color rojo terracota, con carros animados en contrapeso.
+     */
+    static drawValpoAscensorTradicionalHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Cerro de fondo + característica torre alta blanca con franjas verde-agua arriba a la izquierda
+      ctx.fillStyle = '#4d7c0f';
+      ctx.beginPath();
+      ctx.moveTo(-255, 0);
+      ctx.lineTo(-240, -260);
+      ctx.quadraticCurveTo(-80, -288, 120, -252);
+      ctx.lineTo(255, -182);
+      ctx.lineTo(265, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Torre blanca/turquesa del skyline (ref. foto 4)
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(-162, -334, 48, 86);
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(-150, -330, 8, 78);
+      ctx.fillRect(-132, -330, 8, 78);
+      ctx.fillStyle = '#94a3b8';
+      for (let ry = -326; ry < -252; ry += 8) {
+        ctx.fillRect(-160, ry, 44, 2);
+      }
+
+      // 2. Racimo de casas porteñas escalonadas a izquierda y derecha del funicular
+      const drawHillHouse = (hx, hy, hw, hh, wall, roof) => {
+        ctx.fillStyle = wall;
+        ctx.fillRect(hx, hy, hw, hh);
+        ctx.fillStyle = roof;
+        ctx.beginPath();
+        ctx.moveTo(hx - 3, hy);
+        ctx.lineTo(hx + hw * 0.5, hy - 11);
+        ctx.lineTo(hx + hw + 3, hy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        for (let wx = hx + 8; wx < hx + hw - 10; wx += 14) {
+          ctx.fillRect(wx, hy + 8, 7, 10);
+          if (hh > 42) ctx.fillRect(wx, hy + 24, 7, 10);
+        }
+      };
+
+      // Casas lado izquierdo
+      drawHillHouse(-228, -214, 52, 46, '#fde047', '#9a3412');
+      drawHillHouse(-174, -186, 56, 48, '#e2e8f0', '#64748b');
+      drawHillHouse(-236, -158, 62, 52, '#facc15', '#b45309');
+      drawHillHouse(-164, -134, 66, 52, '#d6cfc2', '#78716c');
+      drawHillHouse(-216, -98, 68, 56, '#f8fafc', '#b91c1c');
+      drawHillHouse(-118, -82, 78, 58, '#fde047', '#c2410c');
+      drawHillHouse(-178, -50, 84, 50, '#fb923c', '#9a3412');
+      drawHillHouse(-84, -42, 74, 42, '#ea580c', '#7c2d12');
+
+      // Casas lado derecho
+      drawHillHouse(-70, -242, 64, 48, '#fcd34d', '#b45309');
+      drawHillHouse(2, -222, 68, 52, '#e2e8f0', '#64748b');
+      drawHillHouse(82, -206, 62, 50, '#fb7185', '#9a3412');
+      drawHillHouse(154, -188, 68, 52, '#cbd5e1', '#7c2d12');
+      drawHillHouse(22, -166, 64, 54, '#991b1b', '#475569');
+      drawHillHouse(98, -148, 74, 58, '#d6d3d1', '#b45309');
+      drawHillHouse(182, -134, 62, 52, '#f1f5f9', '#9a3412');
+      // Casa celeste característica abajo a la derecha (ref. foto 4)
+      drawHillHouse(114, -84, 72, 50, '#38bdf8', '#c2410c');
+      drawHillHouse(194, -76, 56, 48, '#fde68a', '#9a3412');
+      drawHillHouse(44, -46, 64, 46, '#2563eb', '#7c2d12');
+
+      // 3. LARGA VÍA INCLINADA DE DOBLE RIEL EN DIAGONAL (desde estación roja hasta base)
+      const topX = -152;
+      const topY = -246;
+      const botX = 136;
+      const botY = -4;
+
+      // Terraplén / estructura de soporte de madera bajo la vía
+      ctx.strokeStyle = '#3b2416';
+      ctx.lineWidth = 22;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.moveTo(topX, topY + 6);
+      ctx.lineTo(botX, botY + 6);
+      ctx.stroke();
+
+      // Durmientes / travesaños de madera escalonados a lo largo de la pendiente
+      ctx.strokeStyle = '#785032';
+      ctx.lineWidth = 2.4;
+      const steps = 32;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const px = topX + (botX - topX) * u;
+        const py = topY + (botY - topY) * u;
+        ctx.beginPath();
+        ctx.moveTo(px - 10, py + 5);
+        ctx.lineTo(px + 10, py - 5);
+        ctx.stroke();
+      }
+
+      // Dos pares de rieles de acero paralelos + cable central
+      const railOffsets = [-7, -2.5, 2.5, 7];
+      for (let r = 0; r < railOffsets.length; r++) {
+        const ro = railOffsets[r];
+        ctx.strokeStyle = r === 0 || r === 3 ? '#cbd5e1' : '#94a3b8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(topX + ro, topY - ro * 0.45);
+        ctx.lineTo(botX + ro, botY - ro * 0.45);
+        ctx.stroke();
+      }
+
+      // 4. Dos carros funiculares tradicionales animados en contrapeso sobre la vía
+      const u1 = 0.22 + 0.56 * (0.5 + 0.5 * Math.sin(t * 0.42));
+      const u2 = 1.0 - u1;
+      const drawTinyFunicularCar = (u, laneOff, col) => {
+        const fx = topX + (botX - topX) * u + laneOff;
+        const fy = topY + (botY - topY) * u - laneOff * 0.45;
+        ctx.save();
+        ctx.translate(fx, fy - 10);
+        // Bastidor triangular nivelador del carro
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(-12, 8);
+        ctx.lineTo(12, 8);
+        ctx.lineTo(12, 16);
+        ctx.closePath();
+        ctx.fill();
+        // Cabina horizontal nivelada
+        ctx.fillStyle = col;
+        ctx.fillRect(-13, -10, 26, 18);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(-13, -10, 26, 18);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-10, -6, 6, 8);
+        ctx.fillRect(-2, -6, 6, 8);
+        ctx.fillRect(6, -6, 5, 8);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-14, -12, 28, 3);
+        ctx.restore();
+      };
+      drawTinyFunicularCar(u1, -5, '#dc2626');
+      drawTinyFunicularCar(u2, 5, '#eab308');
+
+      // 5. ESTACIÓN SUPERIOR ROJA PATRIMONIAL (icónica caseta terracota en la cima de la vía)
+      const stX = topX - 30;
+      const stY = topY - 40;
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(stX, stY, 64, 54);
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(stX + 6, stY + 4, 52, 46);
+      // Planchas acanaladas verticales + techo a dos aguas
+      ctx.strokeStyle = 'rgba(69, 10, 10, 0.35)';
+      ctx.lineWidth = 1;
+      for (let vx = stX + 6; vx < stX + 60; vx += 6) {
+        ctx.beginPath();
+        ctx.moveTo(vx, stY);
+        ctx.lineTo(vx, stY + 52);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.moveTo(stX - 5, stY + 2);
+      ctx.lineTo(stX + 32, stY - 14);
+      ctx.lineTo(stX + 69, stY + 2);
+      ctx.closePath();
+      ctx.fill();
+      // Portales oscuros de llegada de los carros + ventanales altos blancos
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(stX + 16, stY + 24, 32, 30);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(stX + 10, stY + 8, 12, 10);
+      ctx.fillRect(stX + 26, stY + 8, 12, 10);
+      ctx.fillRect(stX + 42, stY + 8, 12, 10);
+
+      // 6. Detalle de vegetación/buganvillas enmarcando sutilmente los bordes bajos
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(-228, -22, 24, 0, Math.PI * 2);
+      ctx.arc(218, -18, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(-234, -34, 6, 5);
+      ctx.fillRect(-220, -26, 5, 5);
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO G — ASCENSOR ARTÍSTICO CON MURAL DE SIRENA Y LUNA (Valparaíso · ref. foto 3)
+     * Vía elevada de vigas de madera y estructura de hierro mirando al puerto de contenedores,
+     * cabina celeste con marcos rojos, mural de sirena alada dorada-naranja en el lateral
+     * y luna creciente blanca + casitas porteñas en la puerta frontal.
+     */
+    static drawValpoAscensorMuralHD(ctx, cx, groundY, time = 0, scale = 1, dusk = false) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Muelle de contenedores multicolores y grúas azules en el plano de bahía detrás del carro
+      const contStack = [
+        [-232, -84, 52, 24, '#dc2626'],
+        [-232, -108, 52, 24, '#ea580c'],
+        [-176, -84, 54, 24, '#2563eb'],
+        [-176, -108, 54, 24, '#0d9488'],
+        [-118, -84, 50, 24, '#b91c1c'],
+        [-118, -108, 50, 24, '#eab308']
+      ];
+      for (let c = 0; c < contStack.length; c++) {
+        const ct = contStack[c];
+        ctx.fillStyle = ct[4];
+        ctx.fillRect(ct[0], ct[1], ct[2], ct[3]);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.4)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(ct[0], ct[1], ct[2], ct[3]);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.fillRect(ct[0] + 8, ct[1] + 9, 18, 3);
+      }
+      // Grúa azul portuaria tras los contenedores
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-210, -64);
+      ctx.lineTo(-210, -148);
+      ctx.lineTo(-148, -148);
+      ctx.lineTo(-148, -64);
+      ctx.moveTo(-226, -148);
+      ctx.lineTo(-124, -148);
+      ctx.stroke();
+
+      // 2. Vigas inclinadas de madera y rieles del ascensor (descendiendo de izq a der)
+      ctx.strokeStyle = '#5c4028';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(-220, -34);
+      ctx.lineTo(205, -2);
+      ctx.stroke();
+      ctx.strokeStyle = '#a67c52';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-220, -39);
+      ctx.lineTo(205, -7);
+      ctx.stroke();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-220, -45);
+      ctx.lineTo(205, -13);
+      ctx.stroke();
+
+      // 3. Desplazamiento sutil y armónico del carro artístico sobre la vía
+      const slide = Math.sin(t * 0.55) * 26;
+      const carX = 8 + slide;
+      const carY = -28 + slide * 0.08;
+
+      ctx.save();
+      ctx.translate(carX, carY);
+
+      // Bastidor metálico tubular triangular nivelando la cabina horizontalmente
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-78, -2);
+      ctx.lineTo(96, -2);
+      ctx.lineTo(96, 22);
+      ctx.lineTo(18, 12);
+      ctx.moveTo(46, -2);
+      ctx.lineTo(46, 16);
+      ctx.moveTo(74, -2);
+      ctx.lineTo(46, 16);
+      ctx.stroke();
+
+      // Techo pictórico (azul-dorado-verde mar)
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.moveTo(-98, -124);
+      ctx.lineTo(-18, -146);
+      ctx.lineTo(116, -138);
+      ctx.lineTo(96, -120);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.ellipse(2, -134, 34, 5, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Panel frontal izquierdo (puerta con LUNA CRECIENTE BLANCA y casitas porteñas)
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath();
+      ctx.moveTo(-98, -124);
+      ctx.lineTo(-18, -118);
+      ctx.lineTo(-18, -4);
+      ctx.lineTo(-98, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Ventana izquierda con marco rojo
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-93, -112, 26, 42);
+      ctx.fillStyle = dusk ? '#fef08a' : '#291c18';
+      ctx.fillRect(-89, -108, 18, 34);
+
+      // Rayos luminosos y LUNA CRECIENTE BLANCA en la puerta frontal
+      const moonX = -46;
+      const moonY = -88;
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.lineWidth = 1.5;
+      for (let r = 0; r < 10; r++) {
+        const ra = (r / 10) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(moonX + Math.cos(ra) * 11, moonY + Math.sin(ra) * 11);
+        ctx.lineTo(moonX + Math.cos(ra) * 24, moonY + Math.sin(ra) * 24);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath();
+      ctx.arc(moonX - 4.5, moonY - 1, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Casitas porteñas pintadas en la mitad inferior de la puerta
+      const miniCols = ['#facc15', '#fb923c', '#38bdf8', '#4ade80'];
+      for (let mc = 0; mc < 4; mc++) {
+        ctx.fillStyle = miniCols[mc];
+        ctx.fillRect(-90 + mc * 17, -48 + (mc % 2) * 4, 14, 26);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-87 + mc * 17, -42 + (mc % 2) * 4, 4, 5);
+      }
+
+      // 4. COSTADO PRINCIPAL CELESTE CON MARCOS ROJOS Y MURAL DE SIRENA ALADA
+      const sideGrad = ctx.createLinearGradient(-18, -120, 114, -4);
+      sideGrad.addColorStop(0, '#0284c7');
+      sideGrad.addColorStop(0.5, '#0ea5e9');
+      sideGrad.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = sideGrad;
+      ctx.beginPath();
+      ctx.moveTo(-18, -118);
+      ctx.lineTo(116, -138);
+      ctx.lineTo(106, -42);
+      ctx.lineTo(-18, -4);
+      ctx.closePath();
+      ctx.fill();
+      // Contorno rojo vivo en el borde del carro
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+
+      // 5 Ventanales laterales con marcos rojos gruesos
+      for (let wIdx = 0; wIdx < 5; wIdx++) {
+        const u = wIdx / 4;
+        const wx = -6 + wIdx * 23;
+        const wy = -108 - u * 16;
+        const wh = 42 - u * 4;
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(wx - 2.5, wy - 2.5, 19, wh + 5);
+        ctx.fillStyle = dusk ? '#fde68a' : '#1e293b';
+        ctx.fillRect(wx, wy, 14, wh);
+        ctx.fillStyle = dusk ? 'rgba(254, 240, 138, 0.45)' : 'rgba(186, 230, 253, 0.35)';
+        ctx.fillRect(wx + 2, wy + 3, 4, wh - 6);
+      }
+
+      // Estrellitas amarillas sobre el mural azul
+      ctx.fillStyle = '#fde047';
+      const stars = [[-8, -56], [16, -42], [44, -64], [74, -76], [96, -86], [28, -28]];
+      for (let st = 0; st < stars.length; st++) {
+        ctx.fillRect(stars[st][0], stars[st][1], 3, 3);
+      }
+
+      // MURAL DE LA SIRENA ALADA (cola dorada-naranja ondulante + torso blanco + ala naranja)
+      // Aleta trasera dorada-naranja
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(-10, -24);
+      ctx.quadraticCurveTo(2, -46, -10, -68);
+      ctx.quadraticCurveTo(8, -56, 12, -42);
+      ctx.quadraticCurveTo(8, -28, -10, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-6, -28);
+      ctx.quadraticCurveTo(4, -44, -4, -60);
+      ctx.quadraticCurveTo(8, -48, 8, -40);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cola sinuosa de escamas multicolor (dorado/naranja/turquesa)
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath();
+      ctx.moveTo(10, -44);
+      ctx.quadraticCurveTo(36, -30, 68, -48);
+      ctx.quadraticCurveTo(78, -56, 72, -66);
+      ctx.quadraticCurveTo(46, -46, 12, -48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      for (let sc = 0; sc < 5; sc++) {
+        ctx.beginPath();
+        ctx.arc(22 + sc * 10, -44 - sc * 2, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ala naranja-dorada desplegada + torso/brazos blancos de la sirena
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(74, -64);
+      ctx.quadraticCurveTo(54, -72, 58, -82);
+      ctx.quadraticCurveTo(76, -86, 86, -72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(84, -62, 10, 8, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(88, -66);
+      ctx.quadraticCurveTo(98, -74, 96, -86);
+      ctx.stroke();
+      // Cabello negro suelto de la sirena
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(82, -74, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    /**
+     * Capa 3 (Detalle urbano cercano — parallax medio-rápido, sutil y sin ensuciar lectura):
+     * Muros costeros de piedra, palmeras de Viña, barandas de costanera/madera,
+     * escaleras/fachadas coloridas de cerros en Valparaíso, postes y cables sutiles en baja opacidad.
+     */
+    static drawVinaUrbanForegroundLayerHD(ctx, theme, cameraX, w, groundLineY, time = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const pfNear = 0.84;
+
+      ctx.save();
+
+      if (theme === 'ch_vina_reloj') {
+        // Muro costero de piedra arenisca + baranda de costanera + farolas elegantes y palmeras espaciadas
+        const railSpan = 640;
+        const railOff = -(((cam * pfNear) % railSpan + railSpan) % railSpan);
+        // Muro bajo costero de piedra (groundLineY - 18 .. groundLineY)
+        ctx.fillStyle = '#8b8170';
+        ctx.fillRect(0, groundLineY - 16, w, 16);
+        ctx.fillStyle = '#d6cfc2';
+        ctx.fillRect(0, groundLineY - 19, w, 4);
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.28)';
+        ctx.lineWidth = 1;
+        for (let sx = railOff; sx < w + railSpan; sx += 32) {
+          ctx.beginPath();
+          ctx.moveTo(sx, groundLineY - 16);
+          ctx.lineTo(sx, groundLineY);
+          ctx.stroke();
+        }
+        // Baranda metálica costera sutil sobre el muro
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, groundLineY - 30);
+        ctx.lineTo(w, groundLineY - 30);
+        ctx.stroke();
+        for (let bx = railOff; bx < w + railSpan; bx += 40) {
+          ctx.beginPath();
+          ctx.moveTo(bx, groundLineY - 30);
+          ctx.lineTo(bx, groundLineY - 18);
+          ctx.stroke();
+        }
+        // Palmeras elegantes espaciadas en baja opacidad para no obstruir plataformas ni enemigos
+        const palmSpan = 920;
+        const palmOff = -(((cam * pfNear) % palmSpan + palmSpan) % palmSpan);
+        for (let px = palmOff + 140; px < w + 180; px += palmSpan) {
+          SpriteBank.drawVinaCoastalPalmHD(ctx, px, groundLineY - 12, 134, 14, t, { scale: 0.82, alpha: 0.56 });
+          // Farola clásica de la costanera de Viña
+          const lx = px + 390;
+          if (lx > -30 && lx < w + 30) {
+            ctx.globalAlpha = 0.68;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(lx - 2, groundLineY - 94, 4, 78);
+            ctx.fillRect(lx - 7, groundLineY - 24, 14, 8);
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(lx, groundLineY - 98, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+      } else if (theme === 'ch_vina_quinta') {
+        // Baranda de madera de Playa Los Marineros / Quinta Vergara + farolas cálidas encendidas al atardecer
+        const span = 520;
+        const off = -(((cam * pfNear) % span + span) % span);
+        ctx.fillStyle = 'rgba(92, 56, 30, 0.85)';
+        ctx.fillRect(0, groundLineY - 26, w, 4.5);
+        ctx.fillRect(0, groundLineY - 14, w, 3.5);
+        for (let x = off; x < w + span; x += 52) {
+          ctx.fillStyle = '#5c381e';
+          ctx.fillRect(x - 3, groundLineY - 29, 6, 29);
+        }
+        // Farolas encendidas cálidas + palmeras tenues al contraluz
+        const lampSpan = 780;
+        const lampOff = -(((cam * pfNear) % lampSpan + lampSpan) % lampSpan);
+        for (let lx = lampOff + 180; lx < w + 180; lx += lampSpan) {
+          // Resplandor dorado de farola de atardecer
+          const glow = ctx.createRadialGradient(lx, groundLineY - 98, 2, lx, groundLineY - 98, 34);
+          glow.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
+          glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, groundLineY - 98, 34, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#291a16';
+          ctx.fillRect(lx - 2, groundLineY - 94, 4, 94);
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(lx, groundLineY - 98, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          SpriteBank.drawVinaCoastalPalmHD(ctx, lx + 360, groundLineY - 6, 136, -12, t, {
+            scale: 0.78,
+            silhouette: true,
+            alpha: 0.42
+          });
+        }
+      } else if (theme === 'ch_vina_ascensores') {
+        // Barandas coloridas de cerros porteños, muretes de escalera, postes y CABLES SUTILES en baja opacidad
+        const span = 660;
+        const off = -(((cam * pfNear) % span + span) % span);
+        const railCols = ['#2563eb', '#dc2626', '#eab308', '#0d9488'];
+        for (let idx = 0, x = off; x < w + span; x += 165, idx++) {
+          ctx.fillStyle = railCols[idx % railCols.length];
+          ctx.globalAlpha = 0.72;
+          ctx.fillRect(x, groundLineY - 14, 155, 14);
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.52)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, groundLineY - 26);
+          ctx.lineTo(x + 155, groundLineY - 26);
+          ctx.stroke();
+          for (let px = x + 10; px < x + 150; px += 24) {
+            ctx.beginPath();
+            ctx.moveTo(px, groundLineY - 26);
+            ctx.lineTo(px, groundLineY - 14);
+            ctx.stroke();
+          }
+        }
+        // Postes porteños y cables aéreos sutiles en baja opacidad (identidad visual de Valparaíso sin ensuciar gameplay)
+        const poleSpan = 560;
+        const poleOff = -(((cam * pfNear) % poleSpan + poleSpan) % poleSpan);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.lineWidth = 1.25;
+        for (let px = poleOff - poleSpan; px < w + poleSpan; px += poleSpan) {
+          // Poste delgado en baja opacidad
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.34)';
+          ctx.fillRect(px - 2, 74, 4, groundLineY - 74);
+          ctx.fillRect(px - 12, 86, 24, 3);
+          ctx.fillRect(px - 9, 98, 18, 2.5);
+          // 2 cables catenarios sutiles hacia el siguiente poste (zona alta despejada)
+          ctx.beginPath();
+          ctx.moveTo(px + 9, 88);
+          ctx.quadraticCurveTo(px + poleSpan * 0.5, 114, px + poleSpan - 9, 88);
+          ctx.moveTo(px + 6, 100);
+          ctx.quadraticCurveTo(px + poleSpan * 0.5, 128, px + poleSpan - 6, 100);
+          ctx.stroke();
+        }
+      } else {
+        // ch_vina_puerto: Baranda metálica del buque/muelle, bolardos y cables portuarios sutiles
+        const span = 480;
+        const off = -(((cam * pfNear) % span + span) % span);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, groundLineY - 26);
+        ctx.lineTo(w, groundLineY - 26);
+        ctx.moveTo(0, groundLineY - 15);
+        ctx.lineTo(w, groundLineY - 15);
+        ctx.stroke();
+        for (let x = off; x < w + span; x += 60) {
+          ctx.beginPath();
+          ctx.moveTo(x, groundLineY - 26);
+          ctx.lineTo(x, groundLineY);
+          ctx.stroke();
+          if (Math.round((x - off) / 60) % 4 === 0) {
+            // Bolardo de amarre portuario
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(x - 6, groundLineY - 14, 12, 14);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(x - 7, groundLineY - 16, 14, 3.5);
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // ========================================================================
+    // SANTIAGO ZONA 2 — CERRO SAN CRISTÓBAL (ARQUITECTURA PARALLAX ÉPICA 4 CAPAS)
+    // Exclusivo para ch_santiago_cristobal:
+    // - Capa 0: Cielo andino azul luminoso -> hora dorada santiaguina (ref. foto 3)
+    // - Capa 1: Cordillera de los Andes + Valle de Santiago + Gran Torre Santiago
+    // - Capa 2: 4 Hitos narrativos en ascenso por worldX (sin clonado):
+    //     1) Ladera boscosa del Cerro San Cristóbal desde la ciudad (ref. foto 6)
+    //     2) Teleférico animado naranja y verde + torres de celosía (ref. foto 2)
+    //     3) Mirador panorámico con letrero 3D rojo "Chile" y arco de estrellas (ref. foto 4)
+    //     4) Santuario de la Virgen de la Inmaculada Concepción (refs. fotos 5 y 1)
+    // - Capa 3: Parque Metropolitano cercano (muros de piedra, faroles, barandas, palmeras)
+    // ========================================================================
+
+    /**
+     * Helper interno: dibuja una estrella de 5 puntas centrada en (x, y).
+     */
+    static drawSanCristobalStarPath(ctx, x, y, outerR, innerR, rot = -Math.PI * 0.5) {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = rot + (i * Math.PI) / 5;
+        const px = x + Math.cos(a) * r;
+        const py = y + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    /**
+     * Capa 0 — Cielo andino con transición lumínica progresiva:
+     * Inicio luminoso azul cristalino con nubes mullidas blancas -> segunda mitad hacia hora
+     * dorada santiaguina con resplandor cálido y nubes melocotón/rosadas sobre la cordillera
+     * (ref. Cerro san cristobal 3), preservando cielo azul alto para recortar la Virgen en la cumbre.
+     */
+    static drawSanCristobalSkyHD(ctx, cameraX, w, h, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      // Transición suave hacia hora dorada en la segunda mitad del ascenso
+      const rawG = Math.max(0, Math.min(1, (prog - 0.28) / 0.56));
+      const goldenMix = rawG * rawG * (3 - 2 * rawG);
+
+      const lerpCh = (a, b, f) => Math.round(a + (b - a) * f);
+      const rgbMix = (r1, g1, b1, r2, g2, b2, f) =>
+        `rgb(${lerpCh(r1, r2, f)},${lerpCh(g1, g2, f)},${lerpCh(b1, b2, f)})`;
+
+      ctx.save();
+
+      // Gradiente del cielo: azul andino luminoso en lo alto -> bruma dorada/melocotón sobre la cordillera
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      skyGrad.addColorStop(0.0, rgbMix(14, 122, 198, 42, 118, 174, goldenMix));
+      skyGrad.addColorStop(0.28, rgbMix(56, 168, 232, 92, 162, 198, goldenMix));
+      skyGrad.addColorStop(0.56, rgbMix(138, 208, 245, 224, 194, 170, goldenMix));
+      skyGrad.addColorStop(0.80, rgbMix(198, 233, 252, 248, 186, 146, goldenMix));
+      skyGrad.addColorStop(1.0, rgbMix(224, 242, 254, 232, 160, 140, goldenMix));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Resplandor solar alto en el ascenso inicial que se funde con la luz dorada poniente
+      const sunX = w * (0.76 - prog * 0.48);
+      const sunY = 66 + goldenMix * 116;
+      const haloR = 148 + goldenMix * 135;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, haloR);
+      sunGlow.addColorStop(0.0, goldenMix > 0.45 ? 'rgba(255, 248, 220, 0.88)' : 'rgba(255, 253, 240, 0.90)');
+      sunGlow.addColorStop(0.32, goldenMix > 0.45 ? 'rgba(254, 215, 150, 0.48)' : 'rgba(224, 242, 254, 0.36)');
+      sunGlow.addColorStop(0.68, goldenMix > 0.45 ? 'rgba(251, 162, 128, 0.18)' : 'rgba(186, 230, 253, 0.10)');
+      sunGlow.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = goldenMix > 0.55 ? 'rgba(255, 249, 219, 0.94)' : 'rgba(255, 253, 236, 0.92)';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 21 + goldenMix * 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Nubes mullidas altas en parallax muy lento (pf = 0.045) — blancas al inicio, ribete melocotón/crema en hora dorada
+      const cloudSpan = 1360;
+      const cloudOff = -(((cam * 0.045 + t * 3.6) % cloudSpan + cloudSpan) % cloudSpan);
+      const highClouds = [
+        { dx: 110, y: 68, rx: 118, ry: 22 },
+        { dx: 390, y: 48, rx: 146, ry: 26 },
+        { dx: 705, y: 82, rx: 132, ry: 24 },
+        { dx: 1015, y: 56, rx: 158, ry: 28 },
+        { dx: 1240, y: 92, rx: 112, ry: 20 }
+      ];
+      const topCloudCol = `rgba(${lerpCh(255, 255, goldenMix)},${lerpCh(255, 247, goldenMix)},${lerpCh(255, 232, goldenMix)},0.82)`;
+      const baseCloudCol = `rgba(${lerpCh(219, 246, goldenMix)},${lerpCh(234, 188, goldenMix)},${lerpCh(254, 168, goldenMix)},0.58)`;
+
+      for (let rep = 0; rep < 2; rep++) {
+        const bx = cloudOff + rep * cloudSpan;
+        for (let i = 0; i < highClouds.length; i++) {
+          const c = highClouds[i];
+          const cx = bx + c.dx;
+          if (cx + c.rx < -40 || cx - c.rx > w + 40) continue;
+          ctx.fillStyle = baseCloudCol;
+          ctx.beginPath();
+          ctx.ellipse(cx + 8, c.y + 6, c.rx * 0.96, c.ry * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = topCloudCol;
+          ctx.beginPath();
+          ctx.ellipse(cx, c.y, c.rx * 0.76, c.ry * 0.85, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx - c.rx * 0.42, c.y + 4, c.rx * 0.48, c.ry * 0.68, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + c.rx * 0.42, c.y + 3, c.rx * 0.50, c.ry * 0.66, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Bancos algodonosos de hora dorada (melocotón / rosado / oro) hinchándose sobre la Cordillera (ref. Cerro san cristobal 3)
+      if (goldenMix > 0.04) {
+        const bankSpan = 1480;
+        const bankOff = -(((cam * 0.032 + t * 2.2) % bankSpan + bankSpan) % bankSpan);
+        const goldenBanks = [
+          { dx: 140, y: 176, rx: 195, ry: 42 },
+          { dx: 460, y: 158, rx: 220, ry: 48 },
+          { dx: 820, y: 170, rx: 235, ry: 46 },
+          { dx: 1180, y: 154, rx: 215, ry: 44 }
+        ];
+        const aMain = (goldenMix * 0.56).toFixed(2);
+        const aTop = (goldenMix * 0.62).toFixed(2);
+        const aPink = (goldenMix * 0.38).toFixed(2);
+        for (let rep = 0; rep < 2; rep++) {
+          const bx = bankOff + rep * bankSpan;
+          for (let b = 0; b < goldenBanks.length; b++) {
+            const bk = goldenBanks[b];
+            const cx = bx + bk.dx;
+            if (cx + bk.rx < -60 || cx - bk.rx > w + 60) continue;
+            ctx.fillStyle = `rgba(244, 152, 158, ${aPink})`;
+            ctx.beginPath();
+            ctx.ellipse(cx + 12, bk.y + 12, bk.rx * 0.96, bk.ry * 0.78, -0.04, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(253, 198, 148, ${aMain})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, bk.y, bk.rx * 0.88, bk.ry * 0.86, -0.02, 0, Math.PI * 2);
+            ctx.ellipse(cx - bk.rx * 0.44, bk.y + 8, bk.rx * 0.54, bk.ry * 0.72, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx + bk.rx * 0.46, bk.y + 6, bk.rx * 0.52, bk.ry * 0.68, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(255, 244, 214, ${aTop})`;
+            ctx.beginPath();
+            ctx.ellipse(cx - 18, bk.y - bk.ry * 0.28, bk.rx * 0.56, bk.ry * 0.46, -0.03, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Siluetas diminutas de aves / cóndores lejanos planeando serenamente sobre la cordillera
+      ctx.strokeStyle = goldenMix > 0.5 ? 'rgba(71, 48, 66, 0.45)' : 'rgba(15, 23, 42, 0.36)';
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      const birdSpan = w + 260;
+      for (let b = 0; b < 4; b++) {
+        const bxRaw = (b * 260 + t * (10 + b * 2.5) - cam * 0.05) % birdSpan;
+        const bx = ((bxRaw + birdSpan) % birdSpan) - 130;
+        const by = 52 + (b % 3) * 28 + Math.sin(t * 1.1 + b * 2.1) * 4;
+        const fl = Math.sin(t * 3.0 + b * 1.7) * 2.6;
+        ctx.beginPath();
+        ctx.moveTo(bx - 9, by - fl);
+        ctx.quadraticCurveTo(bx - 4, by - 3.5, bx, by);
+        ctx.quadraticCurveTo(bx + 4, by - 3.5, bx + 9, by - fl);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 1 — Cordillera de los Andes + Panorama del Valle de Santiago + Gran Torre Santiago
+     * (Costanera Center) en parallax muy lento (refs. San Cristobal 2 y Cerro san cristobal 3).
+     * Volumen azulado/violáceo atmosférico y bruma suave de valle para despegar del primer plano.
+     */
+    static drawSanCristobalAndesPanoramaHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const rawG = Math.max(0, Math.min(1, (prog - 0.28) / 0.56));
+      const goldenMix = rawG * rawG * (3 - 2 * rawG);
+
+      const lerpCh = (a, b, f) => Math.round(a + (b - a) * f);
+      const rgbMix = (r1, g1, b1, r2, g2, b2, f) =>
+        `rgb(${lerpCh(r1, r2, f)},${lerpCh(g1, g2, f)},${lerpCh(b1, b2, f)})`;
+
+      ctx.save();
+
+      // 1A. Cordón alto principal de la Cordillera de los Andes (parallax muy lento pf = 0.055)
+      const ridgeSpan = 1600;
+      const ridgeOff = -(((cam * 0.055) % ridgeSpan + ridgeSpan) % ridgeSpan);
+      const andesBaseY = 338;
+      const ridgePts = [
+        [0, 232], [115, 206], [235, 178], [350, 198], [480, 152], [610, 176],
+        [755, 146], [890, 184], [1035, 142], [1175, 168], [1310, 156], [1455, 194], [1600, 232]
+      ];
+      const andesGrad = ctx.createLinearGradient(0, 140, 0, andesBaseY);
+      andesGrad.addColorStop(0.0, rgbMix(142, 164, 196, 118, 126, 166, goldenMix));
+      andesGrad.addColorStop(0.45, rgbMix(116, 140, 178, 96, 108, 150, goldenMix));
+      andesGrad.addColorStop(1.0, rgbMix(134, 154, 184, 114, 122, 156, goldenMix));
+
+      const sunlitFacet = rgbMix(188, 194, 208, 178, 154, 172, goldenMix);
+      const shadowFacet = rgbMix(88, 112, 152, 74, 86, 126, goldenMix);
+      const snowTint = goldenMix > 0.45 ? 'rgba(255, 238, 224, 0.42)' : 'rgba(241, 245, 249, 0.48)';
+
+      for (let rep = -1; rep <= 1; rep++) {
+        const bx = ridgeOff + rep * ridgeSpan;
+        if (bx + ridgeSpan < -40 || bx > w + 40) continue;
+
+        ctx.fillStyle = andesGrad;
+        ctx.beginPath();
+        ctx.moveTo(bx, andesBaseY);
+        for (let i = 0; i < ridgePts.length; i++) {
+          ctx.lineTo(bx + ridgePts[i][0], ridgePts[i][1]);
+        }
+        ctx.lineTo(bx + ridgeSpan, andesBaseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Facetas volumétricas de luz/sombra andina y quebradas nevadas sutiles
+        for (let i = 1; i < ridgePts.length - 1; i += 2) {
+          const px = bx + ridgePts[i][0];
+          const py = ridgePts[i][1];
+          const lx = bx + ridgePts[i - 1][0];
+          const ly = ridgePts[i - 1][1];
+          const rx = bx + ridgePts[i + 1][0];
+          const ry = ridgePts[i + 1][1];
+          // Ladera oeste iluminada suavemente
+          ctx.fillStyle = sunlitFacet;
+          ctx.globalAlpha = 0.36;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(lx + (px - lx) * 0.25, ly + 18);
+          ctx.lineTo(px - 28, andesBaseY - 22);
+          ctx.lineTo(px + 8, py + 58);
+          ctx.closePath();
+          ctx.fill();
+          // Ladera este en sombra azul-violácea
+          ctx.fillStyle = shadowFacet;
+          ctx.globalAlpha = 0.42;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + 10, py + 58);
+          ctx.lineTo(rx - 14, andesBaseY - 18);
+          ctx.lineTo(rx, ry);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          // Aristas de nieve sutiles en las cumbres más altas
+          if (py < 185) {
+            ctx.fillStyle = snowTint;
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px - 26, py + 24);
+            ctx.lineTo(px - 6, py + 18);
+            ctx.lineTo(px + 12, py + 28);
+            ctx.lineTo(px + 28, py + 20);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // 1B. Precordillera más cercana en volumen violáceo-azulado suave (pf = 0.085)
+      const footSpan = 1440;
+      const footOff = -(((cam * 0.085) % footSpan + footSpan) % footSpan);
+      const footGrad = ctx.createLinearGradient(0, 224, 0, 352);
+      footGrad.addColorStop(0.0, rgbMix(110, 134, 168, 92, 102, 140, goldenMix));
+      footGrad.addColorStop(1.0, rgbMix(128, 150, 178, 114, 118, 148, goldenMix));
+      for (let rep = -1; rep <= 1; rep++) {
+        const bx = footOff + rep * footSpan;
+        if (bx + footSpan < -40 || bx > w + 40) continue;
+        ctx.fillStyle = footGrad;
+        ctx.beginPath();
+        ctx.moveTo(bx, 355);
+        ctx.lineTo(bx + 140, 254);
+        ctx.lineTo(bx + 320, 232);
+        ctx.lineTo(bx + 540, 266);
+        ctx.lineTo(bx + 760, 228);
+        ctx.lineTo(bx + 980, 256);
+        ctx.lineTo(bx + 1220, 238);
+        ctx.lineTo(bx + footSpan, 262);
+        ctx.lineTo(bx + footSpan, 355);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Bruma atmosférica azulada/violácea (o dorada suave) separando la Cordillera del valle urbano
+      const mistGrad = ctx.createLinearGradient(0, 246, 0, 356);
+      mistGrad.addColorStop(0.0, 'rgba(186, 214, 244, 0)');
+      mistGrad.addColorStop(
+        0.55,
+        goldenMix > 0.4
+          ? `rgba(232, 198, 196, ${(0.22 + goldenMix * 0.14).toFixed(2)})`
+          : 'rgba(196, 218, 242, 0.28)'
+      );
+      mistGrad.addColorStop(
+        1.0,
+        goldenMix > 0.4
+          ? 'rgba(214, 186, 178, 0.44)'
+          : 'rgba(186, 212, 236, 0.42)'
+      );
+      ctx.fillStyle = mistGrad;
+      ctx.fillRect(0, 246, w, 110);
+
+      // 1C. Panorama del Valle Urbano de Santiago + Distrito Financiero (pf = 0.14)
+      const valleyTop = 336;
+      const valleyGrad = ctx.createLinearGradient(0, valleyTop, 0, groundLineY);
+      valleyGrad.addColorStop(0.0, rgbMix(132, 148, 166, 148, 134, 132, goldenMix));
+      valleyGrad.addColorStop(0.45, rgbMix(108, 122, 134, 122, 110, 108, goldenMix));
+      valleyGrad.addColorStop(1.0, rgbMix(70, 96, 78, 72, 86, 70, goldenMix));
+      ctx.fillStyle = valleyGrad;
+      ctx.fillRect(0, valleyTop, w, groundLineY - valleyTop);
+
+      // Tejido urbano panorámico (edificios del valle + torres de Providencia/Sanhattan)
+      const citySpan = 1280;
+      const cityOff = -(((cam * 0.14) % citySpan + citySpan) % citySpan);
+      const dayCols = ['#94a9bc', '#7d97ad', '#b2c0cc', '#8ba0b3', '#cbd5e1', '#6e879c'];
+      const goldCols = ['#b89c8e', '#948694', '#d4b399', '#8a8296', '#e0bfa2', '#7b788c'];
+
+      for (let rep = -1; rep <= 1; rep++) {
+        const bx = cityOff + rep * citySpan;
+        if (bx + citySpan < -40 || bx > w + 40) continue;
+
+        // Torres de cristal secundarias del distrito financiero
+        for (let b = 0; b < 32; b++) {
+          const tx = bx + b * 40 + ((b * 11) % 9);
+          if (tx < -36 || tx > w + 36) continue;
+          const isTall = b % 5 === 1 || b % 7 === 3;
+          const bw = isTall ? 18 + (b % 3) * 5 : 14 + (b % 4) * 5;
+          const bh = isTall ? 44 + (b % 4) * 14 : 18 + (b % 5) * 7;
+          const by = 368 - bh + (b % 3) * 6;
+          ctx.fillStyle = goldenMix > 0.45 ? goldCols[b % goldCols.length] : dayCols[b % dayCols.length];
+          ctx.fillRect(tx, by, bw, bh + 30);
+          // Borde iluminado lateral del sol poniente
+          ctx.fillStyle = goldenMix > 0.4
+            ? 'rgba(254, 224, 178, 0.42)'
+            : 'rgba(224, 242, 254, 0.34)';
+          ctx.fillRect(tx, by, Math.max(2, bw * 0.24), bh + 20);
+          // Filas diminutas de ventanas acristaladas
+          ctx.fillStyle = goldenMix > 0.5
+            ? 'rgba(254, 240, 138, 0.24)'
+            : 'rgba(30, 58, 92, 0.22)';
+          for (let wy = by + 5; wy < by + bh - 4; wy += 6) {
+            ctx.fillRect(tx + 3, wy, bw - 6, 2);
+          }
+        }
+
+        // Barrios arbolados y manzanas residenciales del valle a los pies de las torres
+        for (let m = 0; m < 44; m++) {
+          const mx = bx + m * 29 + ((m * 13) % 7);
+          if (mx < -24 || mx > w + 24) continue;
+          const my = 372 + (m % 4) * 14;
+          const mw = 16 + (m % 3) * 5;
+          const mh = 8 + (m % 3) * 4;
+          ctx.fillStyle = m % 3 === 0
+            ? rgbMix(156, 168, 178, 196, 158, 132, goldenMix)
+            : rgbMix(124, 140, 152, 162, 132, 122, goldenMix);
+          ctx.fillRect(mx, my, mw, mh);
+          // Pequeñas copas verdes entre manzanas del valle (Providencia / Parque Metropolitano)
+          ctx.fillStyle = rgbMix(62, 102, 74, 58, 86, 66, goldenMix);
+          ctx.beginPath();
+          ctx.arc(mx + mw * 0.5, my + mh + 5, 8 + (m % 3) * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 1D. GRAN TORRE SANTIAGO (COSTANERA CENTER) ÚNICA EN EL HORIZONTE (pf = 0.14)
+      // Posicionada para quedar detrás del Teleférico (Tramo 2, ref. San Cristobal 2) y visible
+      // en el panorama dorado del Mirador Chile (Tramo 3, ref. Cerro san cristobal 3).
+      const costX = 420 + (2300 - cam) * 0.14;
+      if (costX > -120 && costX < w + 120) {
+        const baseY = 398;
+        const topY = 186;
+        const baseHalf = 21;
+        const topHalf = 11.5;
+
+        // Edificios vecinos inmediatos de Sanhattan (torre acristalada derecha y podio Mall Costanera)
+        ctx.fillStyle = rgbMix(96, 134, 154, 114, 118, 134, goldenMix);
+        ctx.fillRect(costX - 66, baseY - 72, 26, 72);
+        ctx.fillRect(costX + 34, baseY - 58, 34, 58);
+        ctx.fillStyle = rgbMix(178, 194, 206, 188, 174, 166, goldenMix);
+        ctx.fillRect(costX + 74, baseY - 46, 44, 46);
+        // Podio comercial base del Costanera Center
+        ctx.fillStyle = rgbMix(142, 164, 178, 158, 148, 144, goldenMix);
+        ctx.fillRect(costX - 36, baseY - 26, 76, 26);
+
+        // Silueta esbelta y ligeramente ahusada de la Gran Torre Santiago
+        const towerGrad = ctx.createLinearGradient(costX - baseHalf, topY, costX + baseHalf, baseY);
+        towerGrad.addColorStop(0.0, rgbMix(96, 168, 198, 118, 134, 156, goldenMix));
+        towerGrad.addColorStop(0.42, rgbMix(64, 136, 166, 98, 108, 128, goldenMix));
+        towerGrad.addColorStop(1.0, rgbMix(44, 102, 132, 74, 82, 102, goldenMix));
+        ctx.fillStyle = towerGrad;
+        ctx.beginPath();
+        ctx.moveTo(costX - baseHalf, baseY);
+        ctx.lineTo(costX - topHalf, topY + 10);
+        ctx.lineTo(costX - topHalf * 0.86, topY);
+        ctx.lineTo(costX + topHalf * 0.86, topY);
+        ctx.lineTo(costX + topHalf, topY + 10);
+        ctx.lineTo(costX + baseHalf, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Faceta acristalada luminosa central reflejando el cielo azul -> reflejo dorado vertical (ref. foto 3)
+        const sheenGrad = ctx.createLinearGradient(0, topY + 4, 0, baseY - 12);
+        sheenGrad.addColorStop(0.0, rgbMix(186, 232, 248, 255, 244, 212, goldenMix));
+        sheenGrad.addColorStop(0.48, rgbMix(125, 206, 232, 252, 202, 138, goldenMix));
+        sheenGrad.addColorStop(1.0, rgbMix(72, 154, 184, 212, 144, 104, goldenMix));
+        ctx.fillStyle = sheenGrad;
+        ctx.beginPath();
+        ctx.moveTo(costX - 4.5, baseY - 8);
+        ctx.lineTo(costX - 2.6, topY + 6);
+        ctx.lineTo(costX + 3.2, topY + 6);
+        ctx.lineTo(costX + 5.5, baseY - 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Nervaduras verticales estructurales características y muesca superior de la corona
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.38)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(costX - baseHalf * 0.56, baseY);
+        ctx.lineTo(costX - topHalf * 0.56, topY + 4);
+        ctx.moveTo(costX + baseHalf * 0.56, baseY);
+        ctx.lineTo(costX + topHalf * 0.56, topY + 4);
+        ctx.stroke();
+
+        // Retícula fina horizontal de pisos acristalados
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+        for (let fy = topY + 16; fy < baseY - 8; fy += 7) {
+          const frac = (fy - topY) / (baseY - topY);
+          const hw = topHalf + (baseHalf - topHalf) * frac - 1.5;
+          ctx.fillRect(costX - hw, fy, hw * 2, 1.1);
+        }
+        // Hendidura central de la coronación
+        ctx.fillStyle = rgbMix(170, 218, 240, 240, 206, 178, goldenMix);
+        ctx.fillRect(costX - 1.6, topY, 3.2, 18);
+
+        // Destello sutil en el vidrio superior con el movimiento del tiempo
+        const glintAlpha = 0.22 + 0.16 * Math.sin(t * 1.9);
+        ctx.fillStyle = goldenMix > 0.4
+          ? `rgba(255, 248, 220, ${glintAlpha.toFixed(2)})`
+          : `rgba(224, 242, 254, ${glintAlpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(costX, topY + 26, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Velo atmosférico controlado sobre el valle para máxima legibilidad de gameplay
+      const veilGrad = ctx.createLinearGradient(0, 326, 0, groundLineY);
+      veilGrad.addColorStop(0.0, 'rgba(224, 238, 250, 0.14)');
+      veilGrad.addColorStop(1.0, goldenMix > 0.45 ? 'rgba(248, 214, 186, 0.10)' : 'rgba(204, 228, 248, 0.12)');
+      ctx.fillStyle = veilGrad;
+      ctx.fillRect(0, 326, w, groundLineY - 326);
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 1 (Tramo 1 · Inicio) — Ladera del Cerro San Cristóbal vista desde la ciudad
+     * (ref. cerro san cristobal 6):
+     * Edificios residenciales y terrazas de Santiago al pie, gran ladera cónica cubierta de bosque
+     * denso (verdes profundos + matices ocres/otoñales), afloramiento rocoso claro cerca de la cima
+     * y silueta fina de antenas en el pico.
+     */
+    static drawSanCristobalCitySlopeHD(ctx, cx, groundY, time = 0, scale = 1, goldenMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      void goldenMix;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Gran ladera cónica del Cerro San Cristóbal cubierta de bosque denso
+      const peakX = 68;
+      const peakY = -286;
+      const slopeGrad = ctx.createLinearGradient(peakX, peakY, peakX, -40);
+      slopeGrad.addColorStop(0.0, '#364d2e');
+      slopeGrad.addColorStop(0.45, '#465831');
+      slopeGrad.addColorStop(0.85, '#2b4728');
+      slopeGrad.addColorStop(1.0, '#1e3520');
+      ctx.fillStyle = slopeGrad;
+      ctx.beginPath();
+      ctx.moveTo(-360, -40);
+      ctx.quadraticCurveTo(-210, -138, -98, -214);
+      ctx.quadraticCurveTo(-8, -274, peakX, peakY);
+      ctx.quadraticCurveTo(165, -268, 265, -196);
+      ctx.quadraticCurveTo(350, -134, 420, -40);
+      ctx.closePath();
+      ctx.fill();
+
+      // Masa boscosa texturizada 16-bit: mezcla de verdes profundos y matices ocres/otoñales
+      const foliagePatches = [
+        // Flanco izquierdo soleado (más matices ocre/dorados otoñales como en foto 6)
+        [-195, -96, 48, 24, '#7d6836'],
+        [-138, -134, 54, 28, '#8f723b'],
+        [-84, -172, 52, 26, '#6d6932'],
+        [-32, -206, 46, 24, '#566430'],
+        [-152, -108, 44, 22, '#3d5a2e'],
+        [-94, -142, 46, 22, '#9a7c42'],
+        [-42, -168, 52, 26, '#34532c'],
+        [-118, -88, 50, 22, '#2d4b29'],
+        // Sector central y cumbre boscosa
+        [14, -238, 44, 22, '#3a5730'],
+        [68, -258, 46, 22, '#2c492a'],
+        [124, -244, 48, 24, '#4b5e30'],
+        [24, -184, 58, 28, '#2b4a2a'],
+        [86, -198, 56, 26, '#6f6532'],
+        [148, -182, 54, 26, '#2f4e2c'],
+        [18, -124, 62, 28, '#7a6434'],
+        [98, -136, 60, 28, '#34542d'],
+        // Flanco derecho en sombra boscosa profunda con toques rojizos/ocres
+        [192, -204, 46, 24, '#6b5336'],
+        [224, -158, 54, 26, '#2b4728'],
+        [268, -120, 56, 28, '#4e5b2f'],
+        [176, -118, 56, 26, '#244225'],
+        [314, -92, 54, 26, '#2c4a2a'],
+        [-252, -78, 46, 20, '#5a6032']
+      ];
+      for (let i = 0; i < foliagePatches.length; i++) {
+        const fp = foliagePatches[i];
+        ctx.fillStyle = fp[4];
+        ctx.beginPath();
+        ctx.ellipse(fp[0], fp[1], fp[2], fp[3], -0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Afloramiento de roca clara característica cerca de la cima (ref. cerro san cristobal 6)
+      ctx.fillStyle = '#d4c3a1';
+      ctx.beginPath();
+      ctx.moveTo(peakX - 42, peakY + 42);
+      ctx.lineTo(peakX - 24, peakY + 24);
+      ctx.lineTo(peakX + 6, peakY + 22);
+      ctx.lineTo(peakX + 18, peakY + 46);
+      ctx.lineTo(peakX - 10, peakY + 54);
+      ctx.lineTo(peakX - 38, peakY + 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#a69474';
+      ctx.beginPath();
+      ctx.moveTo(peakX - 10, peakY + 28);
+      ctx.lineTo(peakX + 6, peakY + 22);
+      ctx.lineTo(peakX + 18, peakY + 46);
+      ctx.lineTo(peakX - 4, peakY + 48);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pequeñas copas de pinos recortando la silueta orgánica de la cresta del cerro
+      ctx.fillStyle = '#244026';
+      const crestTrees = [-140, -104, -68, -34, -4, 26, 56, 86, 118, 152, 188, 224, 260];
+      for (let c = 0; c < crestTrees.length; c++) {
+        const tx = crestTrees[c];
+        const dx = tx - peakX;
+        const crestY = peakY + (dx * dx) * 0.0021;
+        const th = 10 + (c % 3) * 4;
+        ctx.beginPath();
+        ctx.moveTo(tx, crestY - th);
+        ctx.lineTo(tx - 6, crestY + 5);
+        ctx.lineTo(tx + 6, crestY + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 2. Silueta fina de antenas de telecomunicaciones en la cumbre del Cerro San Cristóbal
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      // Antena principal alta
+      ctx.moveTo(peakX + 6, peakY + 2);
+      ctx.lineTo(peakX + 6, peakY - 56);
+      ctx.moveTo(peakX + 2, peakY - 22);
+      ctx.lineTo(peakX + 10, peakY - 22);
+      ctx.moveTo(peakX + 3, peakY - 38);
+      ctx.lineTo(peakX + 9, peakY - 38);
+      // Dos antenas secundarias flanqueando la cima
+      ctx.moveTo(peakX - 18, peakY + 6);
+      ctx.lineTo(peakX - 18, peakY - 24);
+      ctx.moveTo(peakX + 32, peakY + 8);
+      ctx.lineTo(peakX + 32, peakY - 28);
+      ctx.stroke();
+      // Baliza roja aérea suave parpadeando en el tope
+      if (Math.sin(t * 2.8) > -0.2) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.beginPath();
+        ctx.arc(peakX + 6, peakY - 57, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Edificios residenciales y terrazas de Santiago al pie del cerro (ref. foto 6)
+      // Torres residenciales acanaladas altas a la izquierda (Providencia / Bellavista)
+      const leftTowers = [
+        { x: -378, w: 42, h: 112, col: '#d8cbb8', shade: '#b5a590' },
+        { x: -322, w: 72, h: 116, col: '#e7dfd2', shade: '#c4b8a6' },
+        { x: -242, w: 38, h: 88, col: '#d4c8b8', shade: '#aea08e' }
+      ];
+      for (let lt = 0; lt < leftTowers.length; lt++) {
+        const b = leftTowers[lt];
+        ctx.fillStyle = b.col;
+        ctx.fillRect(b.x, -b.h, b.w, b.h);
+        ctx.fillStyle = b.shade;
+        ctx.fillRect(b.x + b.w * 0.68, -b.h, b.w * 0.32, b.h);
+        // Balcones y ventanas rítmicas de edificios residenciales santiaguinos
+        ctx.fillStyle = '#475569';
+        for (let fy = -b.h + 10; fy < -14; fy += 10) {
+          for (let fx = b.x + 5; fx < b.x + b.w - 8; fx += 10) {
+            ctx.fillRect(fx, fy, 6, 5.5);
+          }
+        }
+      }
+
+      // Cascada urbana de edificios blancos, crema, terrazas y tejados al pie del cerro
+      const cityBlocks = [
+        { x: -415, w: 54, h: 66, c: '#cbd5e1', top: '#e2e8f0' },
+        { x: -348, w: 68, h: 58, c: '#e5dfd5', top: '#f5f2ec' },
+        { x: -268, w: 62, h: 72, c: '#d6dce2', top: '#eef2f6' },
+        { x: -196, w: 74, h: 62, c: '#ebe4d6', top: '#faf6ee' },
+        { x: -112, w: 66, h: 76, c: '#dce2e8', top: '#f1f5f9' },
+        { x: -38, w: 78, h: 56, c: '#e8dfd2', top: '#f8f3eb' },
+        { x: 48, w: 68, h: 64, c: '#cbd5e1', top: '#e2e8f0' },
+        { x: 124, w: 74, h: 74, c: '#e5ddd0', top: '#f5efe6' },
+        { x: 206, w: 66, h: 58, c: '#d1d8e0', top: '#eef2f6' },
+        { x: 278, w: 72, h: 68, c: '#e2d7c5', top: '#f3eadb' },
+        { x: 356, w: 64, h: 54, c: '#cbd5e1', top: '#e2e8f0' }
+      ];
+      for (let cb = 0; cb < cityBlocks.length; cb++) {
+        const blk = cityBlocks[cb];
+        ctx.fillStyle = blk.c;
+        ctx.fillRect(blk.x, -blk.h, blk.w, blk.h);
+        // Terraza / azotea soleada
+        ctx.fillStyle = blk.top;
+        ctx.fillRect(blk.x - 1, -blk.h - 4, blk.w + 2, 5);
+        // Sombra arquitectónica lateral derecha
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.24)';
+        ctx.fillRect(blk.x + blk.w * 0.72, -blk.h, blk.w * 0.28, blk.h);
+        // Ventanas urbanas en cuadrícula
+        ctx.fillStyle = '#475569';
+        for (let wy = -blk.h + 8; wy < -12; wy += 11) {
+          for (let wx = blk.x + 6; wx < blk.x + blk.w - 9; wx += 11) {
+            ctx.fillRect(wx, wy, 6, 6);
+          }
+        }
+      }
+
+      // Copas frondosas de árboles urbanos entre las terrazas (verde olivo y ocre otoñal)
+      const urbanTrees = [
+        [-310, -24, 24, '#36532c'],
+        [-215, -20, 26, '#576230'],
+        [-128, -22, 22, '#2d4a28'],
+        [-16, -24, 28, '#6e6532'],
+        [84, -22, 26, '#36532c'],
+        [182, -26, 30, '#4c5b2e'],
+        [290, -20, 24, '#2d4a28']
+      ];
+      for (let ut = 0; ut < urbanTrees.length; ut++) {
+        const tr = urbanTrees[ut];
+        ctx.fillStyle = tr[3];
+        ctx.beginPath();
+        ctx.arc(tr[0], tr[1], tr[2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Geometría unificada (fuente única de verdad) del Teleférico de Cerro San Cristóbal:
+     * Estación Oasis (base izquierda) -> Torre 1 -> Torre 2 -> Estación Cumbre (ladera alta derecha).
+     * Garantiza que ambos cables (ascendente y descendente) nazcan/terminen dentro de los portales
+     * oscuros de ambas estaciones y apoyen con precisión matemática sobre las poleas de cada torre,
+     * siempre por encima de las crucetas y nunca atravesando el mástil reticulado.
+     */
+    static getSanCristobalTelefericoGeometry() {
+      const upperSupports = [
+        { x: -406, y: -172 }, // Anclaje interno dentro del portal oscuro de Estación Oasis
+        { x: -176, y: -228 }, // Polea superior izquierda de Torre 1
+        { x: 150, y: -296 },  // Polea superior izquierda de Torre 2
+        { x: 406, y: -340 }   // Anclaje interno dentro del portal oscuro de Estación Cumbre
+      ];
+      const lowerSupports = [
+        { x: -406, y: -162 }, // Anclaje interno dentro del portal oscuro de Estación Oasis
+        { x: -156, y: -214 }, // Polea superior derecha de Torre 1
+        { x: 170, y: -282 },  // Polea superior derecha de Torre 2
+        { x: 406, y: -330 }   // Anclaje interno dentro del portal oscuro de Estación Cumbre
+      ];
+      const spanSags = [4.2, 7.5, 4.2];
+      const evalCableY = (x, isUpper) => {
+        const pts = isUpper ? upperSupports : lowerSupports;
+        if (x <= pts[0].x) return pts[0].y;
+        const last = pts.length - 1;
+        if (x >= pts[last].x) return pts[last].y;
+        for (let i = 0; i < last; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          if (x >= a.x && x <= b.x) {
+            const u = (x - a.x) / (b.x - a.x);
+            const sag = 4 * u * (1 - u) * spanSags[i];
+            return a.y + (b.y - a.y) * u + sag;
+          }
+        }
+        return pts[last].y;
+      };
+      const pylons = [
+        {
+          px: -166,
+          baseY: -26,
+          topY: -206,
+          baseW: 36,
+          topW: 14,
+          armSpan: 56,
+          upperPulley: upperSupports[1],
+          lowerPulley: lowerSupports[1]
+        },
+        {
+          px: 160,
+          baseY: -42,
+          topY: -274,
+          baseW: 34,
+          topW: 12,
+          armSpan: 56,
+          upperPulley: upperSupports[2],
+          lowerPulley: lowerSupports[2]
+        }
+      ];
+      return {
+        oasisStation: { left: -486, right: -374, deckY: -102, roofY: -204, portalX: -384, anchorX: -406 },
+        cumbreStation: { left: 374, right: 486, deckY: -268, roofY: -370, portalX: 384, anchorX: 406 },
+        portalClipLeft: -388,
+        portalClipRight: 388,
+        cabTrackStart: -424,
+        cabTrackEnd: 424,
+        upperSupports,
+        lowerSupports,
+        pylons,
+        evalCableY
+      };
+    }
+
+    /**
+     * HITO 2 (Tramo 2 · Ascenso medio) — Teleférico de Santiago en movimiento (ref. San Cristobal 2):
+     * Estación Oasis (ladera baja izquierda) y Estación Cumbre (ladera alta derecha) con portales
+     * oscuros de entrada/salida, torres metálicas de celosía con poleas exactamente alineadas bajo
+     * los cables diagonales y cabinas continuas NARANJA INTENSO y VERDE VIBRANTE entrando y saliendo
+     * limpiamente desde adentro de cada estación sin cortarse en el cielo.
+     */
+    static drawSanCristobalTelefericoHD(ctx, cx, groundY, time = 0, scale = 1, goldenMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      void goldenMix;
+
+      const geo = SpriteBank.getSanCristobalTelefericoGeometry();
+      const {
+        oasisStation,
+        cumbreStation,
+        portalClipLeft,
+        portalClipRight,
+        cabTrackStart,
+        cabTrackEnd,
+        upperSupports,
+        lowerSupports,
+        pylons,
+        evalCableY
+      } = geo;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // Helper interno: torre metálica de celosía con cruceta y trenes de poleas exactamente sobre los cables
+      const drawLatticePylon = (pylon) => {
+        const { px, baseY, topY, baseW, topW, armSpan, upperPulley, lowerPulley } = pylon;
+
+        // Zócalo de hormigón en la base de la torre
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(px - baseW * 0.56, baseY - 6, baseW * 1.12, 10);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px - baseW * 0.52, baseY + 2, baseW * 1.04, 18);
+
+        // Montantes exteriores en A estrecha
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(px - baseW * 0.5, baseY);
+        ctx.lineTo(px - topW * 0.5, topY);
+        ctx.moveTo(px + baseW * 0.5, baseY);
+        ctx.lineTo(px + topW * 0.5, topY);
+        ctx.stroke();
+
+        // Trama de celosía metálica en X (6 tramos)
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.4;
+        const segs = 6;
+        for (let i = 0; i < segs; i++) {
+          const u0 = i / segs;
+          const u1 = (i + 1) / segs;
+          const y0 = baseY + (topY - baseY) * u0;
+          const y1 = baseY + (topY - baseY) * u1;
+          const hw0 = (baseW + (topW - baseW) * u0) * 0.5;
+          const hw1 = (baseW + (topW - baseW) * u1) * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(px - hw0, y0);
+          ctx.lineTo(px + hw1, y1);
+          ctx.moveTo(px + hw0, y0);
+          ctx.lineTo(px - hw1, y1);
+          ctx.moveTo(px - hw1, y1);
+          ctx.lineTo(px + hw1, y1);
+          ctx.stroke();
+        }
+
+        // Cruceta superior metálica en T en el tope del mástil (debajo de ambos cables)
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px - armSpan * 0.5, topY - 4, armSpan, 6);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(px - armSpan * 0.5, topY - 5, armSpan, 2);
+
+        // Soportes de balancín y trenes de poleas colocados EXACTAMENTE debajo de cada cable
+        const drawPulleyAssembly = (pulleyPt) => {
+          const wheelR = 3.0;
+          const wheelCY = pulleyPt.y + wheelR;
+          // Ménsula vertical/diagonal uniendo la cruceta con el balancín de poleas
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 3.0;
+          ctx.beginPath();
+          ctx.moveTo(pulleyPt.x, topY - 4);
+          ctx.lineTo(pulleyPt.x, wheelCY + 2);
+          ctx.stroke();
+          // Barra balancín inclinada siguiendo la pendiente local del cable
+          const slopeDx = 10;
+          const yL = evalCableY(pulleyPt.x - slopeDx, pulleyPt === upperPulley);
+          const yR = evalCableY(pulleyPt.x + slopeDx, pulleyPt === upperPulley);
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pulleyPt.x - 8, yL + wheelR + 1.5);
+          ctx.lineTo(pulleyPt.x + 8, yR + wheelR + 1.5);
+          ctx.stroke();
+          // Ruedas de polea tangentes justo al cable en pulleyPt.y
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.0;
+          for (let side = -1; side <= 1; side += 2) {
+            const wx = pulleyPt.x + side * 5.2;
+            const wy = evalCableY(wx, pulleyPt === upperPulley) + wheelR;
+            ctx.beginPath();
+            ctx.arc(wx, wy, wheelR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        };
+        drawPulleyAssembly(lowerPulley);
+        drawPulleyAssembly(upperPulley);
+      };
+
+      // 1. Laderas arboladas sosteniendo firmemente Estación Oasis (izquierda baja) y Estación Cumbre (derecha alta)
+      ctx.fillStyle = '#2b4c2d';
+      ctx.beginPath();
+      ctx.moveTo(-530, 0);
+      ctx.lineTo(-530, -96);
+      ctx.quadraticCurveTo(-432, -112, -352, -92);
+      ctx.quadraticCurveTo(-244, -64, -142, -22);
+      ctx.quadraticCurveTo(-96, -6, -64, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#335730';
+      ctx.beginPath();
+      ctx.moveTo(78, 0);
+      ctx.quadraticCurveTo(168, -46, 258, -124);
+      ctx.quadraticCurveTo(334, -214, 378, -264);
+      ctx.lineTo(525, -264);
+      ctx.lineTo(525, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Relieve iluminado de ladera alta bajo Estación Cumbre
+      ctx.fillStyle = '#406837';
+      ctx.beginPath();
+      ctx.moveTo(192, 0);
+      ctx.quadraticCurveTo(286, -126, 378, -242);
+      ctx.lineTo(525, -242);
+      ctx.lineTo(525, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Copas frondosas al pie de las estaciones y torres (ref. San Cristobal 2)
+      const bushDots = [
+        [-492, -84, 32, '#234424'], [-352, -74, 34, '#365a2e'], [-266, -42, 30, '#4c6932'],
+        [-198, -26, 26, '#2b4f2a'], [128, -28, 30, '#284a28'], [216, -78, 38, '#3a5f30'],
+        [296, -146, 42, '#244225'], [358, -208, 40, '#365c2f'], [492, -236, 36, '#234224']
+      ];
+      for (let b = 0; b < bushDots.length; b++) {
+        ctx.fillStyle = bushDots[b][3];
+        ctx.beginPath();
+        ctx.arc(bushDots[b][0], bushDots[b][1], bushDots[b][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Estructuras traseras y portales oscuros de Estación Oasis (inferior) y Estación Cumbre (superior)
+      const drawStationBack = (st, isCumbre) => {
+        const stW = st.right - st.left;
+        // Basamento de hormigón asentado firmemente en la ladera
+        const baseTop = st.deckY;
+        const baseH = isCumbre ? 112 : -baseTop;
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(st.left + 4, baseTop, stW - 8, baseH);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(st.left + 4, baseTop + 14, stW - 8, Math.max(8, baseH - 14));
+        // Contrafuertes arquitectónicos en la base
+        ctx.fillStyle = '#94a3b8';
+        for (let bx = st.left + 14; bx < st.right - 16; bx += 26) {
+          ctx.fillRect(bx, baseTop + 4, 6, Math.min(baseH - 4, 48));
+        }
+        // Andén elevado de embarque
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(st.left - 4, st.deckY - 8, stW + 8, 9);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(st.left - 4, st.deckY - 1, stW + 8, 3);
+
+        // Cuerpo principal posterior de la estación
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(st.left + 2, st.roofY + 8, stW - 4, st.deckY - st.roofY - 16);
+
+        // Portal oscuro interior donde nacen/terminan los cables y entran/salen las cabinas
+        const portX = isCumbre ? st.left + 2 : st.left + 24;
+        const portW = stW - 26;
+        const portY = st.roofY + 18;
+        const portH = st.deckY - portY - 8;
+        ctx.fillStyle = '#090f1c';
+        ctx.fillRect(portX, portY, portW, portH);
+        // Rueda motriz / polea de retorno interior (silueta técnica dentro del portal oscuro)
+        const wheelX = isCumbre ? st.anchorX + 18 : st.anchorX - 18;
+        const wheelY = isCumbre ? -335 : -167;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(wheelX, wheelY, 15, 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(wheelX, wheelY, 4, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawStationBack(oasisStation, false);
+      drawStationBack(cumbreStation, true);
+
+      // 3. Dos torres metálicas de celosía sosteniendo los cables exactamente sobre sus poleas
+      for (let pi = 0; pi < pylons.length; pi++) {
+        drawLatticePylon(pylons[pi]);
+      }
+
+      // 4. Cables tensados continuos de punta a punta (Estación Oasis -> Poleas Torres -> Estación Cumbre)
+      const drawCableLine = (isUpper) => {
+        const supports = isUpper ? upperSupports : lowerSupports;
+        ctx.strokeStyle = isUpper ? '#1e293b' : '#334155';
+        ctx.lineWidth = isUpper ? 2.2 : 1.7;
+        ctx.beginPath();
+        const segSteps = 14;
+        let started = false;
+        for (let si = 0; si < supports.length - 1; si++) {
+          const a = supports[si];
+          const b = supports[si + 1];
+          for (let k = si === 0 ? 0 : 1; k <= segSteps; k++) {
+            const x = a.x + ((b.x - a.x) * k) / segSteps;
+            const y = evalCableY(x, isUpper);
+            if (!started) {
+              ctx.moveTo(x, y);
+              started = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
+          }
+        }
+        ctx.stroke();
+      };
+      drawCableLine(false);
+      drawCableLine(true);
+
+      // Helper interno: cabina estilizada del Teleférico de Santiago (naranja intenso / verde vibrante)
+      const drawTelefericoCabin = (uPhase, isUpper, colorKind, cabScale) => {
+        const u = ((uPhase % 1) + 1) % 1;
+        const cabX = cabTrackStart + (cabTrackEnd - cabTrackStart) * u;
+        const cableY = evalCableY(cabX, isUpper);
+        const sway = Math.sin(t * 2.2 + u * 9.0 + (isUpper ? 0 : 2.1)) * 0.036;
+        const isOrange = colorKind === 'orange';
+
+        ctx.save();
+        ctx.translate(cabX, cableY);
+        ctx.rotate(sway);
+        ctx.scale(cabScale, cabScale);
+
+        // Pinza de sujeción en el cable + brazo metálico curvo de suspensión
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-5, -3.5, 10, 6);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 1);
+        ctx.quadraticCurveTo(-9, 13, 0, 26);
+        ctx.stroke();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(1, 1);
+        ctx.quadraticCurveTo(-7, 13, 1, 26);
+        ctx.stroke();
+
+        // Carcasa superior negra / acoplamiento de techo
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-13, 24, 26, 5);
+
+        // Cuerpo principal redondeado-hexagonal de la cabina (naranja intenso o verde vibrante)
+        const bodyGrad = ctx.createLinearGradient(-22, 28, 22, 66);
+        if (isOrange) {
+          bodyGrad.addColorStop(0.0, '#fb923c');
+          bodyGrad.addColorStop(0.45, '#f97316');
+          bodyGrad.addColorStop(1.0, '#c2410c');
+        } else {
+          bodyGrad.addColorStop(0.0, '#4ade80');
+          bodyGrad.addColorStop(0.45, '#22c55e');
+          bodyGrad.addColorStop(1.0, '#15803d');
+        }
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.moveTo(-16, 28);
+        ctx.lineTo(16, 28);
+        ctx.lineTo(22, 42);
+        ctx.lineTo(19, 64);
+        ctx.lineTo(-19, 64);
+        ctx.lineTo(-22, 42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Ventanales panorámicos oscuros + reflejo del cielo andino
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(-14, 33);
+        ctx.lineTo(14, 33);
+        ctx.lineTo(17, 48);
+        ctx.lineTo(-17, 48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.36)';
+        ctx.beginPath();
+        ctx.moveTo(-12, 34.5);
+        ctx.lineTo(-2, 34.5);
+        ctx.lineTo(-5, 46.5);
+        ctx.lineTo(-14.5, 46.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.28)';
+        ctx.fillRect(3, 35, 9, 10);
+        ctx.fillStyle = isOrange ? '#ea580c' : '#16a34a';
+        ctx.fillRect(-1.5, 32, 3, 17);
+        // Franja inferior decorativa y borde metálico inferior
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-17, 59, 34, 4);
+        ctx.fillStyle = isOrange ? '#fed7aa' : '#bbf7d0';
+        ctx.fillRect(-14, 52, 28, 2.2);
+
+        ctx.restore();
+      };
+
+      // 5. Cabinas animadas acotadas estrictamente entre los portales de Oasis y Cumbre (sin aparecer en el aire)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(portalClipLeft, -440, portalClipRight - portalClipLeft, 440);
+      ctx.clip();
+      // Cable inferior (descendiendo de Estación Cumbre hacia Estación Oasis): verde y naranja
+      drawTelefericoCabin(0.24 - t * 0.036, false, 'green', 0.84);
+      drawTelefericoCabin(0.74 - t * 0.036, false, 'orange', 0.84);
+      // Cable superior (ascendiendo de Estación Oasis hacia Estación Cumbre): naranja y verde
+      drawTelefericoCabin(0.06 + t * 0.042, true, 'orange', 1.04);
+      drawTelefericoCabin(0.56 + t * 0.042, true, 'green', 1.04);
+      ctx.restore();
+
+      // 6. Frentes, techos en voladizo y carteles de Estación Oasis y Estación Cumbre POR DELANTE de las cabinas
+      const drawStationFront = (st, label, accentCol, isCumbre) => {
+        const stW = st.right - st.left;
+        const bodyH = st.deckY - st.roofY - 14;
+        // Pared frontal lateral cerrada (cubriendo la entrada/salida de cabinas en el extremo exterior)
+        const sideW = 30;
+        const sideX = isCumbre ? st.right - sideW : st.left;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(sideX, st.roofY + 12, sideW, bodyH);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(sideX + (isCumbre ? 0 : sideW - 6), st.roofY + 12, 6, bodyH);
+        // Ventanales panorámicos en el costado de la estación
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(sideX + 5, st.roofY + 26, sideW - 10, 26);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(sideX + 7, st.roofY + 28, sideW - 14, 10);
+
+        // Pilar frontal del portal (enmarcando la boca oscura de cables)
+        const pillarX = isCumbre ? st.left + 2 : st.right - 9;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(pillarX, st.roofY + 12, 7, bodyH);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(pillarX + 1, st.roofY + 12, 2, bodyH);
+
+        // Techo metálico aerodinámico en voladizo sobre el andén
+        const roofGrad = ctx.createLinearGradient(st.left, st.roofY, st.left, st.roofY + 18);
+        roofGrad.addColorStop(0.0, '#f8fafc');
+        roofGrad.addColorStop(0.55, '#cbd5e1');
+        roofGrad.addColorStop(1.0, '#64748b');
+        ctx.fillStyle = roofGrad;
+        ctx.beginPath();
+        ctx.moveTo(st.left - 10, st.roofY + 6);
+        ctx.lineTo(st.right + 10, st.roofY + 6);
+        ctx.lineTo(st.right + 6, st.roofY + 18);
+        ctx.lineTo(st.left - 6, st.roofY + 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Franja corporativa de color + letrero "OASIS" / "CUMBRE"
+        ctx.fillStyle = accentCol;
+        ctx.fillRect(st.left - 4, st.roofY + 14, stW + 8, 5);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(st.left + 18, st.roofY - 12, stW - 36, 17);
+        ctx.strokeStyle = accentCol;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(st.left + 18, st.roofY - 12, stW - 36, 17);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, (st.left + st.right) * 0.5, st.roofY);
+
+        // Baranda de seguridad del andén
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(st.left - 2, st.deckY - 18);
+        ctx.lineTo(st.right + 2, st.deckY - 18);
+        for (let rx = st.left; rx <= st.right; rx += 14) {
+          ctx.moveTo(rx, st.deckY - 18);
+          ctx.lineTo(rx, st.deckY - 8);
+        }
+        ctx.stroke();
+      };
+      drawStationFront(oasisStation, 'OASIS', '#22c55e', false);
+      drawStationFront(cumbreStation, 'CUMBRE', '#f97316', true);
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 3 (Tramo 3 · Mirador panorámico) — Letrero Monumental rojo "Chile" con arco de estrellas
+     * (ref. cerro san cristobal 4):
+     * Plataforma mirador con piso de deck de madera y barandas metálicas negras, árboles frondosos
+     * enmarcando la vista al valle y la cordillera, letras 3D rojo vivo formando "Chile" y arco
+     * metálico curvo elevándose desde el extremo derecho con estrellas rojas de distintos tamaños.
+     */
+    static drawSanCristobalChileMiradorHD(ctx, cx, groundY, time = 0, scale = 1, goldenMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      const g = Math.max(0, Math.min(1, Number.isFinite(goldenMix) ? goldenMix : 0));
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Árboles frondosos enmarcando el mirador (izquierda aireada + masa densa verde a la derecha, ref. foto 4)
+      const drawCanopyCluster = (x, y, r, col) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      // Árbol izquierdo esbelto dejando ver el valle detrás
+      ctx.fillStyle = '#4b3828';
+      ctx.fillRect(-252, -165, 10, 125);
+      drawCanopyCluster(-258, -198, 42, '#2d522c');
+      drawCanopyCluster(-224, -172, 36, '#3f6a34');
+      drawCanopyCluster(-276, -158, 34, '#1f3e22');
+
+      // Masa frondosa densa detrás del arco de estrellas a la derecha (fiel a cerro san cristobal 4)
+      drawCanopyCluster(165, -242, 68, '#234726');
+      drawCanopyCluster(238, -228, 74, '#2f592e');
+      drawCanopyCluster(298, -174, 66, '#1f3f22');
+      drawCanopyCluster(184, -162, 58, '#3f6832');
+      drawCanopyCluster(258, -124, 58, '#2a4f29');
+      drawCanopyCluster(128, -182, 46, '#4d7337');
+      if (g > 0.25) {
+        ctx.globalAlpha = g * 0.24;
+        drawCanopyCluster(214, -248, 52, '#eab308');
+        drawCanopyCluster(152, -206, 40, '#f59e0b');
+        ctx.globalAlpha = 1;
+      }
+
+      // 2. Baranda metálica negra perimetral detrás del mirador panorámico
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      // Pasamanos superior y travesaño medio
+      ctx.moveTo(-278, -96);
+      ctx.lineTo(286, -96);
+      ctx.moveTo(-278, -74);
+      ctx.lineTo(286, -74);
+      // Postes verticales de baranda negra
+      for (let rx = -268; rx <= 278; rx += 42) {
+        ctx.moveTo(rx, -96);
+        ctx.lineTo(rx, -44);
+      }
+      ctx.stroke();
+
+      // 3. Plataforma mirador con piso de deck de madera y estructura inferior metálica/gris
+      // Basamento estructural oscuro y pilares de apoyo
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-222, -32, 448, 32);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-216, -30, 74, 30);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-138, -24, 224, 24);
+      // Pilares de apoyo bajo el deck
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-218, -28, 12, 28);
+      ctx.fillRect(-142, -28, 12, 28);
+      ctx.fillRect(72, -28, 12, 28);
+      ctx.fillRect(206, -28, 12, 28);
+
+      // Escalón lateral izquierdo de madera
+      ctx.fillStyle = '#8b6a4b';
+      ctx.fillRect(-268, -24, 48, 12);
+      ctx.fillStyle = '#5c4430';
+      ctx.fillRect(-268, -12, 48, 12);
+
+      // Superficie superior en perspectiva del deck de tablas de madera
+      const deckGrad = ctx.createLinearGradient(0, -68, 0, -30);
+      deckGrad.addColorStop(0.0, '#c8ab8a');
+      deckGrad.addColorStop(0.55, '#ad8b67');
+      deckGrad.addColorStop(1.0, '#8d6c4b');
+      ctx.fillStyle = deckGrad;
+      ctx.beginPath();
+      ctx.moveTo(-194, -68);
+      ctx.lineTo(198, -68);
+      ctx.lineTo(234, -32);
+      ctx.lineTo(-228, -32);
+      ctx.closePath();
+      ctx.fill();
+      // Canto frontal del deck
+      ctx.fillStyle = '#6f5236';
+      ctx.fillRect(-228, -32, 462, 7);
+
+      // Juntas en perspectiva de las tablas de madera del deck
+      ctx.strokeStyle = 'rgba(58, 38, 22, 0.42)';
+      ctx.lineWidth = 1.1;
+      for (let p = -10; p <= 10; p++) {
+        ctx.beginPath();
+        ctx.moveTo(p * 18.5, -68);
+        ctx.lineTo(p * 21.8, -32);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(-210, -50);
+      ctx.lineTo(214, -50);
+      ctx.stroke();
+
+      // Sombra proyectada sobre el deck por el letrero monumental "Chile"
+      ctx.fillStyle = 'rgba(30, 22, 16, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(-28, -51, 128, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. ARCO METÁLICO CURVO CON ESTRELLAS ROJAS elevándose desde el extremo derecho (ref. foto 4)
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(78, -50);
+      ctx.bezierCurveTo(136, -112, 134, -192, 60, -242);
+      ctx.stroke();
+      // Segundo tensor interior fino de la estructura metálica del arco
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(90, -50);
+      ctx.bezierCurveTo(120, -104, 114, -162, 66, -220);
+      ctx.stroke();
+
+      // Estrellas rojas 3D de distintos tamaños montadas sobre el arco curvo
+      const stars = [
+        { x: 64, y: -238, r: 28, rot: -0.32 }, // Gran estrella protagonista en el tope del arco
+        { x: 108, y: -196, r: 14, rot: 0.18 },
+        { x: 68, y: -182, r: 12, rot: -0.52 },
+        { x: 100, y: -152, r: 19, rot: -0.14 },
+        { x: 128, y: -124, r: 22, rot: 0.24 },
+        { x: 118, y: -74, r: 13, rot: -0.20 }
+      ];
+      const shimmer = 0.08 * Math.sin(t * 2.4);
+      for (let st = 0; st < stars.length; st++) {
+        const star = stars[st];
+        // Extrusión 3D trasera carmesí
+        ctx.fillStyle = '#991b1b';
+        SpriteBank.drawSanCristobalStarPath(ctx, star.x + 3.2, star.y + 2.2, star.r, star.r * 0.42, star.rot);
+        ctx.fill();
+        // Cara frontal rojo vivo luminoso
+        const starGrad = ctx.createLinearGradient(star.x - star.r, star.y - star.r, star.x + star.r, star.y + star.r);
+        starGrad.addColorStop(0.0, '#ff5c4d');
+        starGrad.addColorStop(0.55, '#ef4444');
+        starGrad.addColorStop(1.0, '#dc2626');
+        ctx.fillStyle = starGrad;
+        SpriteBank.drawSanCristobalStarPath(ctx, star.x, star.y, star.r, star.r * 0.42, star.rot);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(254, 202, 202, ${(0.55 + shimmer).toFixed(2)})`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      // 5. LETRAS MONUMENTALES 3D EN ROJO VIVO FORMANDO "Chile" (ref. cerro san cristobal 4)
+      ctx.save();
+      const textX = -32;
+      const textY = -52;
+      ctx.font = '900 76px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+
+      // Extrusión 3D profunda en rojo carmesí oscuro (volumen arquitectónico realista)
+      for (let d = 9; d >= 1; d--) {
+        ctx.fillStyle = d > 5 ? '#7f1d1d' : '#991b1b';
+        ctx.fillText('Chile', textX - d * 1.15, textY - d * 0.22);
+      }
+
+      // Cara frontal rojo vivo con brillo solar superior
+      const chileGrad = ctx.createLinearGradient(0, textY - 68, 0, textY);
+      chileGrad.addColorStop(0.0, '#ff4d42');
+      chileGrad.addColorStop(0.42, '#ef4444');
+      chileGrad.addColorStop(1.0, '#dc2626');
+      ctx.fillStyle = chileGrad;
+      ctx.fillText('Chile', textX, textY);
+
+      ctx.strokeStyle = 'rgba(254, 202, 202, 0.55)';
+      ctx.lineWidth = 1.3;
+      ctx.strokeText('Chile', textX, textY);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 4 (Tramo 4 · Cumbre / Cierre épico) — Santuario de la Virgen de la Inmaculada Concepción
+     * (refs. cerro san cristobal 5 y San cristobal):
+     * Amplia escalinata de piedra subiendo entre muros bajos, arbustos con flores, faroles y
+     * palmera alta característica a la izquierda; arriba, terraza panorámica con baranda negra,
+     * pedestal cilíndrico blanco con cornisa moldurada y puerta central en arco, coronado por la
+     * monumental estatua blanca de la Virgen con brazos extendidos contra el cielo azul y nubes.
+     */
+    static drawSanCristobalVirgenSantuarioHD(ctx, cx, groundY, time = 0, scale = 1, goldenMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      void goldenMix;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Ladera verde frondosa de la cumbre del Cerro San Cristóbal sosteniendo el Santuario
+      const summitHill = ctx.createLinearGradient(0, -195, 0, 0);
+      summitHill.addColorStop(0.0, '#3f6a30');
+      summitHill.addColorStop(0.55, '#2b5429');
+      summitHill.addColorStop(1.0, '#1e3e22');
+      ctx.fillStyle = summitHill;
+      ctx.beginPath();
+      ctx.moveTo(-310, 0);
+      ctx.quadraticCurveTo(-200, -162, -108, -174);
+      ctx.lineTo(116, -174);
+      ctx.quadraticCurveTo(212, -164, 315, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. Postes altos de iluminación / reflectores oscuros flanqueando el santuario (refs. fotos 2 y 6)
+      const drawSummitFloodMast = (mx, botY, topY) => {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(mx - 2.2, topY, 4.4, botY - topY);
+        // Cabezal doble de reflectores negros
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(mx - 9, topY + 2, 18, 6);
+        ctx.fillRect(mx - 7, topY + 42, 14, 5);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(mx - 6, topY + 5, 2.2, 0, Math.PI * 2);
+        ctx.arc(mx + 6, topY + 5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawSummitFloodMast(-142, -158, -328);
+      drawSummitFloodMast(154, -152, -264);
+
+      // 3. PALMERA ALTA CARACTERÍSTICA A LA IZQUIERDA (ref. San cristobal foto 6 y cerro san cristobal 5)
+      if (typeof SpriteBank.drawVinaCoastalPalmHD === 'function') {
+        SpriteBank.drawVinaCoastalPalmHD(ctx, -198, -22, 318, 12, t, { scale: 1.05 });
+      }
+      // Faldón fibroso frondoso típico bajo la copa de la palmera del San Cristóbal
+      ctx.fillStyle = '#6b5336';
+      ctx.beginPath();
+      ctx.ellipse(-185, -310, 14, 24, 0.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. Terraza superior panorámica con muro de contención y baranda metálica negra
+      ctx.fillStyle = '#9a948c';
+      ctx.fillRect(-132, -176, 264, 18);
+      ctx.fillStyle = '#d6d3d1';
+      ctx.fillRect(-136, -180, 272, 5);
+      // Baranda panorámica metálica negra
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-130, -196);
+      ctx.lineTo(130, -196);
+      ctx.moveTo(-130, -188);
+      ctx.lineTo(130, -188);
+      for (let rx = -130; rx <= 130; rx += 13) {
+        ctx.moveTo(rx, -196);
+        ctx.lineTo(rx, -180);
+      }
+      ctx.stroke();
+
+      // 5. PEDESTAL CILÍNDRICO BLANCO (capilla base con cornisa moldurada y puerta central en arco)
+      const pedBaseY = -180;
+      const pedTopY = -268;
+      // Cuerpo cilíndrico levemente troncocónico blanco con sombreado volumétrico suave
+      const pedGrad = ctx.createLinearGradient(-44, 0, 44, 0);
+      pedGrad.addColorStop(0.0, '#e2e8f0');
+      pedGrad.addColorStop(0.28, '#ffffff');
+      pedGrad.addColorStop(0.66, '#f1f5f9');
+      pedGrad.addColorStop(1.0, '#cbd5e1');
+      ctx.fillStyle = pedGrad;
+      ctx.beginPath();
+      ctx.moveTo(-44, pedBaseY);
+      ctx.lineTo(-36, pedTopY);
+      ctx.lineTo(36, pedTopY);
+      ctx.lineTo(44, pedBaseY);
+      ctx.closePath();
+      ctx.fill();
+      // Líneas sutiles de sillares horizontales en el tambor blanco
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+      ctx.lineWidth = 1;
+      for (let py = pedBaseY - 14; py > pedTopY + 8; py -= 14) {
+        const frac = (pedBaseY - py) / (pedBaseY - pedTopY);
+        const hw = 44 - 8 * frac;
+        ctx.beginPath();
+        ctx.moveTo(-hw, py);
+        ctx.lineTo(hw, py);
+        ctx.stroke();
+      }
+
+      // Puerta central en arco de la Capilla de la Virgen (marco arqueado + madera oscura)
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(0, pedBaseY - 34, 17, Math.PI, 0);
+      ctx.lineTo(17, pedBaseY);
+      ctx.lineTo(-17, pedBaseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(0, pedBaseY - 34, 14, Math.PI, 0);
+      ctx.lineTo(14, pedBaseY);
+      ctx.lineTo(-14, pedBaseY);
+      ctx.closePath();
+      ctx.fill();
+      // Doble puerta de madera oscura con dintel acristalado
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(-12, pedBaseY - 34, 24, 34);
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(-10, pedBaseY - 26, 9, 25);
+      ctx.fillRect(1, pedBaseY - 26, 9, 25);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(-10, pedBaseY - 32, 20, 4);
+
+      // Cornisa superior moldurada escalonada + cúpula semiesférica blanca
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-40, pedTopY - 4, 80, 5);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-44, pedTopY - 11, 88, 7);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-46, pedTopY - 15, 92, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-42, pedTopY - 19, 84, 4);
+      // Cúpula blanca coronando el pedestal cilíndrico
+      const domeGrad = ctx.createRadialGradient(-8, pedTopY - 29, 4, 0, pedTopY - 20, 36);
+      domeGrad.addColorStop(0.0, '#ffffff');
+      domeGrad.addColorStop(0.65, '#f1f5f9');
+      domeGrad.addColorStop(1.0, '#cbd5e1');
+      ctx.fillStyle = domeGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, pedTopY - 19, 32, 16, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // 6. ESTATUA MONUMENTAL BLANCA DE LA VIRGEN DE LA INMACULADA CONCEPCIÓN
+      // Brazos extendidos, túnica drapeada blanca recortándose majestuosa contra el cielo azul
+      const vBaseY = pedTopY - 33;
+      // Nube / media luna esculpida al pie de la estatua (ref. fotos 2 y 6)
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-26, vBaseY - 4);
+      ctx.quadraticCurveTo(0, vBaseY + 9, 26, vBaseY - 8);
+      ctx.quadraticCurveTo(18, vBaseY + 2, 0, vBaseY + 2);
+      ctx.quadraticCurveTo(-18, vBaseY + 2, -26, vBaseY - 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Halo atmosférico blanquecino ultrasutil para despegar la estatua blanca sobre nubes o cielo
+      const statueRim = ctx.createRadialGradient(0, vBaseY - 66, 12, 0, vBaseY - 66, 76);
+      statueRim.addColorStop(0.0, 'rgba(255, 255, 255, 0.28)');
+      statueRim.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = statueRim;
+      ctx.beginPath();
+      ctx.arc(0, vBaseY - 66, 76, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Manto amplio desplegado y brazos extendidos (brazo izquierdo abierto alto, derecho abierto suave)
+      const robeGrad = ctx.createLinearGradient(-34, vBaseY - 105, 34, vBaseY);
+      robeGrad.addColorStop(0.0, '#ffffff');
+      robeGrad.addColorStop(0.55, '#f8fafc');
+      robeGrad.addColorStop(1.0, '#d6dee8');
+      ctx.fillStyle = robeGrad;
+      ctx.beginPath();
+      ctx.moveTo(-18, vBaseY);
+      ctx.quadraticCurveTo(-29, vBaseY - 42, -33, vBaseY - 88);
+      ctx.lineTo(-47, vBaseY - 96); // Mano izquierda extendida
+      ctx.lineTo(-50, vBaseY - 101);
+      ctx.lineTo(-35, vBaseY - 100);
+      ctx.quadraticCurveTo(-18, vBaseY - 107, 0, vBaseY - 110);
+      ctx.quadraticCurveTo(19, vBaseY - 107, 34, vBaseY - 94);
+      ctx.lineTo(44, vBaseY - 85); // Mano derecha abierta
+      ctx.lineTo(39, vBaseY - 79);
+      ctx.lineTo(32, vBaseY - 82);
+      ctx.quadraticCurveTo(28, vBaseY - 40, 18, vBaseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Túnica central luminosa y pliegues escultóricos verticales
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-13, vBaseY - 1);
+      ctx.quadraticCurveTo(-15, vBaseY - 52, -10, vBaseY - 104);
+      ctx.lineTo(10, vBaseY - 104);
+      ctx.quadraticCurveTo(15, vBaseY - 52, 13, vBaseY - 1);
+      ctx.closePath();
+      ctx.fill();
+      // Pliegues sombreados finos del manto
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-6, vBaseY - 96);
+      ctx.quadraticCurveTo(-9, vBaseY - 50, -7, vBaseY - 3);
+      ctx.moveTo(0, vBaseY - 98);
+      ctx.quadraticCurveTo(-1, vBaseY - 50, 1, vBaseY - 3);
+      ctx.moveTo(7, vBaseY - 95);
+      ctx.quadraticCurveTo(9, vBaseY - 50, 8, vBaseY - 3);
+      ctx.moveTo(-24, vBaseY - 94);
+      ctx.quadraticCurveTo(-22, vBaseY - 52, -16, vBaseY - 5);
+      ctx.moveTo(23, vBaseY - 88);
+      ctx.quadraticCurveTo(21, vBaseY - 48, 16, vBaseY - 5);
+      ctx.stroke();
+
+      // Cabeza con velo esculpido blanco mirando serenamente al cielo
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(0, vBaseY - 121, 8.8, 11.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(-1.2, vBaseY - 121, 5.2, 7.0, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.50)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(0, vBaseY - 121, 8.8, 11.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 7. AMPLIA ESCALINATA DE PIEDRA subiendo entre muros bajos, arbustos con flores y faroles
+      // Vegetación exuberante flanqueando la escalinata (arbustos verdes, pequeñas palmeras bajas y flores)
+      const hillFoliage = [
+        [-142, -142, 46, '#2f5c2d'], [-94, -148, 42, '#4a7332'], [-176, -98, 52, '#244a26'],
+        [108, -144, 48, '#4e7733'], [164, -124, 56, '#39632e'], [216, -86, 54, '#294f28'],
+        [124, -104, 42, '#6d8236'], [-112, -108, 44, '#36602e']
+      ];
+      for (let hf = 0; hf < hillFoliage.length; hf++) {
+        ctx.fillStyle = hillFoliage[hf][3];
+        ctx.beginPath();
+        ctx.arc(hillFoliage[hf][0], hillFoliage[hf][1], hillFoliage[hf][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Escalinata amplia de piedra en perspectiva (subiendo al santuario)
+      ctx.fillStyle = '#78716c';
+      ctx.beginPath();
+      ctx.moveTo(-46, -158);
+      ctx.lineTo(68, -158);
+      ctx.lineTo(132, 0);
+      ctx.lineTo(-92, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Peldaños de piedra detallados con huella clara y contrahuella sombreada
+      const stepCount = 15;
+      for (let st = 0; st < stepCount; st++) {
+        const u = st / (stepCount - 1);
+        const sy = -154 + u * 148;
+        const leftX = -46 - u * 44;
+        const rightX = 68 + u * 62;
+        const sw = rightX - leftX;
+        ctx.fillStyle = st % 2 === 0 ? '#b6b0a6' : '#a39c92';
+        ctx.fillRect(leftX, sy, sw, 6.2);
+        ctx.fillStyle = '#57534e';
+        ctx.fillRect(leftX, sy + 6.2, sw, 3.2);
+      }
+
+      // Muros bajos de piedra / jardineras flanqueando la base de la escalinata
+      ctx.fillStyle = '#8b847c';
+      ctx.fillRect(-248, -56, 156, 56);
+      ctx.fillRect(118, -48, 128, 48);
+      ctx.fillStyle = '#c4bdb4';
+      ctx.fillRect(-252, -60, 162, 6);
+      ctx.fillRect(114, -52, 134, 6);
+      // Aparejo de sillares sutil en los muros bajos
+      ctx.strokeStyle = 'rgba(68, 64, 60, 0.35)';
+      ctx.lineWidth = 1;
+      for (let mx = -236; mx < -96; mx += 26) {
+        ctx.beginPath();
+        ctx.moveTo(mx, -54);
+        ctx.lineTo(mx, 0);
+        ctx.stroke();
+      }
+      // Pequeña placa rústica "SILENCIO" en el murete izquierdo (detalle patrimonial del Santuario)
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(-146, -54, 42, 11);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 6.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SILENCIO', -125, -46);
+
+      // Arbustos frondosos y flores en saturación controlada sobre las jardineras de piedra
+      const planters = [
+        { x: -214, y: -62, r: 22, leaf: '#3d6b34', flower: '#e0b84c' },
+        { x: -178, y: -66, r: 24, leaf: '#4b7838', flower: '#d97b6c' },
+        { x: -140, y: -64, r: 20, leaf: '#365e30', flower: '#e5c158' },
+        { x: 150, y: -56, r: 24, leaf: '#3e6d34', flower: '#e0b84c' },
+        { x: 196, y: -60, r: 28, leaf: '#2f582a', flower: '#d97b6c' }
+      ];
+      for (let pl = 0; pl < planters.length; pl++) {
+        const pt = planters[pl];
+        ctx.fillStyle = pt.leaf;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = pt.flower;
+        ctx.fillRect(pt.x - 8, pt.y - 8, 4, 4);
+        ctx.fillRect(pt.x + 4, pt.y - 11, 4, 4);
+        ctx.fillRect(pt.x - 1, pt.y - 3, 3.5, 3.5);
+      }
+
+      // Faroles clásicos de globo blanco bordeando la escalinata del santuario (ref. fotos 2 y 6)
+      const globeLamps = [
+        { x: -74, baseY: -54, topY: -122 },
+        { x: 96, baseY: -62, topY: -128 },
+        { x: 138, baseY: -36, topY: -102 }
+      ];
+      for (let gl = 0; gl < globeLamps.length; gl++) {
+        const lm = globeLamps[gl];
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(lm.x - 1.8, lm.topY, 3.6, lm.baseY - lm.topY);
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(lm.x, lm.topY - 4, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.72)';
+        ctx.beginPath();
+        ctx.arc(lm.x, lm.topY - 4, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 3 (Detalle cercano del Parque Metropolitano — parallax medio-rápido pf = 0.84):
+     * Muros bajos de piedra, barandas metálicas de mirador, faroles clásicos de parque,
+     * copas de árboles, palmeras altas y vegetación florida en baja saturación relativa para
+     * enmarcar el recorrido sin competir con plataformas, monedas, reliquias ni personajes.
+     */
+    static drawSanCristobalParkForegroundHD(ctx, cameraX, w, groundLineY, time = 0, goldenMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const g = Math.max(0, Math.min(1, Number.isFinite(goldenMix) ? goldenMix : 0));
+      const pfNear = 0.84;
+
+      ctx.save();
+
+      // 1. Muro bajo continuo de piedra del Parque Metropolitano + albardilla clara
+      const wallSpan = 560;
+      const wallOff = -(((cam * pfNear) % wallSpan + wallSpan) % wallSpan);
+      ctx.fillStyle = '#7e7870';
+      ctx.fillRect(0, groundLineY - 15, w, 15);
+      ctx.fillStyle = '#bab4aa';
+      ctx.fillRect(0, groundLineY - 18, w, 3.5);
+      // Aparejo discreto de piedra
+      ctx.strokeStyle = 'rgba(41, 37, 36, 0.26)';
+      ctx.lineWidth = 1;
+      for (let sx = wallOff; sx < w + wallSpan; sx += 35) {
+        ctx.beginPath();
+        ctx.moveTo(sx, groundLineY - 15);
+        ctx.lineTo(sx, groundLineY);
+        ctx.stroke();
+      }
+
+      // 2. Baranda metálica de mirador en baja opacidad sobre el muro de piedra
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.44)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, groundLineY - 30);
+      ctx.lineTo(w, groundLineY - 30);
+      ctx.stroke();
+      for (let bx = wallOff; bx < w + wallSpan; bx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(bx, groundLineY - 30);
+        ctx.lineTo(bx, groundLineY - 18);
+        ctx.stroke();
+      }
+
+      // 3. Arboleda baja, vegetación con flores en saturación controlada, faroles clásicos y palmeras espaciadas
+      const propSpan = 860;
+      const propOff = -(((cam * pfNear) % propSpan + propSpan) % propSpan);
+      for (let px = propOff - 120; px < w + 240; px += propSpan) {
+        // Vegetación de borde con flores suaves en baja saturación (sin saturar sobre gameplay)
+        ctx.globalAlpha = 0.56;
+        const bushSpots = [
+          { dx: 70, r: 22, c: '#486649', fl: '#d8b66c' },
+          { dx: 102, r: 18, c: '#597550', fl: '#cc887e' },
+          { dx: 470, r: 24, c: '#446146', fl: '#d4ae66' },
+          { dx: 504, r: 19, c: '#5c7550', fl: '#c9888c' }
+        ];
+        for (let bi = 0; bi < bushSpots.length; bi++) {
+          const bs = bushSpots[bi];
+          const bx = px + bs.dx;
+          if (bx < -40 || bx > w + 40) continue;
+          ctx.fillStyle = bs.c;
+          ctx.beginPath();
+          ctx.arc(bx, groundLineY - 16, bs.r, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = bs.fl;
+          ctx.fillRect(bx - 6, groundLineY - 26, 3.5, 3.5);
+          ctx.fillRect(bx + 4, groundLineY - 29, 3.5, 3.5);
+        }
+        ctx.globalAlpha = 1;
+
+        // Farol clásico del Parque Metropolitano con globo luminoso (más cálido en hora dorada)
+        const lampX = px + 265;
+        if (lampX > -45 && lampX < w + 45) {
+          if (g > 0.25) {
+            const glow = ctx.createRadialGradient(lampX, groundLineY - 94, 2, lampX, groundLineY - 94, 28);
+            glow.addColorStop(0, `rgba(254, 240, 138, ${(g * 0.42).toFixed(2)})`);
+            glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(lampX, groundLineY - 94, 28, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 0.60;
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(lampX - 2, groundLineY - 90, 4, 76);
+          ctx.fillRect(lampX - 6, groundLineY - 24, 12, 10);
+          ctx.fillStyle = g > 0.4 ? '#fef3c7' : '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(lampX, groundLineY - 94, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Palmera alta del parque o copa de árbol espaciada en baja opacidad
+        const palmX = px + 690;
+        if (palmX > -120 && palmX < w + 120 && typeof SpriteBank.drawVinaCoastalPalmHD === 'function') {
+          SpriteBank.drawVinaCoastalPalmHD(ctx, palmX, groundLineY - 12, 136, 10, t, {
+            scale: 0.78,
+            alpha: 0.46,
+            sunset: g > 0.55
+          });
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // ========================================================================
+    // SANTIAGO ZONA 3 — BARRIO LASTARRIA Y BELLAVISTA (PARALLAX ÉPICO 4 CAPAS)
+    // Exclusivo para ch_santiago_lastarria (aislado de Z1, Z2 San Cristóbal y Z4):
+    // - Capa 0: Cielo santiaguino azul claro (Lastarria) -> dorado/crepuscular cálido (Bellavista)
+    // - Capa 1: Silueta lejana del centro de Santiago y precordillera/cerro arbolado
+    // - Capa 2: 8 Hitos arquitectónicos y murales en recorrido continuo por worldX (sin clonado):
+    //     1) Pórtico Patrimonial Neoclásico (ref. lastarria 5)
+    //     2) Paseo Peatonal Lastarria con Balcones de Madera (ref. lastarria 2)
+    //     3) El Edificio de la Enredadera al Atardecer (ref. lastarria 7)
+    //     4) Casona Roja Estilo Tudor (ref. lastarria 3)
+    //     5) Callejón Bohemio de Terrazas y Restobares (ref. lastarria 1)
+    //     6) Fachada de Mural Botánico y Mosaico en Vereda (ref. lastarria 4)
+    //     7) Postales Tardías de Bellavista: "El Otro Sitio" / "Jammin' Club" (ref. lastarria)
+    //     8) Casona Amarilla con Mural y Bajada/Tobogán Urbano (ref. lastarria 6)
+    // - Capa 3: Detalle callejero cercano (faroles, plátanos orientales, rejas, bicicleteros, sombrillas)
+    // ========================================================================
+
+    /**
+     * Helper interno: dibuja una bandera chilena ondeando suavemente con mástil.
+     */
+    static drawLastarriaChileFlag(ctx, x, y, flagW, flagH, time = 0, phase = 0, tilt = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (tilt) ctx.rotate(tilt);
+      const wave1 = Math.sin(time * 3.4 + phase) * 2.2;
+      const wave2 = Math.cos(time * 2.8 + phase + 0.9) * 1.8;
+      // Franja blanca superior
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(flagW * 0.5, wave1, flagW, wave2);
+      ctx.lineTo(flagW, flagH * 0.5 + wave2);
+      ctx.quadraticCurveTo(flagW * 0.5, flagH * 0.5 + wave1, 0, flagH * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      // Franja roja inferior
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(0, flagH * 0.5);
+      ctx.quadraticCurveTo(flagW * 0.5, flagH * 0.5 + wave1, flagW, flagH * 0.5 + wave2);
+      ctx.lineTo(flagW, flagH + wave2);
+      ctx.quadraticCurveTo(flagW * 0.5, flagH + wave1, 0, flagH);
+      ctx.closePath();
+      ctx.fill();
+      // Cantón azul + estrella blanca
+      const cw = flagW * 0.34;
+      const ch = flagH * 0.52;
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cw * 0.5, ch * 0.5, Math.max(1.3, ch * 0.24), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /**
+     * Capa 0 — Cielo santiaguino con transición lumínica continua:
+     * Lastarria patrimonial (cielo azul claro con nubes suaves) -> Bellavista bohemia
+     * (atardecer dorado y azul crepuscular cálido para realzar faroles, toldos y carteles).
+     */
+    static drawLastarriaBellavistaSkyHD(ctx, cameraX, w, h, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const rawD = Math.max(0, Math.min(1, (prog - 0.26) / 0.60));
+      const duskMix = rawD * rawD * (3 - 2 * rawD);
+
+      const lerpCh = (a, b, f) => Math.round(a + (b - a) * f);
+      const rgbMix = (r1, g1, b1, r2, g2, b2, f) =>
+        `rgb(${lerpCh(r1, r2, f)},${lerpCh(g1, g2, f)},${lerpCh(b1, b2, f)})`;
+
+      ctx.save();
+
+      // Gradiente atmosférico: azul luminoso patrimonial -> azul crepuscular cálido con horizonte dorado
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      skyGrad.addColorStop(0.0, rgbMix(24, 122, 198, 22, 46, 94, duskMix));
+      skyGrad.addColorStop(0.28, rgbMix(72, 166, 228, 52, 82, 134, duskMix));
+      skyGrad.addColorStop(0.56, rgbMix(146, 206, 242, 168, 120, 118, duskMix));
+      skyGrad.addColorStop(0.78, rgbMix(202, 232, 250, 238, 166, 112, duskMix));
+      skyGrad.addColorStop(1.0, rgbMix(228, 242, 252, 246, 196, 132, duskMix));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Resplandor solar descendiendo hacia el poniente al acercarse a Bellavista
+      const sunX = w * (0.78 - prog * 0.50);
+      const sunY = 72 + duskMix * 138;
+      const haloR = 135 + duskMix * 130;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, haloR);
+      sunGlow.addColorStop(0.0, duskMix > 0.45 ? 'rgba(255, 242, 198, 0.86)' : 'rgba(255, 253, 242, 0.88)');
+      sunGlow.addColorStop(0.35, duskMix > 0.45 ? 'rgba(251, 184, 112, 0.44)' : 'rgba(219, 239, 255, 0.34)');
+      sunGlow.addColorStop(0.72, duskMix > 0.45 ? 'rgba(244, 132, 108, 0.16)' : 'rgba(186, 230, 253, 0.08)');
+      sunGlow.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = duskMix > 0.5 ? 'rgba(255, 245, 204, 0.92)' : 'rgba(255, 253, 238, 0.90)';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 19 + duskMix * 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Primeros destellos suaves del crepúsculo en el cenit de Bellavista
+      if (duskMix > 0.58) {
+        const starAlpha = (duskMix - 0.58) / 0.42;
+        const stars = [
+          [92, 34], [218, 26], [344, 48], [492, 22], [634, 42], [776, 30], [888, 52]
+        ];
+        for (let s = 0; s < stars.length; s++) {
+          const tw = 0.55 + 0.45 * Math.sin(t * 2.1 + s * 1.9);
+          ctx.fillStyle = `rgba(254, 243, 199, ${(starAlpha * tw * 0.65).toFixed(2)})`;
+          ctx.fillRect(stars[s][0], stars[s][1], 2, 2);
+        }
+      }
+
+      // Nubes suaves santiaguinas en parallax muy lento (pf = 0.04)
+      const cloudSpan = 1320;
+      const cloudOff = -(((cam * 0.04 + t * 3.1) % cloudSpan + cloudSpan) % cloudSpan);
+      const clouds = [
+        { dx: 120, y: 66, rx: 112, ry: 20 },
+        { dx: 410, y: 48, rx: 142, ry: 24 },
+        { dx: 730, y: 78, rx: 128, ry: 22 },
+        { dx: 1050, y: 58, rx: 146, ry: 24 }
+      ];
+      const cloudTop = `rgba(${lerpCh(255, 255, duskMix)},${lerpCh(255, 222, duskMix)},${lerpCh(255, 182, duskMix)},0.80)`;
+      const cloudBase = `rgba(${lerpCh(212, 198, duskMix)},${lerpCh(230, 128, duskMix)},${lerpCh(248, 134, duskMix)},0.54)`;
+      for (let rep = 0; rep < 2; rep++) {
+        const bx = cloudOff + rep * cloudSpan;
+        for (let i = 0; i < clouds.length; i++) {
+          const c = clouds[i];
+          const cx = bx + c.dx;
+          if (cx + c.rx < -40 || cx - c.rx > w + 40) continue;
+          ctx.fillStyle = cloudBase;
+          ctx.beginPath();
+          ctx.ellipse(cx + 8, c.y + 6, c.rx * 0.94, c.ry * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = cloudTop;
+          ctx.beginPath();
+          ctx.ellipse(cx, c.y, c.rx * 0.74, c.ry * 0.86, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx - c.rx * 0.42, c.y + 4, c.rx * 0.46, c.ry * 0.66, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + c.rx * 0.42, c.y + 3, c.rx * 0.48, c.ry * 0.66, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Aves urbanas distantes sobrevolando tranquilas sobre Lastarria y Bellavista
+      ctx.strokeStyle = duskMix > 0.55 ? 'rgba(60, 40, 62, 0.44)' : 'rgba(30, 58, 92, 0.32)';
+      ctx.lineWidth = 1.3;
+      ctx.lineCap = 'round';
+      const birdSpan = w + 240;
+      for (let b = 0; b < 3; b++) {
+        const bxRaw = (b * 320 + t * (9 + b * 2.1) - cam * 0.045) % birdSpan;
+        const bx = ((bxRaw + birdSpan) % birdSpan) - 120;
+        const by = 56 + (b % 3) * 26 + Math.sin(t * 1.3 + b * 2.2) * 3.5;
+        const fl = Math.sin(t * 3.4 + b * 1.8) * 2.4;
+        ctx.beginPath();
+        ctx.moveTo(bx - 7.5, by - fl);
+        ctx.quadraticCurveTo(bx - 3.5, by - 3, bx, by);
+        ctx.quadraticCurveTo(bx + 3.5, by - 3, bx + 7.5, by - fl);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 1 — Silueta lejana de Santiago Centro, Cerro Santa Lucía / precordillera arbolada
+     * y perfil andino suave en parallax muy lento con desaturación atmosférica.
+     */
+    static drawLastarriaBellavistaHorizonHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const rawD = Math.max(0, Math.min(1, (prog - 0.26) / 0.60));
+      const duskMix = rawD * rawD * (3 - 2 * rawD);
+      void time;
+
+      const lerpCh = (a, b, f) => Math.round(a + (b - a) * f);
+      const rgbMix = (r1, g1, b1, r2, g2, b2, f) =>
+        `rgb(${lerpCh(r1, r2, f)},${lerpCh(g1, g2, f)},${lerpCh(b1, b2, f)})`;
+
+      ctx.save();
+
+      // 1A. Asomo sutil de la precordillera andina al fondo (pf = 0.06)
+      const ridgeSpan = 1520;
+      const ridgeOff = -(((cam * 0.06) % ridgeSpan + ridgeSpan) % ridgeSpan);
+      const ridgePts = [
+        [0, 266], [140, 232], [295, 206], [460, 224], [640, 186],
+        [815, 212], [990, 190], [1165, 218], [1345, 202], [1520, 266]
+      ];
+      const andesGrad = ctx.createLinearGradient(0, 184, 0, groundLineY - 70);
+      andesGrad.addColorStop(0.0, rgbMix(150, 174, 204, 118, 102, 146, duskMix));
+      andesGrad.addColorStop(1.0, rgbMix(176, 196, 218, 152, 122, 144, duskMix));
+      for (let rep = -1; rep <= 1; rep++) {
+        const bx = ridgeOff + rep * ridgeSpan;
+        if (bx + ridgeSpan < -40 || bx > w + 40) continue;
+        ctx.fillStyle = andesGrad;
+        ctx.beginPath();
+        ctx.moveTo(bx, groundLineY - 60);
+        for (let i = 0; i < ridgePts.length; i++) {
+          ctx.lineTo(bx + ridgePts[i][0], ridgePts[i][1]);
+        }
+        ctx.lineTo(bx + ridgeSpan, groundLineY - 60);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 1B. Cerro arbolado lejano (Cerro Santa Lucía / ladera Parque Forestal — pf = 0.10)
+      const hillSpan = 1240;
+      const hillOff = -(((cam * 0.10) % hillSpan + hillSpan) % hillSpan);
+      ctx.fillStyle = rgbMix(118, 146, 140, 82, 82, 108, duskMix);
+      for (let rep = -1; rep <= 1; rep++) {
+        const hx = hillOff + rep * hillSpan;
+        if (hx + hillSpan < -40 || hx > w + 40) continue;
+        ctx.beginPath();
+        ctx.moveTo(hx, groundLineY - 40);
+        ctx.quadraticCurveTo(hx + 220, 248, hx + 460, 272);
+        ctx.quadraticCurveTo(hx + 720, 232, hx + 960, 268);
+        ctx.quadraticCurveTo(hx + 1110, 248, hx + hillSpan, groundLineY - 40);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 1C. Perfil suave de edificios del centro de Santiago en desaturación atmosférica (pf = 0.16)
+      const skySpan = 1160;
+      const skyOff = -(((cam * 0.16) % skySpan + skySpan) % skySpan);
+      const farBuildings = [
+        { x: 18, w: 66, h: 162, style: 'flat' },
+        { x: 92, w: 54, h: 196, style: 'mansard' },
+        { x: 154, w: 78, h: 146, style: 'flat' },
+        { x: 242, w: 48, h: 218, style: 'tower' },
+        { x: 298, w: 84, h: 154, style: 'dome' },
+        { x: 392, w: 62, h: 182, style: 'flat' },
+        { x: 464, w: 72, h: 142, style: 'mansard' },
+        { x: 548, w: 56, h: 204, style: 'tower' },
+        { x: 614, w: 88, h: 158, style: 'flat' },
+        { x: 712, w: 64, h: 176, style: 'mansard' },
+        { x: 786, w: 74, h: 148, style: 'flat' },
+        { x: 870, w: 58, h: 212, style: 'tower' },
+        { x: 938, w: 82, h: 166, style: 'dome' },
+        { x: 1030, w: 68, h: 150, style: 'flat' }
+      ];
+      const bCol = rgbMix(142, 162, 184, 72, 74, 108, duskMix);
+      const bShade = rgbMix(120, 140, 164, 54, 58, 90, duskMix);
+      for (let rep = -1; rep <= 1; rep++) {
+        const ox = skyOff + rep * skySpan;
+        if (ox + skySpan < -60 || ox > w + 60) continue;
+        for (let i = 0; i < farBuildings.length; i++) {
+          const b = farBuildings[i];
+          const bx = ox + b.x;
+          if (bx + b.w < -20 || bx > w + 20) continue;
+          const by = groundLineY - b.h;
+          ctx.fillStyle = bCol;
+          ctx.fillRect(bx, by, b.w, b.h);
+          ctx.fillStyle = bShade;
+          ctx.fillRect(bx + b.w * 0.72, by, b.w * 0.28, b.h);
+          if (b.style === 'mansard') {
+            ctx.fillStyle = bShade;
+            ctx.beginPath();
+            ctx.moveTo(bx - 2, by);
+            ctx.lineTo(bx + 8, by - 14);
+            ctx.lineTo(bx + b.w - 8, by - 14);
+            ctx.lineTo(bx + b.w + 2, by);
+            ctx.closePath();
+            ctx.fill();
+          } else if (b.style === 'dome') {
+            ctx.fillStyle = bShade;
+            ctx.beginPath();
+            ctx.arc(bx + b.w * 0.5, by, b.w * 0.24, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Ventanas cálidas tenues encendiéndose al caer la tarde en Bellavista
+          if (duskMix > 0.30) {
+            ctx.fillStyle = `rgba(253, 224, 140, ${((duskMix - 0.30) * 0.42).toFixed(2)})`;
+            for (let wy = by + 16; wy < groundLineY - 58; wy += 16) {
+              for (let wx = bx + 8; wx < bx + b.w - 10; wx += 14) {
+                if ((i * 7 + wy + wx) % 3 === 0) {
+                  ctx.fillRect(wx, wy, 4.5, 6);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Bruma atmosférica baja que despega suavemente la Capa 1 de las fachadas de Capa 2
+      const mistGrad = ctx.createLinearGradient(0, groundLineY - 140, 0, groundLineY);
+      mistGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+      mistGrad.addColorStop(
+        1.0,
+        duskMix > 0.45
+          ? `rgba(232, 168, 134, ${(0.24 + duskMix * 0.10).toFixed(2)})`
+          : 'rgba(218, 236, 250, 0.32)'
+      );
+      ctx.fillStyle = mistGrad;
+      ctx.fillRect(0, groundLineY - 140, w, 140);
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 1 (Tramo 1 · Inicio Lastarria) — Pórtico Patrimonial Neoclásico (ref. lastarria 5):
+     * Edificios históricos de piedra gris-arena con esquinas redondeadas monumentales, cornisa
+     * ornamentada, cúpula oscura con reloj y linterna superior, arcos con rejas de hierro forjado,
+     * banderas chilenas ondeando y fuente oscura de bronce sobre pavimento adoquinado.
+     */
+    static drawLastarriaNeoclassicPorticoHD(ctx, cx, groundY, time = 0, scale = 1, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      void duskMix;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Perspectiva central de edificios patrimoniales al fondo del paseo entre ambos pórticos
+      ctx.fillStyle = '#c8bfb2';
+      ctx.fillRect(-74, -226, 148, 226);
+      ctx.fillStyle = '#b4a99b';
+      ctx.fillRect(-74, -226, 48, 226);
+      ctx.fillStyle = '#d8d0c4';
+      ctx.fillRect(-20, -182, 82, 182);
+      ctx.fillStyle = '#5c554d';
+      for (let ry = -168; ry < -26; ry += 18) {
+        for (let rx = -12; rx < 54; rx += 14) {
+          ctx.fillRect(rx, ry, 7, 10);
+        }
+      }
+      // Reja perimetral oscura al fondo de la callejuela
+      ctx.strokeStyle = '#292524';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-66, -34);
+      ctx.lineTo(66, -34);
+      for (let gx = -64; gx <= 64; gx += 8) {
+        ctx.moveTo(gx, -34);
+        ctx.lineTo(gx, -4);
+      }
+      ctx.stroke();
+
+      // 2. EDIFICIO NEOCLÁSICO IZQUIERDO DE ESQUINA REDONDEADA MONUMENTAL (piedra gris-arena)
+      const leftGrad = ctx.createLinearGradient(-258, 0, -64, 0);
+      leftGrad.addColorStop(0.0, '#9e9284');
+      leftGrad.addColorStop(0.32, '#c7bcb0');
+      leftGrad.addColorStop(0.68, '#b4a798');
+      leftGrad.addColorStop(1.0, '#7e7368');
+      ctx.fillStyle = leftGrad;
+      ctx.fillRect(-254, -296, 188, 296);
+
+      // Sillares horizontales neoclásicos en piedra gris-arena
+      ctx.strokeStyle = 'rgba(71, 62, 54, 0.28)';
+      ctx.lineWidth = 1;
+      for (let sy = -280; sy < -10; sy += 16) {
+        ctx.beginPath();
+        ctx.moveTo(-254, sy);
+        ctx.lineTo(-66, sy);
+        ctx.stroke();
+      }
+
+      // Cornisa ornamentada monumental + balcón curvo con ménsulas talladas y balaustrada superior
+      ctx.fillStyle = '#8b7f72';
+      ctx.fillRect(-260, -236, 198, 12);
+      ctx.fillStyle = '#d8cfc3';
+      ctx.fillRect(-262, -244, 202, 8);
+      // Ménsulas clásicas bajo la cornisa
+      ctx.fillStyle = '#73675b';
+      for (let mx = -252; mx <= -76; mx += 18) {
+        ctx.fillRect(mx, -226, 8, 14);
+      }
+      // Balaustrada superior del cuerpo redondeado
+      ctx.fillStyle = '#d4cabd';
+      ctx.fillRect(-256, -264, 190, 5);
+      for (let bx = -250; bx <= -74; bx += 11) {
+        ctx.fillStyle = '#998d80';
+        ctx.fillRect(bx, -259, 5, 15);
+      }
+      // Ventana superior arqueada en el tambor curvo
+      ctx.fillStyle = '#574e46';
+      ctx.beginPath();
+      ctx.arc(-166, -184, 24, Math.PI, 0);
+      ctx.lineTo(-142, -162);
+      ctx.lineTo(-190, -162);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#9db4c0';
+      ctx.beginPath();
+      ctx.arc(-166, -184, 19, Math.PI, 0);
+      ctx.lineTo(-147, -165);
+      ctx.lineTo(-185, -165);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bandas de moldura intermedia
+      ctx.fillStyle = '#d4cabd';
+      ctx.fillRect(-258, -148, 194, 7);
+      ctx.fillStyle = '#7c7064';
+      ctx.fillRect(-258, -141, 194, 4);
+
+      // Gran Arco de Acceso Monumental con Rejas de Hierro Forjado
+      ctx.fillStyle = '#6f6459';
+      ctx.beginPath();
+      ctx.arc(-172, -92, 42, Math.PI, 0);
+      ctx.lineTo(-130, 0);
+      ctx.lineTo(-214, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.arc(-172, -92, 34, Math.PI, 0);
+      ctx.lineTo(-138, 0);
+      ctx.lineTo(-206, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Rejas de hierro forjado + rosetón superior dentro del arco
+      ctx.strokeStyle = '#57534e';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(-172, -92, 19, Math.PI, 0);
+      ctx.moveTo(-206, -92);
+      ctx.lineTo(-138, -92);
+      for (let rx = -200; rx <= -144; rx += 9) {
+        ctx.moveTo(rx, -92);
+        ctx.lineTo(rx, -2);
+      }
+      ctx.stroke();
+      // Arco lateral derecho en sombra y medallón de bronce en la pilastra
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.arc(-96, -86, 17, Math.PI, 0);
+      ctx.lineTo(-79, 0);
+      ctx.lineTo(-113, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#785a3a';
+      ctx.beginPath();
+      ctx.ellipse(-122, -52, 6, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Letrero patrimonial de esquina (Bandera / Lastarria)
+      ctx.fillStyle = '#c4bdb4';
+      ctx.fillRect(-248, -68, 44, 16);
+      ctx.strokeStyle = '#57534e';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-248, -68, 44, 16);
+      ctx.fillStyle = '#7f1d1d';
+      ctx.font = 'bold 6px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BANDERA', -226, -58);
+
+      // Mástiles + Banderas chilenas ondeando sobre el edificio izquierdo
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(-208, -328, 2.5, 42);
+      ctx.fillRect(-146, -332, 2.5, 46);
+      SpriteBank.drawLastarriaChileFlag(ctx, -206, -326, 28, 16, t, 0.2);
+      SpriteBank.drawLastarriaChileFlag(ctx, -144, -330, 32, 18, t, 1.4);
+
+      // 3. EDIFICIO NEOCLÁSICO DERECHO CON CÚPULA OSCURA, RELOJ Y LINTERNA SUPERIOR
+      const rightGrad = ctx.createLinearGradient(58, 0, 256, 0);
+      rightGrad.addColorStop(0.0, '#998d7f');
+      rightGrad.addColorStop(0.38, '#ccc1b2');
+      rightGrad.addColorStop(0.76, '#b3a594');
+      rightGrad.addColorStop(1.0, '#85786a');
+      ctx.fillStyle = rightGrad;
+      ctx.fillRect(62, -238, 190, 238);
+
+      // Cúpula oscura nervada (pizarra/cobre envejecido) + linterna superior + aguja
+      const domeCx = 148;
+      const domeBaseY = -268;
+      const domeGrad = ctx.createRadialGradient(domeCx - 16, domeBaseY - 26, 6, domeCx, domeBaseY - 12, 62);
+      domeGrad.addColorStop(0.0, '#475569');
+      domeGrad.addColorStop(0.55, '#1e293b');
+      domeGrad.addColorStop(1.0, '#0f172a');
+      ctx.fillStyle = domeGrad;
+      ctx.beginPath();
+      ctx.ellipse(domeCx, domeBaseY, 54, 46, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Nervaduras sutiles de la cúpula oscura
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+      ctx.lineWidth = 1.2;
+      for (let rib = -2; rib <= 2; rib++) {
+        ctx.beginPath();
+        ctx.moveTo(domeCx + rib * 18, domeBaseY);
+        ctx.quadraticCurveTo(domeCx + rib * 10, domeBaseY - 34, domeCx, domeBaseY - 46);
+        ctx.stroke();
+      }
+      // Linterna superior con cupulín y pararrayos
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(domeCx - 12, domeBaseY - 64, 24, 19);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(domeCx - 7, domeBaseY - 60, 5, 11);
+      ctx.fillRect(domeCx + 2, domeBaseY - 60, 5, 11);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(domeCx, domeBaseY - 64, 14, 9, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(domeCx, domeBaseY - 73);
+      ctx.lineTo(domeCx, domeBaseY - 88);
+      ctx.stroke();
+
+      // Frontón curvo ornamentado de piedra + RELOJ PATRIMONIAL circular
+      ctx.fillStyle = '#bfb3a3';
+      ctx.beginPath();
+      ctx.moveTo(92, -228);
+      ctx.quadraticCurveTo(domeCx, -296, 204, -228);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#73675a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Esfera del reloj con marco dorado/piedra y manecillas
+      ctx.fillStyle = '#786b5d';
+      ctx.beginPath();
+      ctx.arc(domeCx, -250, 14.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f5f0e6';
+      ctx.beginPath();
+      ctx.arc(domeCx, -250, 11.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(domeCx, -250);
+      ctx.lineTo(domeCx, -258);
+      ctx.moveTo(domeCx, -250);
+      ctx.lineTo(domeCx + 6.5, -247);
+      ctx.stroke();
+
+      // Cornisa superior + Columnas clásicas pareadas flanqueando grandes ventanales en arco
+      ctx.fillStyle = '#d6ccc0';
+      ctx.fillRect(58, -232, 198, 8);
+      ctx.fillStyle = '#85786b';
+      ctx.fillRect(58, -224, 198, 5);
+      const colXs = [78, 96, 186, 204, 232];
+      for (let c = 0; c < colXs.length; c++) {
+        const xCol = colXs[c];
+        ctx.fillStyle = '#d2c7b8';
+        ctx.fillRect(xCol - 6, -218, 12, 120);
+        ctx.fillStyle = '#998c7d';
+        ctx.fillRect(xCol + 2, -218, 4, 120);
+        ctx.fillStyle = '#e2d9cd';
+        ctx.fillRect(xCol - 8, -220, 16, 6);
+        ctx.fillRect(xCol - 8, -101, 16, 6);
+      }
+      // Gran ventanal neoclásico central con arco y cristales oscuros
+      ctx.fillStyle = '#3b332c';
+      ctx.beginPath();
+      ctx.arc(141, -184, 26, Math.PI, 0);
+      ctx.lineTo(167, -102);
+      ctx.lineTo(115, -102);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(121, -182, 40, 74);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(121, -182, 40, 74);
+      ctx.beginPath();
+      ctx.moveTo(141, -182);
+      ctx.lineTo(141, -108);
+      ctx.moveTo(121, -148);
+      ctx.lineTo(161, -148);
+      ctx.stroke();
+
+      // Moldura divisoria + gran portal en arco del edificio derecho
+      ctx.fillStyle = '#d6ccc0';
+      ctx.fillRect(58, -96, 198, 7);
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.arc(154, -52, 28, Math.PI, 0);
+      ctx.lineTo(182, 0);
+      ctx.lineTo(126, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#73675a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(154, -52, 30, Math.PI, 0);
+      ctx.stroke();
+
+      // Banderas chilenas diagonales en la fachada del edificio del reloj
+      SpriteBank.drawLastarriaChileFlag(ctx, 134, -148, 26, 14, t, 2.1, 0.25);
+      SpriteBank.drawLastarriaChileFlag(ctx, 224, -162, 24, 14, t, 3.0, -0.22);
+
+      // 4. FUENTE OSCURA DE BRONCE SOBRE PAVIMENTO ADOQUINADO EN EL CENTRO DEL PÓRTICO
+      // Pavimento adoquinado en abanico suave
+      ctx.fillStyle = '#6c6864';
+      ctx.fillRect(-256, -8, 512, 8);
+      ctx.strokeStyle = 'rgba(41, 37, 36, 0.35)';
+      ctx.lineWidth = 1;
+      for (let ax = -248; ax <= 248; ax += 18) {
+        ctx.beginPath();
+        ctx.moveTo(ax, -8);
+        ctx.lineTo(ax + 5, 0);
+        ctx.stroke();
+      }
+      // Brocal circular oscuro + agua sutil
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.ellipse(-2, -6, 38, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.ellipse(-2, -7.5, 31, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Pedestal y escultura oscura de bronce con pila superior
+      ctx.fillStyle = '#1f2428';
+      ctx.fillRect(-10, -20, 16, 14);
+      ctx.fillRect(-5, -52, 6, 32);
+      ctx.beginPath();
+      ctx.ellipse(-2, -52, 22, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-2, -63, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Reflejo metálico sutil del bronce
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.fillRect(-3.5, -48, 2, 26);
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 2 (Tramo 2 · Lastarria) — Paseo Peatonal Lastarria con Balcones de Madera (ref. lastarria 2):
+     * Hilera de casonas blancas coloniales/neoclásicas con balcones cajón salientes de madera
+     * oscura tallada, grandes vitrinas en arco, cartel blanco/rojo de PASEO PEATONAL,
+     * bicicletas estacionadas y arboleda verde proyectando sombra sobre la vereda.
+     */
+    static drawLastarriaPedestrianBalconiesHD(ctx, cx, groundY, time = 0, scale = 1, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      const d = Math.max(0, Math.min(1, Number.isFinite(duskMix) ? duskMix : 0));
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Hilera continua de casonas blancas coloniales/neoclásicas (con cornisa y tejas coloniales)
+      const mansions = [
+        { x: -242, w: 122, h: 244, wall: '#e8e4dc', shade: '#d4cfc5' },
+        { x: -120, w: 146, h: 274, wall: '#f2efe9', shade: '#ded9cf' },
+        { x: 26, w: 220, h: 292, wall: '#f6f3ee', shade: '#e2ddd4' }
+      ];
+      for (let m = 0; m < mansions.length; m++) {
+        const ms = mansions[m];
+        ctx.fillStyle = ms.wall;
+        ctx.fillRect(ms.x, -ms.h, ms.w, ms.h);
+        ctx.fillStyle = ms.shade;
+        ctx.fillRect(ms.x + ms.w - 14, -ms.h, 14, ms.h);
+        // Alero con tejas terracota coloniales
+        ctx.fillStyle = '#9a4f34';
+        ctx.fillRect(ms.x - 4, -ms.h - 10, ms.w + 8, 12);
+        ctx.fillStyle = '#7c3b24';
+        for (let tx = ms.x - 2; tx < ms.x + ms.w + 4; tx += 12) {
+          ctx.fillRect(tx, -ms.h - 10, 5, 12);
+        }
+        // Cornisa moldurada blanca
+        ctx.fillStyle = '#dcd6cc';
+        ctx.fillRect(ms.x - 2, -ms.h + 2, ms.w + 4, 6);
+        ctx.fillRect(ms.x, -118, ms.w, 6);
+      }
+
+      // 2. BALCONES CAJÓN SALIENTES DE MADERA OSCURA TALLADA (icono de Calle Lastarria)
+      const drawWoodBoxBalcony = (bx, by, bw, bh) => {
+        // Ménsula / repisa blanca tallada sosteniendo el balcón saliente
+        ctx.fillStyle = '#d4cfc6';
+        ctx.beginPath();
+        ctx.moveTo(bx - 4, by + bh);
+        ctx.lineTo(bx + bw + 4, by + bh);
+        ctx.lineTo(bx + bw - 8, by + bh + 22);
+        ctx.lineTo(bx + 8, by + bh + 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#bcb5aa';
+        ctx.fillRect(bx + 2, by + bh + 6, bw - 4, 4);
+        ctx.fillRect(bx + 6, by + bh + 14, bw - 12, 4);
+
+        // Sombra proyectada sobre la fachada blanca
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.18)';
+        ctx.fillRect(bx + 5, by + 5, bw + 4, bh + 12);
+
+        // Tejadillo superior del balcón cajón
+        ctx.fillStyle = '#7c4421';
+        ctx.beginPath();
+        ctx.moveTo(bx - 10, by + 4);
+        ctx.lineTo(bx + bw * 0.5, by - 14);
+        ctx.lineTo(bx + bw + 10, by + 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#4a2611';
+        ctx.fillRect(bx - 10, by + 2, bw + 20, 5);
+
+        // Cuerpo de madera oscura tallada
+        const woodGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+        woodGrad.addColorStop(0.0, '#5a3016');
+        woodGrad.addColorStop(0.5, '#7e4824');
+        woodGrad.addColorStop(1.0, '#4a2611');
+        ctx.fillStyle = woodGrad;
+        ctx.fillRect(bx, by + 7, bw, bh - 7);
+
+        // Cuarterones tallados en la base de madera del balcón
+        ctx.strokeStyle = '#3b1d0c';
+        ctx.lineWidth = 1.4;
+        const panels = 3;
+        const pw = (bw - 14) / panels;
+        for (let p = 0; p < panels; p++) {
+          ctx.strokeRect(bx + 7 + p * pw, by + bh - 26, pw - 4, 20);
+        }
+
+        // Ventanal multipanel dentro del balcón de madera
+        const winH = bh - 40;
+        ctx.fillStyle = d > 0.3 ? '#6b4f3a' : '#334155';
+        ctx.fillRect(bx + 8, by + 13, bw - 16, winH);
+        if (d > 0.25) {
+          ctx.fillStyle = `rgba(254, 215, 130, ${(0.25 + d * 0.35).toFixed(2)})`;
+          ctx.fillRect(bx + 10, by + 15, bw - 20, winH - 4);
+        }
+        // Palillería de madera del ventanal
+        ctx.strokeStyle = '#6f3d1d';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let gx = bx + 18; gx < bx + bw - 10; gx += 12) {
+          ctx.moveTo(gx, by + 13);
+          ctx.lineTo(gx, by + 13 + winH);
+        }
+        ctx.moveTo(bx + 8, by + 13 + winH * 0.48);
+        ctx.lineTo(bx + bw - 8, by + 13 + winH * 0.48);
+        ctx.stroke();
+      };
+
+      drawWoodBoxBalcony(-214, -222, 66, 86);
+      drawWoodBoxBalcony(-92, -242, 76, 94);
+      // Balconcito blanco curvo neoclásico intermedio (tal como en foto lastarria 2)
+      ctx.fillStyle = '#e5e0d7';
+      ctx.fillRect(2, -196, 36, 38);
+      ctx.fillStyle = '#c8c2b7';
+      ctx.fillRect(0, -162, 40, 8);
+      ctx.fillStyle = '#5c4033';
+      ctx.fillRect(10, -236, 20, 42);
+      // Gran balcón cajón protagonista a la derecha
+      drawWoodBoxBalcony(62, -252, 102, 114);
+      // Medallón ovalado ornamental sobre el pórtico derecho
+      ctx.fillStyle = '#d4cfc5';
+      ctx.beginPath();
+      ctx.ellipse(208, -158, 12, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3f3b36';
+      ctx.beginPath();
+      ctx.ellipse(208, -158, 7, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. GRANDES VITRINAS EN ARCO EN PLANTA BAJA (cafés y galerías iluminadas)
+      const arches = [
+        { x: -182, r: 30, h: 100 },
+        { x: -56, r: 34, h: 106 },
+        { x: 118, r: 44, h: 112 }
+      ];
+      for (let a = 0; a < arches.length; a++) {
+        const ar = arches[a];
+        // Marco en arco
+        ctx.fillStyle = '#d5cfc5';
+        ctx.beginPath();
+        ctx.arc(ar.x, -ar.h + ar.r, ar.r + 5, Math.PI, 0);
+        ctx.lineTo(ar.x + ar.r + 5, 0);
+        ctx.lineTo(ar.x - ar.r - 5, 0);
+        ctx.closePath();
+        ctx.fill();
+        // Interior cálido de vitrina/galería
+        const vitGrad = ctx.createLinearGradient(ar.x, -ar.h, ar.x, 0);
+        vitGrad.addColorStop(0.0, '#453528');
+        vitGrad.addColorStop(0.45, '#b6894c');
+        vitGrad.addColorStop(1.0, '#6e4e2a');
+        ctx.fillStyle = vitGrad;
+        ctx.beginPath();
+        ctx.arc(ar.x, -ar.h + ar.r, ar.r, Math.PI, 0);
+        ctx.lineTo(ar.x + ar.r, 0);
+        ctx.lineTo(ar.x - ar.r, 0);
+        ctx.closePath();
+        ctx.fill();
+        // Carpintería metálica negra en cuadrícula fina
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(ar.x, -ar.h);
+        ctx.lineTo(ar.x, 0);
+        ctx.moveTo(ar.x - ar.r * 0.5, -ar.h + ar.r * 0.4);
+        ctx.lineTo(ar.x - ar.r * 0.5, 0);
+        ctx.moveTo(ar.x + ar.r * 0.5, -ar.h + ar.r * 0.4);
+        ctx.lineTo(ar.x + ar.r * 0.5, 0);
+        ctx.moveTo(ar.x - ar.r, -ar.h + ar.r);
+        ctx.lineTo(ar.x + ar.r, -ar.h + ar.r);
+        ctx.moveTo(ar.x - ar.r, -42);
+        ctx.lineTo(ar.x + ar.r, -42);
+        ctx.stroke();
+      }
+      // Placa circular blanca de galería a la derecha del arco grande
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(182, -88, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // 4. CARTEL URBANO BLANCO/ROJO "PASEO PEATONAL" + basurero verde
+      const signX = -132;
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(signX - 2, -138, 4, 138);
+      // Placa vertical blanca con borde negro
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(signX - 18, -148, 36, 44);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(signX - 18, -148, 36, 44);
+      // Círculo rojo de señalización peatonal
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(signX, -133, 9.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(signX - 6, -139);
+      ctx.lineTo(signX + 6, -127);
+      ctx.stroke();
+      // Texto nítido PASEO PEATONAL
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 6px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PASEO', signX, -115);
+      ctx.fillText('PEATONAL', signX, -108);
+      // Basurero municipal verde oscuro al pie del poste
+      ctx.fillStyle = '#36533c';
+      ctx.fillRect(signX - 8, -42, 16, 26);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(signX - 9, -45, 18, 4);
+
+      // 5. BICICLETAS ESTACIONADAS SOBRE LA VEREDA ADOQUINADA
+      const drawParkedBike = (bx, by, frameCol) => {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx - 13, by - 9, 9, 0, Math.PI * 2);
+        ctx.arc(bx + 13, by - 9, 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = frameCol;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(bx - 13, by - 9);
+        ctx.lineTo(bx - 2, by - 21);
+        ctx.lineTo(bx + 10, by - 21);
+        ctx.lineTo(bx + 13, by - 9);
+        ctx.moveTo(bx - 2, by - 21);
+        ctx.lineTo(bx + 1, by - 9);
+        ctx.lineTo(bx + 10, by - 21);
+        ctx.stroke();
+        // Asiento y manubrio
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bx - 5, by - 23);
+        ctx.lineTo(bx + 1, by - 23);
+        ctx.moveTo(bx + 9, by - 25);
+        ctx.lineTo(bx + 14, by - 25);
+        ctx.stroke();
+      };
+      drawParkedBike(-172, -4, '#0ea5e9');
+      drawParkedBike(-150, -4, '#e11d48');
+
+      // 6. ARBOLEDA VERDE PROYECTANDO SOMBRA SOBRE LA VEREDA (izq. frondosa + tronco derecho)
+      // Sombra moteada en la vereda
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(-185, -4, 78, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(214, -4, 48, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Tronco + copa frondosa izquierda meciéndose apenas con la brisa
+      const sway = Math.sin(t * 1.4) * 2.5;
+      ctx.fillStyle = '#5c4b3c';
+      ctx.fillRect(-238, -196, 16, 196);
+      const leftCanopy = [
+        [-238 + sway, -242, 46, '#274d26'],
+        [-198 + sway, -226, 42, '#35662d'],
+        [-224 + sway, -206, 38, '#467c33'],
+        [-186 + sway, -252, 34, '#2d572a']
+      ];
+      for (let lc = 0; lc < leftCanopy.length; lc++) {
+        ctx.fillStyle = leftCanopy[lc][3];
+        ctx.beginPath();
+        ctx.arc(leftCanopy[lc][0], leftCanopy[lc][1], leftCanopy[lc][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Tronco estilizado de plátano oriental a la derecha (ref. lastarria 2)
+      ctx.fillStyle = '#8b7b6b';
+      ctx.beginPath();
+      ctx.moveTo(222, 0);
+      ctx.quadraticCurveTo(214, -120, 224, -276);
+      ctx.lineTo(240, -276);
+      ctx.quadraticCurveTo(230, -120, 242, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#335f2c';
+      ctx.beginPath();
+      ctx.arc(224 + sway * 0.7, -284, 34, 0, Math.PI * 2);
+      ctx.arc(248 + sway * 0.7, -268, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 3 (Tramo 3) — El Edificio de la Enredadera al Atardecer (ref. lastarria 7):
+     * Estructura de varios cuerpos cubierta por un denso manto texturizado de hiedra verde esmeralda
+     * sobre zócalo de piedra oscura con ventanas asomando entre el follaje, flanqueada a la izquierda
+     * por un farol doble vintage con halo ámbar cálido y a la derecha por una casona rústica de madera
+     * con toldos verde oscuro, rejas negras y cartel circular rojizo de café.
+     */
+    static drawLastarriaIvyBuildingHD(ctx, cx, groundY, time = 0, scale = 1, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      const d = Math.max(0, Math.min(1, Number.isFinite(duskMix) ? duskMix : 0));
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. ZÓCALO DE PIEDRA OSCURA RÚSTICA DEL EDIFICIO DE LA ENREDADERA
+      ctx.fillStyle = '#473f3b';
+      ctx.fillRect(-248, -74, 294, 74);
+      // Mampostería rústica de piedras irregulares en tonos pardo-gris
+      const stoneCols = ['#5c524c', '#3c3532', '#685c55', '#4b433e'];
+      for (let row = 0; row < 5; row++) {
+        const sy = -72 + row * 14.5;
+        for (let col = 0; col < 11; col++) {
+          const sx = -244 + col * 26 + (row % 2) * 10;
+          if (sx + 22 > 44) continue;
+          ctx.fillStyle = stoneCols[(row * 5 + col * 3) % stoneCols.length];
+          ctx.fillRect(sx, sy, 22, 11.5);
+        }
+      }
+      // Ventana enrejada y portón oscuro empotrados en el zócalo de piedra
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(-156, -64, 48, 36);
+      ctx.fillRect(-26, -66, 38, 66);
+      ctx.strokeStyle = '#3f3a36';
+      ctx.lineWidth = 1.4;
+      for (let bx = -150; bx <= -114; bx += 8) {
+        ctx.beginPath();
+        ctx.moveTo(bx, -64);
+        ctx.lineTo(bx, -28);
+        ctx.stroke();
+      }
+      ctx.strokeRect(-22, -62, 30, 58);
+
+      // 2. GRAN MANTO DENSO DE HIEDRA VERDE ESMERALDA SOBRE CUERPOS ESCALONADOS Y TORREÓN CÓNICO
+      // Cuerpo principal izquierdo + cúpula trasera + torreón cónico derecho característico
+      const ivyBaseGrad = ctx.createLinearGradient(-250, -310, 54, -60);
+      ivyBaseGrad.addColorStop(0.0, '#163820');
+      ivyBaseGrad.addColorStop(0.42, '#22522d');
+      ivyBaseGrad.addColorStop(0.75, '#1b4425');
+      ivyBaseGrad.addColorStop(1.0, '#102b19');
+      ctx.fillStyle = ivyBaseGrad;
+      ctx.beginPath();
+      ctx.moveTo(-252, -64);
+      ctx.lineTo(-252, -268);
+      ctx.quadraticCurveTo(-225, -304, -162, -306);
+      ctx.quadraticCurveTo(-112, -308, -82, -286);
+      ctx.quadraticCurveTo(-68, -320, -50, -314);
+      ctx.quadraticCurveTo(-36, -296, -24, -278);
+      // Torreón puntiagudo derecho cubierto de hiedra (silueta icónica de ref. lastarria 7)
+      ctx.quadraticCurveTo(-4, -312, 8, -304);
+      ctx.quadraticCurveTo(26, -278, 42, -238);
+      ctx.quadraticCurveTo(54, -158, 52, -62);
+      ctx.quadraticCurveTo(18, -54, -18, -68);
+      ctx.quadraticCurveTo(-74, -58, -142, -66);
+      ctx.quadraticCurveTo(-200, -56, -252, -64);
+      ctx.closePath();
+      ctx.fill();
+
+      // Textura densa pixel-art / 16-bit de hojas de hiedra en 4 niveles de verde esmeralda
+      const ivyTones = ['#173d22', '#265c32', '#35743c', '#4b8e47'];
+      for (let r = 0; r < 11; r++) {
+        const yRow = -82 - r * 20;
+        const maxRight = r < 7 ? 42 : (r < 9 ? 24 : 10);
+        const minLeft = r < 9 ? -242 : -206;
+        for (let xPos = minLeft; xPos <= maxRight; xPos += 22) {
+          // Dejar perfil orgánico cerca de la cima entre cuerpo izquierdo y torreón derecho
+          if (r >= 9 && xPos > -44 && xPos < -16) continue;
+          const jitterX = ((r * 13 + xPos) % 7) - 3;
+          const jitterY = ((r * 7 + xPos) % 5) - 2;
+          const rad = 12 + ((r + Math.abs(xPos)) % 5);
+          ctx.fillStyle = ivyTones[(r * 3 + Math.abs(xPos)) % ivyTones.length];
+          ctx.beginPath();
+          ctx.arc(xPos + jitterX, yRow + jitterY, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // División de volumen sombreado entre el bloque izquierdo y el torreón cónico derecho
+      ctx.fillStyle = 'rgba(8, 22, 13, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(-42, -278);
+      ctx.quadraticCurveTo(-30, -172, -32, -68);
+      ctx.lineTo(-16, -68);
+      ctx.quadraticCurveTo(-18, -172, -28, -278);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ventanas oscuras apenas asomando entre el follaje espeso (ref. lastarria 7)
+      const hiddenWindows = [
+        { x: -124, y: -234, w: 24, h: 28 },
+        { x: -162, y: -156, w: 22, h: 28 },
+        { x: -94, y: -158, w: 24, h: 36 }
+      ];
+      for (let hw = 0; hw < hiddenWindows.length; hw++) {
+        const win = hiddenWindows[hw];
+        ctx.fillStyle = '#141212';
+        ctx.beginPath();
+        ctx.arc(win.x + win.w * 0.5, win.y + 8, win.w * 0.5, Math.PI, 0);
+        ctx.lineTo(win.x + win.w, win.y + win.h);
+        ctx.lineTo(win.x, win.y + win.h);
+        ctx.closePath();
+        ctx.fill();
+        // Zarcillos de hiedra colgando parcialmente sobre el marco
+        ctx.fillStyle = '#2d6a37';
+        ctx.beginPath();
+        ctx.arc(win.x + 3, win.y + 4, 6, 0, Math.PI * 2);
+        ctx.arc(win.x + win.w - 3, win.y + 6, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. FAROL DOBLE VINTAGE A LA IZQUIERDA IRRADIANDO LUZ ÁMBAR CÁLIDA SOBRE LA HIEDRA
+      const lampX = -208;
+      const lampTopY = -194;
+      const flicker = 0.94 + 0.06 * Math.sin(t * 4.2);
+      // Halo cálido ámbar bañando el follaje y zócalo izquierdo (ref. lastarria 7)
+      const amberWash = ctx.createRadialGradient(lampX, lampTopY + 8, 8, lampX + 18, lampTopY + 26, 128);
+      amberWash.addColorStop(0.0, `rgba(255, 196, 76, ${(0.52 * flicker).toFixed(2)})`);
+      amberWash.addColorStop(0.45, `rgba(245, 130, 32, ${(0.24 * flicker).toFixed(2)})`);
+      amberWash.addColorStop(1.0, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = amberWash;
+      ctx.beginPath();
+      ctx.arc(lampX + 12, lampTopY + 18, 128, 0, Math.PI * 2);
+      ctx.fill();
+      // Poste de hierro forjado negro + brazos dobles curvados
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(lampX - 3, lampTopY, 6, 194);
+      ctx.fillRect(lampX - 8, -28, 16, 28);
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(lampX, lampTopY + 12);
+      ctx.quadraticCurveTo(lampX - 18, lampTopY - 8, lampX - 24, lampTopY + 4);
+      ctx.moveTo(lampX, lampTopY + 12);
+      ctx.quadraticCurveTo(lampX + 18, lampTopY - 8, lampX + 24, lampTopY + 4);
+      ctx.stroke();
+      // Caperuzas oscuras y globos incandescentes ámbar-oro
+      for (const side of [-1, 1]) {
+        const gx = lampX + side * 24;
+        const gy = lampTopY + 8;
+        ctx.fillStyle = '#27272a';
+        ctx.beginPath();
+        ctx.ellipse(gx, gy - 5, 9, 4, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(gx, gy + 1, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(gx, gy, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. CASONA RÚSTICA DE MADERA A LA DERECHA CON TOLDOS VERDE OSCURO, REJAS Y CARTEL CIRCULAR ROJIZO
+      // Estructura de madera/ladrillo rústico de 2 cuerpos
+      ctx.fillStyle = '#8b5e4b';
+      ctx.fillRect(72, -162, 180, 162);
+      // Volumen superior rústico de madera con techo inclinado
+      ctx.fillStyle = '#a0725b';
+      ctx.beginPath();
+      ctx.moveTo(126, -158);
+      ctx.lineTo(126, -222);
+      ctx.lineTo(246, -214);
+      ctx.lineTo(246, -158);
+      ctx.closePath();
+      ctx.fill();
+      // Líneas horizontales de tinglado de madera rústica
+      ctx.strokeStyle = 'rgba(67, 36, 24, 0.34)';
+      ctx.lineWidth = 1;
+      for (let wy = -216; wy < -160; wy += 7) {
+        ctx.beginPath();
+        ctx.moveTo(128, wy);
+        ctx.lineTo(244, wy);
+        ctx.stroke();
+      }
+      // Tejado oscuro a dos aguas
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(118, -226, 134, 7);
+      // Ventanal multipanel cálido en el piso medio
+      ctx.fillStyle = '#27201c';
+      ctx.fillRect(156, -138, 66, 44);
+      ctx.fillStyle = d > 0.2 ? '#fde68a' : '#d6d3d1';
+      ctx.globalAlpha = 0.72;
+      ctx.fillRect(160, -134, 58, 36);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 1.6;
+      for (let vx = 172; vx < 218; vx += 12) {
+        ctx.beginPath();
+        ctx.moveTo(vx, -138);
+        ctx.lineTo(vx, -94);
+        ctx.stroke();
+      }
+      // Toldos verde oscuro profundo (piso superior y terraza baja)
+      ctx.fillStyle = '#0f5452';
+      ctx.beginPath();
+      ctx.moveTo(146, -142);
+      ctx.lineTo(234, -148);
+      ctx.lineTo(242, -134);
+      ctx.lineTo(140, -130);
+      ctx.closePath();
+      ctx.fill();
+      // Gran toldo verde oscuro del patio inferior del café
+      ctx.fillStyle = '#115e59';
+      ctx.beginPath();
+      ctx.moveTo(64, -76);
+      ctx.lineTo(248, -76);
+      ctx.lineTo(254, -58);
+      ctx.lineTo(58, -58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#093836';
+      ctx.fillRect(58, -60, 196, 5);
+      // Interior iluminado del patio café + reja negra de hierro forjado en todo el frente
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+      ctx.fillRect(72, -55, 174, 52);
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(56, -42);
+      ctx.lineTo(252, -42);
+      ctx.moveTo(56, -4);
+      ctx.lineTo(252, -4);
+      for (let fx = 60; fx <= 250; fx += 9) {
+        ctx.moveTo(fx, -44);
+        ctx.lineTo(fx, -2);
+      }
+      ctx.stroke();
+
+      // Cartel circular rojizo luminoso de café (detalle icónico de ref. lastarria 7)
+      const signCx = 90;
+      const signCy = -104;
+      const redGlow = ctx.createRadialGradient(signCx, signCy, 3, signCx, signCy, 26);
+      redGlow.addColorStop(0.0, 'rgba(239, 68, 68, 0.45)');
+      redGlow.addColorStop(1.0, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = redGlow;
+      ctx.beginPath();
+      ctx.arc(signCx, signCy, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.arc(signCx, signCy, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.arc(signCx, signCy, 11.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef2f2';
+      ctx.font = 'bold 6.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CAFÉ', signCx, signCy + 2.2);
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 4 (Tramo 4) — Casona Roja Estilo Tudor (ref. lastarria 3):
+     * Mansión histórica de fachada rojo-terracota con techo alto y empinado de tejas,
+     * entramado geométrico de madera oscura en la planta superior, galería de arcos,
+     * zócalo de piedra oscura, árboles frondosos y bancos de plaza al frente.
+     */
+    static drawLastarriaRedTudorMansionHD(ctx, cx, groundY, time = 0, scale = 1, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      const d = Math.max(0, Math.min(1, Number.isFinite(duskMix) ? duskMix : 0));
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. TECHO ALTO Y EMPINADO DE TEJAS (silueta Tudor principal + buhardilla izquierda)
+      const roofGrad = ctx.createLinearGradient(0, -322, 0, -212);
+      roofGrad.addColorStop(0.0, '#6e4c41');
+      roofGrad.addColorStop(0.55, '#865d4f');
+      roofGrad.addColorStop(1.0, '#5a3d34');
+      ctx.fillStyle = roofGrad;
+      ctx.beginPath();
+      ctx.moveTo(-172, -214);
+      ctx.lineTo(-104, -314);
+      ctx.lineTo(14, -314);
+      ctx.lineTo(84, -264);
+      ctx.lineTo(176, -264);
+      ctx.lineTo(192, -214);
+      ctx.closePath();
+      ctx.fill();
+      // Textura de tejas empinadas
+      ctx.strokeStyle = 'rgba(46, 29, 24, 0.34)';
+      ctx.lineWidth = 1.1;
+      for (let tx = -158; tx <= 178; tx += 12) {
+        ctx.beginPath();
+        ctx.moveTo(tx, -214);
+        ctx.lineTo(tx * 0.65, -308);
+        ctx.stroke();
+      }
+      // Buhardilla clásica con ventanita clara en el faldón izquierdo
+      ctx.fillStyle = '#e5e0d8';
+      ctx.fillRect(-62, -268, 36, 22);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-58, -264, 28, 15);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-44, -264);
+      ctx.lineTo(-44, -249);
+      ctx.stroke();
+
+      // 2. FACHADA PRINCIPAL ROJO-TERRACOTA + ZÓCALO DE PIEDRA OSCURA
+      const wallGrad = ctx.createLinearGradient(-178, -214, 186, -54);
+      wallGrad.addColorStop(0.0, '#993d35');
+      wallGrad.addColorStop(0.5, '#b64f45');
+      wallGrad.addColorStop(1.0, '#8c3730');
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(-176, -214, 362, 154);
+
+      // Zócalo inferior de piedra oscura rústica (ref. lastarria 3)
+      ctx.fillStyle = '#4e5660';
+      ctx.fillRect(-178, -66, 366, 66);
+      const zCols = ['#5f6874', '#434b54', '#6b7480', '#515a64'];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 14; c++) {
+          ctx.fillStyle = zCols[(r * 5 + c * 3) % zCols.length];
+          ctx.fillRect(-174 + c * 26 + (r % 2) * 8, -62 + r * 15, 22, 12);
+        }
+      }
+      // Portón verde grisáceo en el zócalo + puerta secundaria
+      ctx.fillStyle = '#6c7a72';
+      ctx.fillRect(14, -56, 48, 56);
+      ctx.strokeStyle = '#2d3732';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(14, -56, 48, 56);
+      ctx.beginPath();
+      ctx.moveTo(38, -56);
+      ctx.lineTo(38, 0);
+      ctx.stroke();
+
+      // 3. GALERÍA DE ARCOS EN EL CUERPO IZQUIERDO Y VENTANALES EN ARCO
+      // Dos arcos profundos en galería (ref. lastarria 3)
+      for (const ax of [-86, -46]) {
+        ctx.fillStyle = '#2c1816';
+        ctx.beginPath();
+        ctx.arc(ax, -112, 16, Math.PI, 0);
+        ctx.lineTo(ax + 16, -68);
+        ctx.lineTo(ax - 16, -68);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#702a24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ax, -112, 16, Math.PI, 0);
+        ctx.stroke();
+      }
+      // Ventanas con arco en la planta media + ventanales derechos
+      const redWins = [
+        { x: -18, y: -124, w: 22, h: 46, arch: true },
+        { x: 24, y: -124, w: 22, h: 46, arch: true },
+        { x: 54, y: -124, w: 22, h: 46, arch: true },
+        { x: 84, y: -124, w: 22, h: 46, arch: true },
+        { x: 120, y: -122, w: 32, h: 44, arch: false },
+        { x: 132, y: -202, w: 24, h: 30, arch: false },
+        { x: -64, y: -200, w: 16, h: 32, arch: false },
+        { x: -40, y: -200, w: 16, h: 32, arch: false }
+      ];
+      for (let wi = 0; wi < redWins.length; wi++) {
+        const w0 = redWins[wi];
+        ctx.fillStyle = d > 0.35 ? '#594234' : '#26303d';
+        if (w0.arch) {
+          ctx.beginPath();
+          ctx.arc(w0.x + w0.w * 0.5, w0.y + w0.w * 0.5, w0.w * 0.5, Math.PI, 0);
+          ctx.lineTo(w0.x + w0.w, w0.y + w0.h);
+          ctx.lineTo(w0.x, w0.y + w0.h);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillRect(w0.x, w0.y, w0.w, w0.h);
+        }
+        if (d > 0.35 && wi % 2 === 0) {
+          ctx.fillStyle = `rgba(253, 224, 130, ${((d - 0.35) * 0.45).toFixed(2)})`;
+          ctx.fillRect(w0.x + 3, w0.y + 10, w0.w - 6, w0.h - 14);
+        }
+      }
+
+      // 4. CUERPO SALIENTE TUDOR CON ENTRAMADO GEOMÉTRICO DE MADERA OSCURA (icono central)
+      const tx0 = -4;
+      const tw = 114;
+      const tTopY = -298;
+      const tMidY = -222;
+      const tBotY = -140;
+      // Relleno rojo-terracota del hastial triangular + cuerpo superior
+      ctx.fillStyle = '#9e4038';
+      ctx.beginPath();
+      ctx.moveTo(tx0, tBotY);
+      ctx.lineTo(tx0, tMidY);
+      ctx.lineTo(tx0 + tw * 0.5, tTopY);
+      ctx.lineTo(tx0 + tw, tMidY);
+      ctx.lineTo(tx0 + tw, tBotY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Entramado geométrico de madera oscura (vigas verticales, horizontales y cruces en X Tudor)
+      ctx.strokeStyle = '#3b2419';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      // Contorno de aguilón y vigas principales
+      ctx.moveTo(tx0 - 4, tMidY + 2);
+      ctx.lineTo(tx0 + tw * 0.5, tTopY - 3);
+      ctx.lineTo(tx0 + tw + 4, tMidY + 2);
+      ctx.moveTo(tx0, tMidY);
+      ctx.lineTo(tx0 + tw, tMidY);
+      ctx.moveTo(tx0, tBotY);
+      ctx.lineTo(tx0 + tw, tBotY);
+      ctx.moveTo(tx0, tBotY - 18);
+      ctx.lineTo(tx0 + tw, tBotY - 18);
+      // Postes verticales
+      ctx.moveTo(tx0, tMidY);
+      ctx.lineTo(tx0, tBotY);
+      ctx.moveTo(tx0 + tw, tMidY);
+      ctx.lineTo(tx0 + tw, tBotY);
+      ctx.moveTo(tx0 + 22, tMidY);
+      ctx.lineTo(tx0 + 22, tBotY - 18);
+      ctx.moveTo(tx0 + tw - 22, tMidY);
+      ctx.lineTo(tx0 + tw - 22, tBotY - 18);
+      // Cruces en X Tudor características
+      ctx.moveTo(tx0, tMidY);
+      ctx.lineTo(tx0 + 22, tBotY - 18);
+      ctx.moveTo(tx0 + 22, tMidY);
+      ctx.lineTo(tx0, tBotY - 18);
+      ctx.moveTo(tx0 + tw - 22, tMidY);
+      ctx.lineTo(tx0 + tw, tBotY - 18);
+      ctx.moveTo(tx0 + tw, tMidY);
+      ctx.lineTo(tx0 + tw - 22, tBotY - 18);
+      // Friso inferior con cruces pequeñas
+      for (let fx = tx0; fx < tx0 + tw - 8; fx += 19) {
+        ctx.moveTo(fx, tBotY - 18);
+        ctx.lineTo(fx + 19, tBotY);
+        ctx.moveTo(fx + 19, tBotY - 18);
+        ctx.lineTo(fx, tBotY);
+      }
+      ctx.stroke();
+
+      // Ventanal multipanel central dentro del entramado Tudor + ventanitas del hastial
+      ctx.fillStyle = '#33485c';
+      ctx.fillRect(tx0 + 24, tMidY + 6, tw - 48, 52);
+      ctx.strokeStyle = '#3b2419';
+      ctx.lineWidth = 2;
+      for (let vx = tx0 + 40; vx < tx0 + tw - 24; vx += 16) {
+        ctx.beginPath();
+        ctx.moveTo(vx, tMidY + 6);
+        ctx.lineTo(vx, tMidY + 58);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(tx0 + 24, tMidY + 30);
+      ctx.lineTo(tx0 + tw - 24, tMidY + 30);
+      ctx.stroke();
+      // Ventana doble del triángulo superior
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(tx0 + 38, tTopY + 34, 16, 22);
+      ctx.fillRect(tx0 + 58, tTopY + 34, 16, 22);
+
+      // 5. ÁRBOLES FRONDOSOS FLANQUEANDO LA CASONA + BANCOS DE PLAZA Y BARANDA AL FRENTE
+      const sway = Math.sin(t * 1.3 + 0.7) * 2.2;
+      // Árbol frondoso izquierdo
+      ctx.fillStyle = '#4b3b2e';
+      ctx.fillRect(-218, -162, 14, 162);
+      const tLeft = [
+        [-218 + sway, -220, 48, '#284d27'],
+        [-186 + sway, -186, 44, '#36652f'],
+        [-232 + sway, -166, 40, '#214222'],
+        [-174 + sway, -124, 34, '#3f6e33']
+      ];
+      for (let i = 0; i < tLeft.length; i++) {
+        ctx.fillStyle = tLeft[i][3];
+        ctx.beginPath();
+        ctx.arc(tLeft[i][0], tLeft[i][1], tLeft[i][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Árbol frondoso vibrante derecho (hojas verde lima-olivo iluminadas por el sol, ref. lastarria 3)
+      ctx.fillStyle = '#504032';
+      ctx.fillRect(212, -168, 16, 168);
+      const tRight = [
+        [218 - sway, -242, 54, '#5a8228'],
+        [192 - sway, -196, 46, '#466f24'],
+        [236 - sway, -182, 48, '#6e962e'],
+        [204 - sway, -142, 36, '#365a22']
+      ];
+      for (let i = 0; i < tRight.length; i++) {
+        ctx.fillStyle = tRight[i][3];
+        ctx.beginPath();
+        ctx.arc(tRight[i][0], tRight[i][1], tRight[i][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Bancos de plaza de hierro/madera y baranda metálica baja sobre murete frontal
+      ctx.fillStyle = '#78716c';
+      ctx.fillRect(-124, -18, 286, 18);
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillRect(-126, -21, 290, 4);
+      const drawBench = (bx) => {
+        ctx.fillStyle = '#292524';
+        ctx.fillRect(bx, -34, 42, 7);
+        ctx.fillStyle = '#44403c';
+        ctx.fillRect(bx - 2, -26, 46, 5);
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(bx + 4, -21, 3, 9);
+        ctx.fillRect(bx + 35, -21, 3, 9);
+      };
+      drawBench(-68);
+      drawBench(66);
+      // Baranda cromada baja derecha
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(48, -32);
+      ctx.lineTo(156, -32);
+      ctx.moveTo(52, -32);
+      ctx.lineTo(52, -16);
+      ctx.moveTo(152, -32);
+      ctx.lineTo(152, -16);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 5 (Tramo 5 · Transición a Bellavista) — Callejón Bohemio de Terrazas y Restobares
+     * (ref. lastarria 1):
+     * Vereda bohemia con mesas de café y sombrillas blancas bajo ramas frondosas, enfrentada a
+     * fachadas de bares en naranja-terracota con carteles de letras en relieve ("RESTOBAR"),
+     * persianas metálicas y columnas pintadas con arte urbano colorido.
+     */
+    static drawBellavistaRestobarAlleyHD(ctx, cx, groundY, time = 0, scale = 1, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      const d = Math.max(0, Math.min(1, Number.isFinite(duskMix) ? duskMix : 0));
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Fondo del callejón bohemio (edificios ocres y cafés recediendo suavemente)
+      ctx.fillStyle = '#d9b580';
+      ctx.fillRect(-132, -196, 128, 196);
+      ctx.fillStyle = '#b48a54';
+      ctx.fillRect(-132, -196, 128, 16);
+      ctx.fillStyle = '#473628';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CAFÉ PATIO', -68, -148);
+      // Vitrina cálida al fondo del callejón
+      ctx.fillStyle = '#6b4423';
+      ctx.fillRect(-118, -82, 86, 82);
+      ctx.fillStyle = `rgba(253, 224, 130, ${(0.36 + d * 0.34).toFixed(2)})`;
+      ctx.fillRect(-112, -74, 74, 52);
+
+      // 2. FACHADA PRINCIPAL NARANJA-TERRACOTA DE RESTOBARES (ref. lastarria 1)
+      const barGrad = ctx.createLinearGradient(-16, -278, 250, 0);
+      barGrad.addColorStop(0.0, '#c75427');
+      barGrad.addColorStop(0.45, '#df6b38');
+      barGrad.addColorStop(1.0, '#b94820');
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(-18, -274, 268, 274);
+      // Cornisa saliente con sombra cálida
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect(-22, -278, 276, 12);
+      ctx.fillStyle = '#fdba74';
+      ctx.fillRect(-18, -266, 268, 3);
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(-18, -214, 268, 7);
+
+      // Cartel 3D con letras en relieve "RESTOBAR" (crema-oro con sombra proyectada)
+      ctx.font = 'bold 20px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillText('RESTOBAR', 88, -231);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillText('RESTOBAR', 86, -233);
+      // Pequeñas luces cálidas bajo la cornisa del restobar
+      for (let lx = 8; lx <= 168; lx += 32) {
+        if (d > 0.25) {
+          const lg = ctx.createRadialGradient(lx, -206, 2, lx, -206, 20);
+          lg.addColorStop(0, `rgba(254, 240, 138, ${(0.22 + d * 0.38).toFixed(2)})`);
+          lg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(lx, -206, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(lx, -207, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Persianas metálicas enrollables (acero acanalado) + vano profundo + pizarra roja de menú
+      const drawMetalShutter = (sx, sy, sw, sh) => {
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(sx - 3, sy - 3, sw + 6, sh + 3);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(sx, sy, sw, sh);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        for (let ly = sy + 5; ly < sy + sh; ly += 6) {
+          ctx.beginPath();
+          ctx.moveTo(sx, ly);
+          ctx.lineTo(sx + sw, ly);
+          ctx.stroke();
+        }
+      };
+      drawMetalShutter(-4, -184, 42, 184);
+      drawMetalShutter(58, -196, 58, 196);
+      // Pizarra de menú con marco rojo brillante junto a la persiana
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(126, -124, 24, 68);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(130, -118, 16, 56);
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+      for (let ml = -110; ml <= -74; ml += 8) {
+        ctx.fillRect(133, ml, 10, 2);
+      }
+
+      // Vano de acceso de madera cálida del bar derecho + taburete rojo
+      ctx.fillStyle = '#5c321c';
+      ctx.fillRect(160, -192, 46, 192);
+      ctx.fillStyle = '#3b1e10';
+      ctx.fillRect(166, -156, 34, 156);
+      // Persiana semi-abierta arriba de la puerta
+      drawMetalShutter(162, -192, 42, 42);
+      // Taburete rojo bohemio frente a la puerta
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(172, -32, 22, 7);
+      ctx.fillRect(174, -25, 4, 25);
+      ctx.fillRect(188, -25, 4, 25);
+
+      // 3. COLUMNAS PINTADAS CON ARTE URBANO COLORIDO (mural pop vertical en los pilares)
+      const drawStreetArtPillar = (px, pw, ph, seed) => {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(px, -ph, pw, ph);
+        const swatches = ['#2563eb', '#ec4899', '#facc15', '#10b981', '#f97316', '#06b6d4'];
+        for (let b = 0; b < 9; b++) {
+          ctx.fillStyle = swatches[(b + seed) % swatches.length];
+          const y0 = -ph + b * (ph / 9);
+          ctx.beginPath();
+          ctx.moveTo(px, y0);
+          ctx.lineTo(px + pw, y0 + ((b % 2) * 10 - 5));
+          ctx.lineTo(px + pw, y0 + ph / 9 + 4);
+          ctx.lineTo(px, y0 + ph / 9);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Trazo gráfico tipo graffiti / ojo pop
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(px + pw * 0.5, -ph * 0.54, pw * 0.36, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px + pw * 0.5, -ph * 0.54, pw * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(px + pw * 0.5, -ph * 0.54, pw * 0.10, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawStreetArtPillar(142, 18, 224, 1);
+      drawStreetArtPillar(206, 40, 268, 3);
+
+      // 4. TERRAZA BOHEMIA DE MESAS DE CAFÉ Y SOMBRILLAS BLANCAS BAJO RAMAS FRONDOSAS (IZQUIERDA)
+      // Tronco inclinado + ramas frondosas arqueándose sobre las terrazas (ref. lastarria 1)
+      const sway = Math.sin(t * 1.5 + 1.2) * 2.4;
+      ctx.strokeStyle = '#5c4b3b';
+      ctx.lineWidth = 15;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-226, 0);
+      ctx.quadraticCurveTo(-210, -140, -142, -252);
+      ctx.stroke();
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(-182, -168);
+      ctx.quadraticCurveTo(-116, -214, -56, -242);
+      ctx.stroke();
+      // Copa frondosa de plátano oriental sobre la terraza
+      const alleyCanopy = [
+        [-214 + sway, -254, 48, '#2b5528'],
+        [-162 + sway, -264, 52, '#3d6e31'],
+        [-106 + sway, -250, 44, '#4e8036'],
+        [-56 + sway, -248, 36, '#34602c']
+      ];
+      for (let ac = 0; ac < alleyCanopy.length; ac++) {
+        ctx.fillStyle = alleyCanopy[ac][3];
+        ctx.beginPath();
+        ctx.arc(alleyCanopy[ac][0], alleyCanopy[ac][1], alleyCanopy[ac][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3 sombrillas blancas de café con mesas y sillas de terraza
+      const umbrellas = [
+        { x: -206, y: -124, w: 88, h: 32 },
+        { x: -146, y: -102, w: 72, h: 26 },
+        { x: -96, y: -86, w: 56, h: 20 }
+      ];
+      for (let u = umbrellas.length - 1; u >= 0; u--) {
+        const um = umbrellas[u];
+        // Mástil de la sombrilla
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(um.x - 1.5, um.y, 3, -um.y);
+        // Dosel de tela blanca con pliegues suaves
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(um.x, um.y - um.h);
+        ctx.lineTo(um.x - um.w * 0.5, um.y);
+        ctx.lineTo(um.x + um.w * 0.5, um.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(um.x, um.y - um.h);
+        ctx.lineTo(um.x + um.w * 0.14, um.y);
+        ctx.lineTo(um.x + um.w * 0.5, um.y);
+        ctx.closePath();
+        ctx.fill();
+        // Mesa de madera y sillas debajo
+        ctx.fillStyle = '#5c341d';
+        ctx.fillRect(um.x - 18, -32, 36, 5);
+        ctx.fillRect(um.x - 2, -27, 4, 27);
+        ctx.fillStyle = '#3b2012';
+        ctx.fillRect(um.x - 28, -26, 10, 26);
+        ctx.fillRect(um.x + 18, -26, 10, 26);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 6 (Tramo 6 · Bellavista) — Fachada de Mural Botánico y Mosaico en Vereda (ref. lastarria 4):
+     * Casa baja de barrio cubierta por un mural saturado y expresivo (hojas y flores tropicales
+     * gigantes en fucsia, turquesa, naranja y verde, cielo pintado, rostro artístico asomando en la
+     * puerta y ventanas con rejas doradas), acompañada de mosaico colorido en vereda, farol negro
+     * clásico y árboles otoñales bordeando la calle.
+     */
+    static drawBellavistaBotanicalMuralHD(ctx, cx, groundY, time = 0, scale = 1, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      const d = Math.max(0, Math.min(1, Number.isFinite(duskMix) ? duskMix : 0));
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. ESTRUCTURA DE LA CASA BAJA DE BARRIO + CORNISA VERDE ESMERALDA Y PILAR AMARILLO
+      const houseL = -244;
+      const houseW = 376;
+      const houseH = 224;
+      // Cielo pintado dentro del mural (base del lienzo de la fachada)
+      const muralSky = ctx.createLinearGradient(houseL, -houseH, houseL, -30);
+      muralSky.addColorStop(0.0, '#58b4e6');
+      muralSky.addColorStop(0.55, '#bae6fd');
+      muralSky.addColorStop(1.0, '#f0f9ff');
+      ctx.fillStyle = muralSky;
+      ctx.fillRect(houseL, -houseH, houseW, houseH - 18);
+
+      // Cornisa superior con azulejos verde esmeralda + remate oscuro y pequeña antena parabólica
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(houseL - 4, -houseH - 12, houseW + 8, 12);
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(houseL, -houseH, houseW, 12);
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 1;
+      for (let tx = houseL + 10; tx < houseL + houseW; tx += 12) {
+        ctx.beginPath();
+        ctx.moveTo(tx, -houseH);
+        ctx.lineTo(tx, -houseH + 12);
+        ctx.stroke();
+      }
+      // Antena parabólica silueteada sobre el tejado (detalle fiel de ref. lastarria 4)
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.ellipse(98, -houseH - 22, 9, 13, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(96, -houseH - 12, 3, 12);
+
+      // Pilar dorado-amarillo en el extremo izquierdo del mural
+      const pilGrad = ctx.createLinearGradient(houseL - 10, 0, houseL + 20, 0);
+      pilGrad.addColorStop(0.0, '#d97706');
+      pilGrad.addColorStop(0.5, '#facc15');
+      pilGrad.addColorStop(1.0, '#ca8a04');
+      ctx.fillStyle = pilGrad;
+      ctx.fillRect(houseL - 8, -houseH - 4, 26, houseH - 14);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(houseL + 18, -houseH, 6, houseH - 18);
+
+      // 2. MURAL BOTÁNICO EXPRESIVO: SILUETA URBANA, HOJAS Y FLORES TROPICALES GIGANTES
+      // Trazo geométrico de frontón coral-melocotón pintado sobre la puerta y ventanas
+      ctx.fillStyle = '#f9a88c';
+      ctx.beginPath();
+      ctx.moveTo(-194, -184);
+      ctx.lineTo(-42, -172);
+      ctx.lineTo(108, -142);
+      ctx.lineTo(108, -124);
+      ctx.lineTo(-42, -148);
+      ctx.lineTo(-194, -158);
+      ctx.closePath();
+      ctx.fill();
+
+      // Silueta oscura de rascacielos / ciudad pintada en la banda media del mural
+      ctx.fillStyle = '#26344d';
+      const cityMural = [
+        [-112, 16, 46], [-92, 12, 62], [-76, 14, 38], [24, 14, 54], [42, 18, 42]
+      ];
+      for (let cm = 0; cm < cityMural.length; cm++) {
+        ctx.fillRect(cityMural[cm][0], -64 - cityMural[cm][2], cityMural[cm][1], cityMural[cm][2]);
+      }
+
+      // Hojas tropicales gigantes (turquesa, verde esmeralda, lima) y pétalos fucsia/naranja
+      const drawLeaf = (lx, ly, rx, ry, rot, col, veinCol) => {
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(rot);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = veinCol;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-rx * 0.8, 0);
+        ctx.lineTo(rx * 0.8, 0);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawLeaf(-196, -152, 34, 13, -1.1, '#db2777', '#fbcfe8');
+      drawLeaf(-182, -118, 36, 13, -0.7, '#06b6d4', '#cffafe');
+      drawLeaf(-198, -76, 38, 15, -0.35, '#16a34a', '#bbf7d0');
+      drawLeaf(-148, -42, 34, 14, 0.25, '#22d3ee', '#0e7490');
+      drawLeaf(-88, -44, 30, 12, -0.3, '#84cc16', '#365314');
+      drawLeaf(96, -72, 26, 11, -0.65, '#10b981', '#d1fae5');
+
+      // Flores tropicales gigantes en fucsia, naranja y centro dorado (base izquierda y derecha)
+      const drawTropicalFlower = (fx, fy, r, petalCol, centerCol) => {
+        ctx.fillStyle = petalCol;
+        for (let p = 0; p < 5; p++) {
+          const a = (p * Math.PI * 2) / 5 - 0.3;
+          ctx.beginPath();
+          ctx.ellipse(fx + Math.cos(a) * r * 0.72, fy + Math.sin(a) * r * 0.72, r * 0.56, r * 0.34, a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = centerCol;
+        ctx.beginPath();
+        ctx.arc(fx, fy, r * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawTropicalFlower(-162, -52, 24, '#e11d74', '#facc15');
+      drawTropicalFlower(-106, -42, 19, '#ec4899', '#fde047');
+      drawTropicalFlower(68, -44, 18, '#f97316', '#fef08a');
+
+      // 3. PUERTA ARQUEADA CON ROSTRO ARTÍSTICO ASOMANDO + VENTANAS CON REJAS DORADAS
+      // Vano de la puerta arqueada + escalón naranja
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.arc(-28, -118, 22, Math.PI, 0);
+      ctx.lineTo(-6, -24);
+      ctx.lineTo(-50, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Rostro artístico pintado asomando en el interior izquierdo de la puerta (ref. lastarria 4)
+      ctx.fillStyle = '#f8d4c4';
+      ctx.beginPath();
+      ctx.ellipse(-38, -68, 10, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ec4899';
+      ctx.fillRect(-48, -94, 18, 12); // Corona/cabello multicolor
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-48, -84, 16, 6);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(-34, -71, 3.2, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(-38, -58, 7, 2.5);
+      // Escalón naranja brillante bajo la puerta
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.moveTo(-58, -18);
+      ctx.lineTo(2, -18);
+      ctx.lineTo(-4, -27);
+      ctx.lineTo(-52, -27);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dos ventanas altas con postigos claros y REJAS DORADAS (ref. lastarria 4)
+      const drawGoldGrilleWindow = (wx, wy, ww, wh) => {
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+        ctx.fillStyle = '#f5ede0';
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.strokeStyle = '#8b5e3c';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(wx + ww * 0.5, wy);
+        ctx.lineTo(wx + ww * 0.5, wy + wh);
+        ctx.moveTo(wx, wy + wh * 0.45);
+        ctx.lineTo(wx + ww, wy + wh * 0.45);
+        ctx.stroke();
+        // Reja dorada ornamental en la parte inferior de la ventana
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 2;
+        const ry = wy + wh - 22;
+        ctx.strokeRect(wx + 2, ry, ww - 4, 20);
+        for (let gx = wx + 8; gx < wx + ww - 4; gx += 10) {
+          ctx.beginPath();
+          ctx.arc(gx, ry + 10, 4.2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      };
+      drawGoldGrilleWindow(-168, -158, 56, 94);
+      drawGoldGrilleWindow(26, -138, 38, 74);
+
+      // 4. VEREDA GRIS CON CUADRO DE MOSAICO COLORIDO INCRUSTADO (ref. lastarria 4)
+      ctx.fillStyle = '#737075';
+      ctx.fillRect(-252, -18, 504, 18);
+      // Cuadro de mosaico artístico en perspectiva en la vereda
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath();
+      ctx.moveTo(-46, -16);
+      ctx.lineTo(86, -16);
+      ctx.lineTo(102, -2);
+      ctx.lineTo(-62, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-36, -14);
+      ctx.lineTo(76, -14);
+      ctx.lineTo(88, -4);
+      ctx.lineTo(-48, -4);
+      ctx.closePath();
+      ctx.fill();
+      // Teselas coloridas del mosaico (turquesa, fucsia, oro, azul)
+      const tileCols = ['#06b6d4', '#ec4899', '#eab308', '#3b82f6', '#10b981'];
+      for (let ti = 0; ti < 10; ti++) {
+        ctx.fillStyle = tileCols[ti % tileCols.length];
+        ctx.fillRect(-34 + ti * 11, -12 + (ti % 2) * 3, 7, 4);
+      }
+
+      // 5. FAROL NEGRO CLÁSICO + ÁRBOLES OTOÑALES BORDEANDO LA CALLE A LA DERECHA
+      // Árboles otoñales (tonos cobre, ocre y ámbar)
+      const sway = Math.sin(t * 1.4 + 2.1) * 2;
+      ctx.fillStyle = '#4b382a';
+      ctx.fillRect(198, -158, 10, 142);
+      ctx.fillRect(230, -132, 8, 116);
+      const autumnPatches = [
+        [204 + sway, -188, 36, '#9a4618'],
+        [182 + sway, -158, 28, '#b45309'],
+        [228 + sway, -152, 32, '#c26218'],
+        [242 + sway, -126, 26, '#78350f']
+      ];
+      for (let ap = 0; ap < autumnPatches.length; ap++) {
+        ctx.fillStyle = autumnPatches[ap][3];
+        ctx.beginPath();
+        ctx.arc(autumnPatches[ap][0], autumnPatches[ap][1], autumnPatches[ap][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Farol negro clásico esbelto con brazo curvo superior
+      const fx = 162;
+      const fTop = -244;
+      if (d > 0.25) {
+        const fg = ctx.createRadialGradient(fx + 14, fTop + 14, 3, fx + 14, fTop + 14, 54);
+        fg.addColorStop(0.0, `rgba(254, 240, 138, ${(0.28 + d * 0.42).toFixed(2)})`);
+        fg.addColorStop(1.0, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(fx + 14, fTop + 14, 54, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(fx - 2.5, fTop, 5, 228);
+      ctx.fillRect(fx - 6, -34, 12, 18);
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(fx, fTop + 6);
+      ctx.quadraticCurveTo(fx + 10, fTop - 10, fx + 18, fTop + 4);
+      ctx.stroke();
+      ctx.fillStyle = d > 0.35 ? '#fef08a' : '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(fx + 18, fTop + 10, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 7 (Tramo 7 · Bellavista) — Postales Nocturnas/Tardías de Bellavista
+     * ("EL OTRO SITIO" / "JAMMIN' CLUB", ref. lastarria):
+     * Bloque contiguo de fachadas coloniales en durazno pastel y amarillo brillante con molduras
+     * y ventanales verde esmeralda profundo, mural colorido de personajes/café-bar en planta baja,
+     * letrero colgante vintage "EL OTRO SITIO" y marquesina musical superior "JAMMIN' CLUB".
+     */
+    static drawBellavistaOtroSitioJamminHD(ctx, cx, groundY, time = 0, scale = 1, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      const d = Math.max(0, Math.min(1, Number.isFinite(duskMix) ? duskMix : 0));
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. BLOQUE IZQUIERDO — FACHADA COLONIAL DURAZNO PASTEL ("EL OTRO SITIO")
+      ctx.fillStyle = '#e5aa96';
+      ctx.fillRect(-252, -284, 294, 284);
+      // Moldura y cornisa superior en verde esmeralda profundo (#0f5c53)
+      ctx.fillStyle = '#0f5c53';
+      ctx.fillRect(-254, -288, 298, 12);
+      ctx.fillRect(-252, -162, 294, 14);
+      ctx.fillStyle = '#17756a';
+      ctx.fillRect(-252, -156, 294, 4);
+      // Zócalo verde esmeralda continuo en la base
+      ctx.fillStyle = '#0d4f47';
+      ctx.fillRect(-252, -14, 294, 14);
+
+      // Ventanales superiores en verde esmeralda profundo con persianas/balcones
+      const upperWinsL = [-212, -148, -84, -18];
+      for (let i = 0; i < upperWinsL.length; i++) {
+        const wx = upperWinsL[i];
+        ctx.fillStyle = '#0f5c53';
+        ctx.fillRect(wx - 4, -264, 34, 84);
+        ctx.fillStyle = d > 0.45 ? '#4e3f30' : '#1e293b';
+        ctx.fillRect(wx, -258, 26, 70);
+        if (d > 0.4 && i % 2 === 1) {
+          ctx.fillStyle = `rgba(254, 215, 128, ${(0.22 + d * 0.34).toFixed(2)})`;
+          ctx.fillRect(wx + 3, -254, 20, 46);
+        }
+        // Balconcillo de hierro oscuro
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.3;
+        ctx.strokeRect(wx - 2, -206, 30, 22);
+      }
+
+      // 2. MURAL COLORIDO DE PERSONAJES Y ESCENAS DE CAFÉ/BAR EN PLANTA BAJA
+      // Fondo del mural (franja inferior completa entre puertas y ventanas esmeralda)
+      const muralGrad = ctx.createLinearGradient(-242, -146, 36, -16);
+      muralGrad.addColorStop(0.0, '#1e3a5f');
+      muralGrad.addColorStop(0.35, '#9a3412');
+      muralGrad.addColorStop(0.68, '#d97706');
+      muralGrad.addColorStop(1.0, '#312e81');
+      ctx.fillStyle = muralGrad;
+      ctx.fillRect(-242, -146, 276, 132);
+
+      // Escenas pictóricas estilizadas 16-bit de clientes, mozos, mesas y botellas
+      const muralPanels = [
+        { x: -206, col: '#f59e0b', accent: '#38bdf8' },
+        { x: -136, col: '#f43f5e', accent: '#fde047' },
+        { x: -34, col: '#38bdf8', accent: '#fb923c' },
+        { x: 6, col: '#a855f7', accent: '#facc15' }
+      ];
+      for (let mp = 0; mp < muralPanels.length; mp++) {
+        const p = muralPanels[mp];
+        // Halo pictórico + siluetas de comensales/músicos
+        ctx.fillStyle = p.col;
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(p.x, -138, 28, 114);
+        ctx.globalAlpha = 1;
+        // Personaje estilizado pintado (cabeza + chaqueta + mesa)
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(p.x + 14, -98, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = p.accent;
+        ctx.fillRect(p.x + 7, -90, 14, 24);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(p.x + 4, -64, 20, 4);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(p.x + 11, -76, 4, 12); // Botella de vino/cerveza
+      }
+
+      // Marcos verde esmeralda profundo de puertas y ventanas de planta baja
+      const lowerOpenings = [
+        { x: -242, w: 32, h: 132, door: true },
+        { x: -172, w: 32, h: 112, door: false },
+        { x: -96, w: 40, h: 132, door: true },
+        { x: -18, w: 28, h: 112, door: false }
+      ];
+      for (let lo = 0; lo < lowerOpenings.length; lo++) {
+        const op = lowerOpenings[lo];
+        ctx.fillStyle = '#0f5c53';
+        ctx.fillRect(op.x - 4, -148, op.w + 8, op.h + 4);
+        ctx.fillStyle = op.door ? '#1c1917' : '#263440';
+        ctx.fillRect(op.x, -142, op.w, op.h - 4);
+        if (op.door) {
+          // Figura pintada simpática de mozo con camisa azul junto a la puerta (ref. lastarria)
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(op.x + 6, -68, 14, 24);
+          ctx.fillStyle = '#f5cfa8';
+          ctx.beginPath();
+          ctx.arc(op.x + 13, -75, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 3. LETRERO COLGANTE DE HIERRO FORJADO ESTILO VINTAGE "EL OTRO SITIO"
+      const signX = -46;
+      const signY = -200;
+      // Barra horizontal de hierro forjado + tirantes
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-104, -228);
+      ctx.lineTo(14, -242);
+      ctx.moveTo(signX - 16, -234);
+      ctx.lineTo(signX - 16, signY - 22);
+      ctx.moveTo(signX + 16, -237);
+      ctx.lineTo(signX + 16, signY - 22);
+      ctx.stroke();
+      // Halo cálido nocturno/tardío iluminando el letrero
+      const signGlow = ctx.createRadialGradient(signX, signY, 6, signX, signY, 54);
+      signGlow.addColorStop(0.0, `rgba(254, 240, 138, ${(0.22 + d * 0.36).toFixed(2)})`);
+      signGlow.addColorStop(1.0, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = signGlow;
+      ctx.beginPath();
+      ctx.arc(signX, signY, 54, 0, Math.PI * 2);
+      ctx.fill();
+      // Silueta festoneada en hierro oscuro + placa crema
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(signX, signY - 12, 20, 0, Math.PI * 2);
+      ctx.arc(signX - 16, signY + 4, 17, 0, Math.PI * 2);
+      ctx.arc(signX + 16, signY + 4, 17, 0, Math.PI * 2);
+      ctx.arc(signX, signY + 12, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8f5ec';
+      ctx.beginPath();
+      ctx.arc(signX, signY - 12, 16, 0, Math.PI * 2);
+      ctx.arc(signX - 15, signY + 4, 13.5, 0, Math.PI * 2);
+      ctx.arc(signX + 15, signY + 4, 13.5, 0, Math.PI * 2);
+      ctx.arc(signX, signY + 11, 14.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#18181b';
+      ctx.font = 'bold 8px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('EL', signX, signY - 11);
+      ctx.fillText('OTRO', signX, signY + 1);
+      ctx.fillText('SITIO', signX, signY + 12);
+
+      // 4. BLOQUE DERECHO — FACHADA AMARILLO BRILLANTE + MARQUESINA MUSICAL "JAMMIN' CLUB"
+      ctx.fillStyle = '#dfb524';
+      ctx.fillRect(42, -278, 210, 278);
+      ctx.fillStyle = '#c59c18';
+      ctx.fillRect(236, -278, 16, 278);
+      ctx.fillStyle = '#0f5c53';
+      ctx.fillRect(42, -14, 210, 14);
+
+      // Ventanales altos verde esmeralda profundo en la fachada amarilla
+      const yellowWins = [60, 110, 162, 206];
+      for (let yw = 0; yw < yellowWins.length; yw++) {
+        const wx = yellowWins[yw];
+        ctx.fillStyle = '#0f5c53';
+        ctx.fillRect(wx - 3, -248, 28, 74);
+        ctx.fillStyle = '#1e3a3a';
+        ctx.fillRect(wx, -244, 22, 66);
+      }
+
+      // Franja/toldo rojizo-terracota de club nocturno a media altura
+      ctx.fillStyle = '#c2410c';
+      ctx.fillRect(44, -158, 206, 36);
+      ctx.fillStyle = '#ea580c';
+      ctx.fillRect(44, -154, 206, 24);
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(44, -124, 206, 6);
+      // Decoración musical en la franja del club
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LIVE JAZZ & BLUES', 148, -138);
+
+      // Puertas y pósteres oscuros en planta baja de Jammin' Club
+      ctx.fillStyle = '#0f5c53';
+      ctx.fillRect(58, -118, 26, 108);
+      ctx.fillRect(142, -118, 34, 108);
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(146, -112, 26, 100);
+      ctx.fillRect(198, -112, 34, 102);
+
+      // MARQUESINA SUPERIOR MUSICAL "JAMMIN' CLUB" (ref. lastarria)
+      const mqGlow = ctx.createRadialGradient(148, -296, 12, 148, -296, 98);
+      mqGlow.addColorStop(0.0, `rgba(56, 189, 248, ${(0.18 + d * 0.28).toFixed(2)})`);
+      mqGlow.addColorStop(1.0, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = mqGlow;
+      ctx.beginPath();
+      ctx.arc(148, -296, 98, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#172554';
+      ctx.fillRect(42, -320, 210, 44);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(44, -318, 206, 40);
+      // Letras retro musicales con sombra cálida
+      ctx.font = 'bold 21px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText("JAMMIN' CLUB", 149, -289);
+      ctx.fillStyle = '#67e8f9';
+      ctx.fillText("JAMMIN' CLUB", 147, -291);
+
+      // 5. ÁRBOL VERDE EN PRIMER PLANO IZQUIERDO + FAROL NEGRO ENCENDIDO EN BELLAVISTA
+      const sway = Math.sin(t * 1.4 + 0.4) * 2.2;
+      ctx.fillStyle = '#4b3b2d';
+      ctx.fillRect(-194, -186, 10, 186);
+      const bTree = [
+        [-190 + sway, -222, 40, '#36682c'],
+        [-154 + sway, -210, 34, '#4b8234'],
+        [-216 + sway, -200, 32, '#285225']
+      ];
+      for (let bt = 0; bt < bTree.length; bt++) {
+        ctx.fillStyle = bTree[bt][3];
+        ctx.beginPath();
+        ctx.arc(bTree[bt][0], bTree[bt][1], bTree[bt][2], 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Farol negro clásico delante de Jammin' Club con halo dorado cálido
+      const lx = 134;
+      const ly = -210;
+      const lGlow = ctx.createRadialGradient(lx + 14, ly + 8, 3, lx + 14, ly + 8, 52);
+      lGlow.addColorStop(0.0, `rgba(254, 240, 138, ${(0.34 + d * 0.42).toFixed(2)})`);
+      lGlow.addColorStop(1.0, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = lGlow;
+      ctx.beginPath();
+      ctx.arc(lx + 14, ly + 8, 52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(lx - 2, ly, 4.5, 210);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly + 6);
+      ctx.quadraticCurveTo(lx + 8, ly - 8, lx + 16, ly + 4);
+      ctx.stroke();
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(lx + 16, ly + 9, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * HITO 8 (Tramo 8 · Cierre del recorrido) — Casona Amarilla con Mural y Bajada/Tobogán Urbano
+     * (ref. lastarria 6):
+     * Casona pintoresca de varios pisos en amarillo intenso con balcones de hierro y ventanas de
+     * marcos blancos muy definidos, asentada sobre un zócalo de muro cubierto de murales multicolores
+     * y atravesada por una rampa/tobogán metálico diagonal con baranda.
+     */
+    static drawBellavistaYellowHouseSlideHD(ctx, cx, groundY, time = 0, scale = 1, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+      const d = Math.max(0, Math.min(1, Number.isFinite(duskMix) ? duskMix : 0));
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. ZÓCALO DE MURO CUBIERTO DE MURALES MULTICOLORES (base de la casona amarilla)
+      ctx.fillStyle = '#e5e0d8';
+      ctx.fillRect(-252, -112, 386, 112);
+      // Explosión expresiva 16-bit de parches de mural multicolor (azul, turquesa, rojo, oro, verde, magenta)
+      const muralSplashes = [
+        [-248, -108, 66, 98, '#3b82f6'],
+        [-198, -96, 58, 86, '#facc15'],
+        [-144, -106, 62, 96, '#ec4899'],
+        [-94, -92, 68, 84, '#10b981'],
+        [-38, -104, 62, 94, '#f97316'],
+        [14, -98, 56, 88, '#06b6d4'],
+        [62, -104, 64, 96, '#8b5cf6']
+      ];
+      for (let ms = 0; ms < muralSplashes.length; ms++) {
+        const sp = muralSplashes[ms];
+        ctx.fillStyle = sp[4];
+        ctx.globalAlpha = 0.62;
+        ctx.beginPath();
+        ctx.ellipse(sp[0] + sp[2] * 0.5, sp[1] + sp[3] * 0.5, sp[2] * 0.54, sp[3] * 0.46, (ms % 3 - 1) * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // Contornos gráficos y detalles de arte urbano en el muro
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.48)';
+      ctx.lineWidth = 1.4;
+      for (let gx = -224; gx <= 92; gx += 48) {
+        ctx.beginPath();
+        ctx.arc(gx, -58 + (gx % 18), 14, 0, Math.PI * 1.4);
+        ctx.stroke();
+      }
+      // Vano oscuro de entrada bajo el mirador izquierdo
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(-194, -84, 34, 84);
+      // Pilares oscuros metálicos sosteniendo el cuerpo saliente del mirador amarillo
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-204, -138, 6, 138);
+      ctx.fillRect(-132, -138, 6, 138);
+
+      // 2. CASONA PINTORESCA DE VARIOS PISOS EN AMARILLO INTENSO CON MARCOS BLANCOS Y BALCONES DE HIERRO
+      const yWallGrad = ctx.createLinearGradient(-238, -324, 96, -108);
+      yWallGrad.addColorStop(0.0, '#eab308');
+      yWallGrad.addColorStop(0.55, '#f5c518');
+      yWallGrad.addColorStop(1.0, '#d49a06');
+      ctx.fillStyle = yWallGrad;
+      // Cuerpo trasero/alto de 3 niveles
+      ctx.fillRect(-236, -314, 326, 202);
+      // Escalón lateral derecho más esbelto
+      ctx.fillStyle = '#e5b20e';
+      ctx.fillRect(58, -264, 48, 152);
+      // Cornisas y aleros blancos muy nítidos (firma visual de ref. lastarria 6)
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-242, -318, 338, 8);
+      ctx.fillRect(-240, -252, 332, 6);
+      ctx.fillRect(-240, -172, 336, 7);
+      ctx.fillRect(-244, -114, 356, 7);
+
+      // Mirador saliente (bay window) en amarillo intenso con tinglado y marcos blancos
+      ctx.fillStyle = '#d99e08';
+      ctx.fillRect(-208, -246, 108, 114);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-204, -246, 72, 112);
+      // Líneas finas de revestimiento bajo el mirador
+      ctx.strokeStyle = 'rgba(133, 77, 14, 0.32)';
+      ctx.lineWidth = 1;
+      for (let cy = -164; cy < -134; cy += 6) {
+        ctx.beginPath();
+        ctx.moveTo(-208, cy);
+        ctx.lineTo(-100, cy);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-212, -252, 116, 7);
+      ctx.fillRect(-212, -134, 116, 6);
+
+      // Helper interno: ventana con marco blanco muy definido y cuarterones
+      const drawWhiteFrameWin = (wx, wy, ww, wh, cols, rows) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+        ctx.fillStyle = d > 0.45 ? '#5b4b3e' : '#475569';
+        ctx.fillRect(wx, wy, ww, wh);
+        if (d > 0.35) {
+          ctx.fillStyle = `rgba(254, 240, 138, ${(0.22 + d * 0.34).toFixed(2)})`;
+          ctx.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
+        }
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        for (let c = 1; c < cols; c++) {
+          const lx = wx + (ww * c) / cols;
+          ctx.beginPath();
+          ctx.moveTo(lx, wy);
+          ctx.lineTo(lx, wy + wh);
+          ctx.stroke();
+        }
+        for (let r = 1; r < rows; r++) {
+          const ly = wy + (wh * r) / rows;
+          ctx.beginPath();
+          ctx.moveTo(wx, ly);
+          ctx.lineTo(wx + ww, ly);
+          ctx.stroke();
+        }
+      };
+
+      // Ventanas superiores (piso 3)
+      drawWhiteFrameWin(-216, -304, 34, 42, 2, 3);
+      drawWhiteFrameWin(-124, -306, 36, 44, 2, 3);
+      drawWhiteFrameWin(-18, -304, 34, 46, 2, 3);
+      // Ventanas del mirador saliente (piso 2)
+      drawWhiteFrameWin(-194, -238, 46, 62, 3, 4);
+      drawWhiteFrameWin(-136, -234, 28, 56, 2, 4);
+      // Ventanal terraza central + piso derecho
+      drawWhiteFrameWin(-42, -236, 42, 62, 2, 4);
+      drawWhiteFrameWin(22, -234, 26, 56, 2, 3);
+      drawWhiteFrameWin(68, -210, 22, 48, 2, 3);
+      drawWhiteFrameWin(68, -156, 22, 40, 2, 3);
+
+      // Balcones de hierro forjado negro (piso 3 y piso 2)
+      const drawIronBalcony = (bx, by, bw, bh) => {
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 1.7;
+        ctx.strokeRect(bx, by, bw, bh);
+        for (let ix = bx + 7; ix < bx + bw; ix += 7) {
+          ctx.beginPath();
+          ctx.moveTo(ix, by);
+          ctx.lineTo(ix, by + bh);
+          ctx.stroke();
+        }
+      };
+      drawIronBalcony(-232, -280, 56, 26);
+      drawIronBalcony(-46, -284, 72, 28);
+      drawIronBalcony(-86, -198, 92, 26);
+      // Pequeña banderola azul ondeando en el balcón derecho (ref. lastarria 6)
+      const fw = Math.sin(t * 3.2) * 2;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(98, -142);
+      ctx.lineTo(124, -170);
+      ctx.stroke();
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.moveTo(120, -166);
+      ctx.lineTo(116, -144 + fw);
+      ctx.lineTo(106, -150 + fw * 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. RAMPA / TOBOGÁN METÁLICO DIAGONAL CON BARANDA EN PRIMER/SEGUNDO PLANO DECORATIVO
+      // Torre / plataforma elevada de madera y acero a la derecha donde inicia el tobogán
+      ctx.fillStyle = '#785a3d';
+      ctx.fillRect(198, -242, 12, 242);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(192, -184, 58, 8);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(194, -214, 48, 30);
+
+      // Muro lateral decorativo con mural debajo de la rampa
+      const slideGrad = ctx.createLinearGradient(16, -8, 248, -188);
+      slideGrad.addColorStop(0.0, '#eab308');
+      slideGrad.addColorStop(0.5, '#f97316');
+      slideGrad.addColorStop(1.0, '#3b82f6');
+      ctx.fillStyle = slideGrad;
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.moveTo(28, 0);
+      ctx.lineTo(250, -172);
+      ctx.lineTo(250, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Pilares oscuros bajo la rampa metálica
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(116, -84, 8, 84);
+      ctx.fillRect(184, -138, 8, 138);
+
+      // Canal metálico diagonal del tobogán urbano (acero cepillado con brillo especular)
+      const metalGrad = ctx.createLinearGradient(14, -20, 248, -196);
+      metalGrad.addColorStop(0.0, '#475569');
+      metalGrad.addColorStop(0.35, '#cbd5e1');
+      metalGrad.addColorStop(0.65, '#f1f5f9');
+      metalGrad.addColorStop(1.0, '#64748b');
+      ctx.fillStyle = metalGrad;
+      ctx.beginPath();
+      ctx.moveTo(2, -10);
+      ctx.lineTo(246, -196);
+      ctx.lineTo(256, -182);
+      ctx.lineTo(24, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Costado oscuro del canal + línea de brillo metálico central
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(2, -10);
+      ctx.lineTo(246, -196);
+      ctx.moveTo(24, 0);
+      ctx.lineTo(256, -182);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(14, -6);
+      ctx.lineTo(250, -189);
+      ctx.stroke();
+
+      // Baranda protectora metálica acompañando la bajada diagonal
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(8, -26);
+      ctx.lineTo(246, -210);
+      for (let st = 0; st <= 5; st++) {
+        const u = st / 5;
+        const px = 14 + u * 228;
+        const py = -14 - u * 176;
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, py - 18);
+      }
+      ctx.stroke();
+
+      // Ramita alta con hojitas doradas en el ángulo superior derecho (ref. lastarria 6)
+      const bSway = Math.sin(t * 1.6) * 2;
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(256, -326);
+      ctx.quadraticCurveTo(212, -296, 152 + bSway, -284);
+      ctx.stroke();
+      ctx.fillStyle = '#ca8a04';
+      const leaves = [[164, -286], [184, -292], [206, -304], [228, -312], [192, -282]];
+      for (let lv = 0; lv < leaves.length; lv++) {
+        ctx.beginPath();
+        ctx.ellipse(leaves[lv][0] + bSway, leaves[lv][1], 5, 2.6, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 3 (Detalle callejero cercano — parallax medio-rápido pf = 0.84):
+     * Faroles negros clásicos con halo de luz cálida, copas y troncos de plátanos orientales,
+     * barandas de hierro forjado, bicicleteros, sombrillas/mesas de terraza y vereda adoquinada
+     * dibujados 100 % sólidos en colores 16-bit (globalAlpha = 1.0, sin transparencia fantasma).
+     */
+    static drawLastarriaBellavistaStreetForegroundHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0, duskMix = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const d = Math.max(0, Math.min(1, Number.isFinite(duskMix) ? duskMix : 0));
+      const pfNear = 0.84;
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+
+      // 1. Franja baja continua de adoquines santiaguinos y acentos discretos de mosaico (colores sólidos)
+      const curbSpan = 420;
+      const curbOff = -(((cam * pfNear) % curbSpan + curbSpan) % curbSpan);
+      ctx.fillStyle = '#4a484e';
+      ctx.fillRect(0, groundLineY - 12, w, 12);
+      ctx.fillStyle = '#9f9992';
+      ctx.fillRect(0, groundLineY - 14, w, 2.5);
+      // Juntas de adoquines
+      ctx.strokeStyle = '#332f2e';
+      ctx.lineWidth = 1;
+      for (let sx = curbOff; sx < w + curbSpan; sx += 28) {
+        ctx.beginPath();
+        ctx.moveTo(sx, groundLineY - 12);
+        ctx.lineTo(sx, groundLineY);
+        ctx.stroke();
+      }
+      // Franja de mosaicos coloridos al entrar en Bellavista (prog > 0.42, tonos armónicos sólidos)
+      if (prog > 0.42) {
+        const mosCols = ['#0e8aa3', '#b94a7b', '#c49a24', '#1f8d65', '#3b6db8'];
+        for (let mx = curbOff; mx < w + curbSpan; mx += 70) {
+          for (let ti = 0; ti < 5; ti++) {
+            ctx.fillStyle = mosCols[ti];
+            ctx.fillRect(mx + ti * 6, groundLineY - 9, 5, 4);
+          }
+        }
+      }
+
+      // 2. Mobiliario urbano 100 % opaco (faroles, plátanos orientales, rejas, bicicletero, sombrillas de terraza)
+      // Apoyado firmemente sobre la vereda y en paleta armónica contenida para no competir con el gameplay.
+      const propSpan = 920;
+      const propOff = -(((cam * pfNear) % propSpan + propSpan) % propSpan);
+      const sway = Math.sin(t * 1.4) * 2.2;
+      const sidewalkY = groundLineY - 10;
+
+      for (let px = propOff - 140; px < w + 260; px += propSpan) {
+        // Tramo corto de baranda de hierro forjado (sólida)
+        const railX = px + 44;
+        if (railX + 120 > -20 && railX < w + 20) {
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(railX, sidewalkY - 18);
+          ctx.lineTo(railX + 112, sidewalkY - 18);
+          ctx.moveTo(railX, sidewalkY - 10);
+          ctx.lineTo(railX + 112, sidewalkY - 10);
+          for (let rx = railX; rx <= railX + 112; rx += 14) {
+            ctx.moveTo(rx, sidewalkY - 18);
+            ctx.lineTo(rx, sidewalkY);
+          }
+          ctx.stroke();
+        }
+
+        // Farol negro clásico: únicamente el halo cálido alrededor de la lámpara mantiene alpha suave;
+        // el poste, base, brazo y lámpara se dibujan 100 % sólidos (globalAlpha = 1.0).
+        const lampX = px + 236;
+        if (lampX > -60 && lampX < w + 60) {
+          const haloAlpha = 0.16 + d * 0.36;
+          const haloR = 30 + d * 18;
+          const glow = ctx.createRadialGradient(lampX, sidewalkY - 94, 2, lampX, sidewalkY - 94, haloR);
+          glow.addColorStop(0.0, `rgba(254, 240, 138, ${haloAlpha.toFixed(2)})`);
+          glow.addColorStop(0.55, `rgba(251, 191, 36, ${(haloAlpha * 0.45).toFixed(2)})`);
+          glow.addColorStop(1.0, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lampX, sidewalkY - 94, haloR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = 1;
+          // Base de hierro fundido firmemente apoyada en vereda + poste sólido
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(lampX - 6, sidewalkY - 14, 12, 14);
+          ctx.fillRect(lampX - 2.5, sidewalkY - 88, 5, 76);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(lampX - 1.5, sidewalkY - 86, 1.5, 72);
+          // Armazón y capucha superior del farol
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(lampX - 7, sidewalkY - 101, 14, 3);
+          ctx.beginPath();
+          ctx.moveTo(lampX - 6, sidewalkY - 101);
+          ctx.lineTo(lampX, sidewalkY - 106);
+          ctx.lineTo(lampX + 6, sidewalkY - 101);
+          ctx.closePath();
+          ctx.fill();
+          // Globo de la lámpara sólido
+          ctx.fillStyle = d > 0.35 ? '#fef08a' : '#f1f5f9';
+          ctx.beginPath();
+          ctx.arc(lampX, sidewalkY - 94, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Bicicletero urbano sólido apoyado en la vereda
+        const rackX = px + 398;
+        if (rackX > -50 && rackX < w + 50) {
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2.1;
+          for (let b = 0; b < 3; b++) {
+            const bx = rackX + b * 18;
+            ctx.beginPath();
+            ctx.arc(bx, sidewalkY - 10, 7, Math.PI, 0);
+            ctx.moveTo(bx - 7, sidewalkY - 10);
+            ctx.lineTo(bx - 7, sidewalkY);
+            ctx.moveTo(bx + 7, sidewalkY - 10);
+            ctx.lineTo(bx + 7, sidewalkY);
+            ctx.stroke();
+          }
+        }
+
+        // Sombrilla/toldo de terraza bohemia con mesa y sillas (100 % opacos, apoyados en la vereda)
+        const umbX = px + 568;
+        if (umbX > -60 && umbX < w + 60) {
+          ctx.globalAlpha = 1;
+          // Base metálica + mástil sólido apoyado en vereda
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(umbX - 7, sidewalkY - 3, 14, 3);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(umbX - 1.5, sidewalkY - 62, 3, 59);
+          // Mesa y sillas discretas apoyadas en la vereda
+          ctx.fillStyle = '#5c3a21';
+          ctx.fillRect(umbX - 15, sidewalkY - 22, 30, 4);
+          ctx.fillStyle = '#3b2416';
+          ctx.fillRect(umbX - 2, sidewalkY - 18, 4, 18);
+          ctx.fillRect(umbX - 23, sidewalkY - 16, 7, 16);
+          ctx.fillRect(umbX + 16, sidewalkY - 16, 7, 16);
+          // Lona sólida de sombrilla (paleta crema/marfil apagada para armonía sin transparencia)
+          ctx.fillStyle = d > 0.5 ? '#e4cf9f' : '#dce3eb';
+          ctx.beginPath();
+          ctx.moveTo(umbX, sidewalkY - 78);
+          ctx.lineTo(umbX - 31, sidewalkY - 60);
+          ctx.lineTo(umbX + 31, sidewalkY - 60);
+          ctx.closePath();
+          ctx.fill();
+          // Pliegue sombreado derecho de la lona (sólido)
+          ctx.fillStyle = d > 0.5 ? '#c7af7a' : '#b7c2ce';
+          ctx.beginPath();
+          ctx.moveTo(umbX, sidewalkY - 78);
+          ctx.lineTo(umbX + 6, sidewalkY - 60);
+          ctx.lineTo(umbX + 31, sidewalkY - 60);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(umbX, sidewalkY - 78);
+          ctx.lineTo(umbX - 31, sidewalkY - 60);
+          ctx.lineTo(umbX + 31, sidewalkY - 60);
+          ctx.closePath();
+          ctx.stroke();
+        }
+
+        // Tronco y copa de plátano oriental 100 % opacos (paleta natural contenida, base firme en vereda)
+        const treeX = px + 762;
+        if (treeX > -90 && treeX < w + 90) {
+          ctx.globalAlpha = 1;
+          // Alcorque de piedra en vereda + tronco sólido con sombra lateral
+          ctx.fillStyle = '#57534e';
+          ctx.fillRect(treeX - 11, sidewalkY - 3, 22, 4);
+          ctx.fillStyle = '#5c4b3c';
+          ctx.fillRect(treeX - 5, sidewalkY - 130, 10, 127);
+          ctx.fillStyle = '#43352a';
+          ctx.fillRect(treeX + 1, sidewalkY - 128, 4, 125);
+          // Ramas principales sosteniendo la copa
+          ctx.strokeStyle = '#43352a';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(treeX, sidewalkY - 112);
+          ctx.lineTo(treeX - 16 + sway * 0.4, sidewalkY - 134);
+          ctx.moveTo(treeX, sidewalkY - 116);
+          ctx.lineTo(treeX + 16 + sway * 0.4, sidewalkY - 136);
+          ctx.stroke();
+          // Copa frondosa 100 % opaca (sin transparencia fantasma sobre los edificios)
+          ctx.fillStyle = d > 0.5 ? '#263d23' : '#2c5127';
+          ctx.beginPath();
+          ctx.arc(treeX - 24 + sway, sidewalkY - 138, 25, 0, Math.PI * 2);
+          ctx.arc(treeX + 24 + sway, sidewalkY - 138, 25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = d > 0.5 ? '#35542d' : '#3e6a32';
+          ctx.beginPath();
+          ctx.arc(treeX + sway, sidewalkY - 152, 35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = d > 0.5 ? '#486839' : '#537e3f';
+          ctx.beginPath();
+          ctx.arc(treeX - 8 + sway, sidewalkY - 160, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SANTIAGO ZONA 4 — COSTANERA CENTER Y CORDILLERA DE LOS ANDES (NOCHE 16-BIT)
+    // Renderer nocturno dedicado exclusivamente a `ch_santiago_costanera` (width 7600).
+    // Arquitectura de 4 capas progresivas (Sanhattan luminoso -> Alta Cordillera estrellada)
+    // basada en las 8 referencias visuales, con contraste blindado para el gameplay y
+    // tablas estáticas precomputadas (cero allocaciones por frame a 60 FPS).
+    // =========================================================================
+
+    /**
+     * Capa 0 — Cielo nocturno andino progresivo y atmósfera (Sanhattan -> Alta Cordillera).
+     * Transiciona de cielo urbano humo/azul-negro con leve resplandor cálido en el horizonte
+     * hacia azul índigo y azul pizarra lunar, culminando en cielo estrellado limpio y nítido
+     * con tenue resplandor turquesa rasante en el horizonte lejano (ref. costanera center 7).
+     */
+    static drawCostaneraAndesSkyHD(ctx, cameraX, w, h, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+
+      const lerpCh = (a, b, f) => Math.round(a + (b - a) * f);
+      const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+      const smooth = (v) => {
+        const c = clamp01(v);
+        return c * c * (3 - 2 * c);
+      };
+
+      // Pesos de fase nocturna a lo largo del recorrido:
+      // 0.00..0.38: Noche urbana Sanhattan/Costanera (humo oscuro + leve aura cálida)
+      // 0.38..0.68: Índigo andino profundo (ciudad ámbar + Andes rosados/plateados)
+      // 0.68..0.86: Azul pizarra lunar (sector Superluna)
+      // 0.86..1.00: Negro-azulado alpino cristalino con resplandor turquesa rasante
+      const wIndigo = smooth((prog - 0.28) / 0.24) * (1 - smooth((prog - 0.64) / 0.16));
+      const wLunar = smooth((prog - 0.60) / 0.16) * (1 - smooth((prog - 0.82) / 0.14));
+      const wAlpine = smooth((prog - 0.78) / 0.18);
+      const wCity = Math.max(0, 1 - wIndigo - wLunar - wAlpine);
+
+      const mix4 = (c0, c1, c2, c3) => {
+        const r = Math.round(c0[0] * wCity + c1[0] * wIndigo + c2[0] * wLunar + c3[0] * wAlpine);
+        const g = Math.round(c0[1] * wCity + c1[1] * wIndigo + c2[1] * wLunar + c3[1] * wAlpine);
+        const b = Math.round(c0[2] * wCity + c1[2] * wIndigo + c2[2] * wLunar + c3[2] * wAlpine);
+        return `rgb(${r},${g},${b})`;
+      };
+
+      ctx.save();
+
+      // Gradiente principal del cielo nocturno
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      skyGrad.addColorStop(0.0, mix4([9, 11, 20], [11, 18, 42], [22, 39, 60], [5, 9, 15]));
+      skyGrad.addColorStop(0.35, mix4([18, 22, 36], [22, 34, 68], [36, 58, 84], [10, 19, 28]));
+      skyGrad.addColorStop(0.68, mix4([34, 34, 48], [36, 48, 84], [52, 78, 106], [15, 31, 40]));
+      skyGrad.addColorStop(0.88, mix4([58, 48, 52], [44, 52, 78], [58, 80, 102], [22, 48, 54]));
+      skyGrad.addColorStop(1.0, mix4([36, 28, 32], [18, 24, 42], [26, 36, 52], [10, 18, 24]));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Leve resplandor urbano cálido en el horizonte durante la primera mitad (Sanhattan / Santiago)
+      const cityGlowAlpha = (1 - smooth((prog - 0.36) / 0.28)) * 0.28;
+      if (cityGlowAlpha > 0.01) {
+        const urbanMist = ctx.createLinearGradient(0, h * 0.48, 0, h * 0.90);
+        urbanMist.addColorStop(0.0, 'rgba(217, 138, 84, 0)');
+        urbanMist.addColorStop(0.55, `rgba(217, 138, 84, ${(cityGlowAlpha * 0.52).toFixed(3)})`);
+        urbanMist.addColorStop(1.0, `rgba(245, 168, 92, ${cityGlowAlpha.toFixed(3)})`);
+        ctx.fillStyle = urbanMist;
+        ctx.fillRect(0, h * 0.48, w, h * 0.42);
+      }
+
+      // Tenue resplandor turquesa rasante en el horizonte lejano al acercarse a la Alta Cordillera (ref. costanera center 7)
+      const turqAlpha = smooth((prog - 0.72) / 0.22) * 0.26;
+      if (turqAlpha > 0.01) {
+        const turqGlow = ctx.createRadialGradient(w * 0.16, h * 0.78, 12, w * 0.16, h * 0.78, w * 0.56);
+        turqGlow.addColorStop(0.0, `rgba(116, 198, 184, ${turqAlpha.toFixed(3)})`);
+        turqGlow.addColorStop(0.42, `rgba(45, 138, 140, ${(turqAlpha * 0.56).toFixed(3)})`);
+        turqGlow.addColorStop(1.0, 'rgba(10, 26, 36, 0)');
+        ctx.fillStyle = turqGlow;
+        ctx.fillRect(0, h * 0.36, w, h * 0.54);
+      }
+
+      // Campo estelar andino nítido en 16-bit (tenue sobre ciudad iluminada -> cristalino en alta cordillera)
+      const stars = SpriteBank._COSTANERA_STARS;
+      if (stars) {
+        const starSpan = 1440;
+        const starOff = -(((cam * 0.022) % starSpan + starSpan) % starSpan);
+        const skyClarity = 0.24 + smooth((prog - 0.18) / 0.62) * 0.76;
+        const lunarDim = 1 - wLunar * 0.28; // Luz de superluna atenúa levemente las estrellas más débiles
+        const baseVis = skyClarity * lunarDim;
+
+        for (let i = 0; i < stars.length; i++) {
+          const st = stars[i];
+          if (st[4] > baseVis + 0.12) continue; // Estrellas tenues aparecen al dejar la polución lumínica
+          let sx = starOff + st[0];
+          if (sx < -4) sx += starSpan;
+          if (sx > w + 4) continue;
+          const sy = st[1];
+          const sz = st[2];
+          const tw = 0.56 + 0.44 * Math.sin(t * st[3] + st[5]);
+          const a = Math.min(0.95, baseVis * tw * st[6]);
+          if (a <= 0.04) continue;
+          ctx.fillStyle = st[7];
+          ctx.globalAlpha = a;
+          ctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
+          // Destello sutil en cruz 16-bit para estrellas de primera magnitud en alta montaña
+          if (sz >= 2 && a > 0.62 && prog > 0.45) {
+            ctx.globalAlpha = a * 0.42;
+            ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 4, 1);
+            ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 4);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Tenues velos de nubes nocturnas altas en parallax muy lento (pf = 0.032)
+      const wisps = SpriteBank._COSTANERA_CLOUDS;
+      if (wisps) {
+        const wispSpan = 1360;
+        const wispOff = -(((cam * 0.032 + t * 2.4) % wispSpan + wispSpan) % wispSpan);
+        const cloudCol = `rgba(${lerpCh(48, 28, wAlpine)},${lerpCh(52, 46, wAlpine)},${lerpCh(72, 62, wAlpine)},0.18)`;
+        ctx.fillStyle = cloudCol;
+        for (let rep = 0; rep < 2; rep++) {
+          const bx = wispOff + rep * wispSpan;
+          for (let i = 0; i < wisps.length; i++) {
+            const c = wisps[i];
+            const cx = bx + c[0];
+            if (cx + c[2] < -20 || cx - c[2] > w + 20) continue;
+            ctx.beginPath();
+            ctx.ellipse(cx, c[1], c[2], c[3], -0.04, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 1 — Muralla colosal de la Cordillera de los Andes y horizonte lejano (parallax muy lento).
+     * Acompaña todo el recorrido creciendo en altura y protagonismo hacia la segunda mitad,
+     * irradiando el halo lunar del sector cordillerano antes del clímax de la Superluna.
+     */
+    static drawCostaneraAndesHorizonHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      void time;
+
+      const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+      const smooth = (v) => {
+        const c = clamp01(v);
+        return c * c * (3 - 2 * c);
+      };
+      const lerpCh = (a, b, f) => Math.round(a + (b - a) * f);
+      const rgbMix = (r1, g1, b1, r2, g2, b2, f) =>
+        `rgb(${lerpCh(r1, r2, f)},${lerpCh(g1, g2, f)},${lerpCh(b1, b2, f)})`;
+
+      const mountainRise = smooth((prog - 0.22) / 0.58); // La cordillera crece en protagonismo al avanzar
+      const roseGlow = smooth((prog - 0.26) / 0.18) * (1 - smooth((prog - 0.50) / 0.16));
+      const silverGlow = smooth((prog - 0.44) / 0.16) * (1 - smooth((prog - 0.72) / 0.16));
+      const lunarAura = smooth((prog - 0.56) / 0.18) * (1 - smooth((prog - 0.88) / 0.12));
+
+      ctx.save();
+
+      // Halo atmosférico suave de la Superluna emergiendo sobre el sector cordillerano lejano
+      if (lunarAura > 0.02) {
+        const moonHaloX = w * (0.78 - (prog - 0.56) * 0.85);
+        const moonHaloY = 178 - mountainRise * 24;
+        const mGlow = ctx.createRadialGradient(moonHaloX, moonHaloY, 20, moonHaloX, moonHaloY, 270);
+        mGlow.addColorStop(0.0, `rgba(244, 236, 214, ${(lunarAura * 0.22).toFixed(3)})`);
+        mGlow.addColorStop(0.45, `rgba(186, 206, 228, ${(lunarAura * 0.11).toFixed(3)})`);
+        mGlow.addColorStop(1.0, 'rgba(30, 48, 72, 0)');
+        ctx.fillStyle = mGlow;
+        ctx.fillRect(0, 0, w, groundLineY);
+      }
+
+      // 1A. Cordón lejano colosal de la Cordillera de los Andes (pf = 0.055)
+      const farPts = SpriteBank._COSTANERA_FAR_ANDES;
+      if (farPts) {
+        const ridgeSpan = 1600;
+        const ridgeOff = -(((cam * 0.055) % ridgeSpan + ridgeSpan) % ridgeSpan);
+        const liftY = mountainRise * 56; // Elevación progresiva hacia la alta cordillera
+
+        const bodyTopCol = roseGlow > 0.25
+          ? rgbMix(42, 48, 76, 118, 92, 118, roseGlow)
+          : (silverGlow > 0.2
+            ? rgbMix(32, 46, 70, 74, 96, 120, silverGlow)
+            : rgbMix(24, 30, 52, 22, 34, 48, mountainRise));
+        const bodyBotCol = rgbMix(14, 18, 32, 11, 17, 26, mountainRise);
+
+        const ridgeGrad = ctx.createLinearGradient(0, 120, 0, groundLineY - 24);
+        ridgeGrad.addColorStop(0.0, bodyTopCol);
+        ridgeGrad.addColorStop(0.55, rgbMix(20, 27, 46, 18, 28, 42, mountainRise));
+        ridgeGrad.addColorStop(1.0, bodyBotCol);
+
+        const snowRimCol = roseGlow > 0.25
+          ? `rgba(236, 192, 206, ${(0.24 + roseGlow * 0.22).toFixed(2)})`
+          : (silverGlow > 0.2
+            ? `rgba(196, 214, 232, ${(0.24 + silverGlow * 0.22).toFixed(2)})`
+            : `rgba(176, 202, 224, ${(0.14 + mountainRise * 0.20).toFixed(2)})`);
+
+        for (let rep = -1; rep <= 1; rep++) {
+          const bx = ridgeOff + rep * ridgeSpan;
+          if (bx + ridgeSpan < -40 || bx > w + 40) continue;
+
+          ctx.fillStyle = ridgeGrad;
+          ctx.beginPath();
+          ctx.moveTo(bx, groundLineY);
+          for (let i = 0; i < farPts.length; i++) {
+            ctx.lineTo(bx + farPts[i][0], farPts[i][1] - liftY);
+          }
+          ctx.lineTo(bx + ridgeSpan, groundLineY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Aristas nevadas iluminadas en las cumbres lejanas (estilo 16-bit limpio)
+          ctx.fillStyle = snowRimCol;
+          for (let i = 1; i < farPts.length - 1; i += 2) {
+            const px = bx + farPts[i][0];
+            const py = farPts[i][1] - liftY;
+            if (px < -70 || px > w + 70) continue;
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px - 34, py + 32);
+            ctx.lineTo(px - 10, py + 24);
+            ctx.lineTo(px + 12, py + 36);
+            ctx.lineTo(px + 32, py + 24);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // 1B. Cordón precordillerano oscuro intermedio (pf = 0.095)
+      const midPts = SpriteBank._COSTANERA_MID_ANDES;
+      if (midPts) {
+        const midSpan = 1440;
+        const midOff = -(((cam * 0.095) % midSpan + midSpan) % midSpan);
+        const midLift = mountainRise * 32;
+        ctx.fillStyle = rgbMix(15, 20, 34, 12, 18, 28, mountainRise);
+        for (let rep = -1; rep <= 1; rep++) {
+          const bx = midOff + rep * midSpan;
+          if (bx + midSpan < -40 || bx > w + 40) continue;
+          ctx.beginPath();
+          ctx.moveTo(bx, groundLineY);
+          for (let i = 0; i < midPts.length; i++) {
+            ctx.lineTo(bx + midPts[i][0], midPts[i][1] - midLift);
+          }
+          ctx.lineTo(bx + midSpan, groundLineY);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // 1C. Horizonte de luces urbanas lejanas de Santiago desvaneciéndose al subir a la cordillera
+      const cityBeltAlpha = (1 - smooth((prog - 0.48) / 0.22));
+      if (cityBeltAlpha > 0.02) {
+        const beltGrad = ctx.createLinearGradient(0, groundLineY - 76, 0, groundLineY);
+        beltGrad.addColorStop(0.0, 'rgba(245, 158, 11, 0)');
+        beltGrad.addColorStop(0.65, `rgba(217, 119, 6, ${(cityBeltAlpha * 0.14).toFixed(3)})`);
+        beltGrad.addColorStop(1.0, `rgba(15, 23, 42, ${(cityBeltAlpha * 0.45).toFixed(3)})`);
+        ctx.fillStyle = beltGrad;
+        ctx.fillRect(0, groundLineY - 76, w, 76);
+
+        const farLights = SpriteBank._COSTANERA_FAR_LIGHTS;
+        if (farLights) {
+          const lSpan = 1120;
+          const lOff = -(((cam * 0.16) % lSpan + lSpan) % lSpan);
+          ctx.globalAlpha = cityBeltAlpha * 0.52;
+          for (let rep = 0; rep < 2; rep++) {
+            const ox = lOff + rep * lSpan;
+            for (let i = 0; i < farLights.length; i++) {
+              const lt = farLights[i];
+              const lx = ox + lt[0];
+              if (lx < -6 || lx > w + 6) continue;
+              ctx.fillStyle = lt[3];
+              ctx.fillRect(Math.round(lx), groundLineY - lt[1], lt[2], 2);
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 1 (Inicio) — Panorama Nocturno de Sanhattan y Río Mapocho (ref. costanera center 1).
+     * Perspectiva nocturna de torres modernas de vidrio con patrones de oficinas iluminadas en
+     * blanco y ámbar, avenidas y puentes serpenteantes del Mapocho con estelas de luces cálidas
+     * y rojas, y mar de luces urbanas extendiéndose hacia el fondo.
+     */
+    static drawCostaneraSanhattanMapochoHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Mar de luces urbanas de Santiago extendiéndose hacia el horizonte nocturno
+      const seaGrad = ctx.createLinearGradient(0, -148, 0, 0);
+      seaGrad.addColorStop(0.0, 'rgba(20, 22, 34, 0)');
+      seaGrad.addColorStop(0.28, 'rgba(18, 22, 34, 0.84)');
+      seaGrad.addColorStop(1.0, '#0a0e18');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(-400, -148, 800, 148);
+
+      const cityDots = SpriteBank._COSTANERA_T1_CITY_LIGHTS;
+      if (cityDots) {
+        for (let i = 0; i < cityDots.length; i++) {
+          const d = cityDots[i];
+          ctx.fillStyle = d[4];
+          ctx.globalAlpha = d[5];
+          ctx.fillRect(d[0], d[1], d[2], d[3]);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 2. Río Mapocho nocturno serpenteando en perspectiva hacia el sector derecho + puentes iluminados
+      ctx.fillStyle = '#0c1522';
+      ctx.beginPath();
+      ctx.moveTo(76, 0);
+      ctx.quadraticCurveTo(132, -52, 168, -94);
+      ctx.quadraticCurveTo(192, -122, 232, -138);
+      ctx.lineTo(266, -138);
+      ctx.quadraticCurveTo(232, -116, 214, -84);
+      ctx.quadraticCurveTo(188, -38, 164, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Reflejos sutiles de faroles sobre el agua oscura del Mapocho
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+      for (let ry = -124; ry < -10; ry += 14) {
+        const frac = (ry + 138) / 138;
+        const rx = 224 - frac * 102 + Math.sin(t * 1.6 + ry) * 1.8;
+        ctx.fillRect(rx, ry, 10 + frac * 14, 2);
+      }
+
+      // Avenidas serpenteantes Costanera Norte y Andrés Bello (estelas cálidas doradas y rojas)
+      ctx.lineCap = 'round';
+      // Ribera izquierda (estela cálida ámbar/blanca)
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(64, -2);
+      ctx.quadraticCurveTo(122, -54, 158, -96);
+      ctx.quadraticCurveTo(184, -124, 226, -138);
+      ctx.stroke();
+      // Estela roja paralela de luces traseras
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.68)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(56, -2);
+      ctx.quadraticCurveTo(114, -52, 152, -94);
+      ctx.quadraticCurveTo(178, -122, 220, -136);
+      ctx.stroke();
+      // Ribera derecha (estela cálida + roja)
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.76)';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(174, -2);
+      ctx.quadraticCurveTo(198, -42, 224, -86);
+      ctx.quadraticCurveTo(244, -118, 278, -138);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.62)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(184, -2);
+      ctx.quadraticCurveTo(208, -42, 232, -84);
+      ctx.quadraticCurveTo(252, -116, 286, -136);
+      ctx.stroke();
+
+      // 4 Puentes transversales iluminados cruzando el Mapocho
+      const bridges = SpriteBank._COSTANERA_T1_BRIDGES;
+      if (bridges) {
+        for (let b = 0; b < bridges.length; b++) {
+          const br = bridges[b];
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(br[0], br[1], br[2], br[3]);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(br[0] + 2, br[1] + 1, br[2] - 4, 2);
+          ctx.fillStyle = '#f87171';
+          ctx.fillRect(br[0] + 4, br[1] + br[3] - 2, br[2] - 8, 1.4);
+        }
+      }
+
+      // 3. Torres modernas acristaladas de Sanhattan (oficinas en blanco y ámbar + podio azul)
+      const towers = SpriteBank._COSTANERA_T1_TOWERS;
+      if (towers) {
+        for (let i = 0; i < towers.length; i++) {
+          const tw = towers[i]; // [x, w, h, bodyCol, shadeCol, style]
+          const tx = tw[0];
+          const twW = tw[1];
+          const twH = tw[2];
+          const ty = -twH;
+
+          // Cuerpo principal de vidrio oscuro
+          ctx.fillStyle = tw[3];
+          ctx.fillRect(tx, ty, twW, twH);
+          ctx.fillStyle = tw[4];
+          ctx.fillRect(tx + twW * 0.66, ty, twW * 0.34, twH);
+
+          // Remate arquitectónico según tipo de torre moderna
+          if (tw[5] === 'spire') {
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + twW * 0.5, ty - 26);
+            ctx.lineTo(tx + twW, ty);
+            ctx.closePath();
+            ctx.fill();
+            // Luz roja de baliza aérea parpadeando suavemente
+            const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + i);
+            ctx.fillStyle = `rgba(239, 68, 68, ${(0.45 + pulse * 0.5).toFixed(2)})`;
+            ctx.fillRect(tx + twW * 0.5 - 1.5, ty - 29, 3, 3);
+          } else if (tw[5] === 'stepped') {
+            ctx.fillStyle = tw[4];
+            ctx.fillRect(tx + 5, ty - 14, twW - 10, 14);
+            ctx.fillStyle = '#60a5fa';
+            ctx.fillRect(tx + 7, ty - 14, twW - 14, 2);
+          } else if (tw[5] === 'bevel') {
+            ctx.fillStyle = tw[3];
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + twW, ty - 16);
+            ctx.lineTo(tx + twW, ty);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + twW, ty - 16);
+            ctx.stroke();
+          } else if (tw[5] === 'crown') {
+            // Torre destacada con corona iluminada azul cian al fondo de Sanhattan
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(tx + 3, ty, twW - 6, 12);
+            ctx.fillStyle = '#93c5fd';
+            ctx.fillRect(tx + 6, ty + 2, twW - 12, 4);
+          }
+
+          // Patrón 16-bit de oficinas encendidas en blanco-frío y ámbar cálido
+          for (let fy = ty + 14; fy < -26; fy += 8) {
+            const hash = Math.abs(i * 37 + fy * 13);
+            if (hash % 5 === 0) continue;
+            const warm = (hash % 3) !== 0;
+            ctx.fillStyle = warm ? 'rgba(253, 224, 130, 0.62)' : 'rgba(224, 242, 254, 0.52)';
+            const segX = tx + 4 + (hash % 2) * 3;
+            const segW = Math.max(6, twW - 10 - ((hash % 4) * 3));
+            ctx.fillRect(segX, fy, segW, 3);
+            // Separador oscuro de parteluz vertical
+            ctx.fillStyle = tw[3];
+            ctx.fillRect(tx + twW * 0.48, fy, 2, 3);
+          }
+        }
+      }
+
+      // 4. Complejo comercial azul iluminado a la izquierda y techo piramidal en primer plano (ref. costanera center 1)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-236, -68, 152, 68);
+      // Halo azul eléctrico en la cubierta del complejo comercial
+      const mallBlue = ctx.createLinearGradient(-232, -64, -88, -42);
+      mallBlue.addColorStop(0.0, '#1d4ed8');
+      mallBlue.addColorStop(0.5, '#3b82f6');
+      mallBlue.addColorStop(1.0, '#1e40af');
+      ctx.fillStyle = mallBlue;
+      ctx.fillRect(-228, -62, 136, 16);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(-218, -56, 78, 5);
+      // Pisos iluminados inferiores del bloque comercial
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
+      for (let mr = -40; mr < -8; mr += 9) {
+        ctx.fillRect(-226, mr, 128, 3);
+      }
+
+      // Techo piramidal oscuro en primer plano centro-derecha (detalle icónico de foto costanera center 1)
+      ctx.fillStyle = '#0b101b';
+      ctx.beginPath();
+      ctx.moveTo(-42, 0);
+      ctx.lineTo(-42, -52);
+      ctx.lineTo(10, -84);
+      ctx.lineTo(54, -52);
+      ctx.lineTo(54, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-42, -52);
+      ctx.lineTo(10, -84);
+      ctx.lineTo(54, -52);
+      ctx.moveTo(10, -84);
+      ctx.lineTo(10, -52);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 2 (Clímax urbano) — Gran Torre Santiago / Costanera Center en Show de Luces
+     * (refs. costanera center, costanera center 2, costanera center 3).
+     * Torre icónica ahusada de 300 m dominando el cielo nocturno, flanqueada por laderas oscuras,
+     * el complejo iluminado Costanera Center y edificios bajos de fachada cálida dorada + terraza
+     * inferior con focos. Incluye show de luces 16-bit suavemente animado:
+     * - Corona superior azul eléctrico/violeta
+     * - Barrido de haces de reflectores diagonales cian y magenta (baja opacidad controlada)
+     * - Degradado vertical luminoso (verde lima -> amarillo -> naranja -> azul/violeta arriba)
+     * - Orbes luminosos multicolores reflejados en el cristal
+     */
+    static drawCostaneraTowerLightShowHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      const towerTopY = -402;
+      const towerBaseY = -12;
+      const baseHalfW = 62;
+      const topHalfW = 23;
+
+      // Ciclo suave y lento que mezcla con buen gusto las 3 fotografías de show nocturno
+      const cycle = t * 0.28;
+      const beamStrength = 0.68 + 0.32 * Math.sin(cycle);
+      const gradStrength = 0.56 + 0.34 * Math.sin(cycle + 2.05);
+      const orbStrength = 0.64 + 0.36 * Math.sin(cycle + 4.10);
+
+      // 1. HACES DE REFLECTORES DIAGONALES EN BAJA OPACIDAD (ref. costanera center)
+      // Opacidad estrictamente controlada (alpha <= 0.14) para lucir épicos sin tapar gameplay
+      const beams = SpriteBank._COSTANERA_T2_BEAMS;
+      if (beams) {
+        for (let i = 0; i < beams.length; i++) {
+          const bm = beams[i]; // [ox, oy, angBase, sweepAmp, sweepSpd, len, halfSpread, r, g, b, maxA]
+          const ang = bm[2] + Math.sin(t * bm[4] + i * 1.35) * bm[3];
+          const cosA = Math.cos(ang);
+          const sinA = Math.sin(ang);
+          const ex = bm[0] + cosA * bm[5];
+          const ey = bm[1] + sinA * bm[5];
+          const px = -sinA * bm[6];
+          const py = cosA * bm[6];
+          const alpha = bm[10] * beamStrength;
+
+          const bGrad = ctx.createLinearGradient(bm[0], bm[1], ex, ey);
+          bGrad.addColorStop(0.0, `rgba(${bm[7]},${bm[8]},${bm[9]},${alpha.toFixed(3)})`);
+          bGrad.addColorStop(0.55, `rgba(${bm[7]},${bm[8]},${bm[9]},${(alpha * 0.45).toFixed(3)})`);
+          bGrad.addColorStop(1.0, `rgba(${bm[7]},${bm[8]},${bm[9]},0)`);
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.moveTo(bm[0], bm[1]);
+          ctx.lineTo(ex - px, ey - py);
+          ctx.lineTo(ex + px, ey + py);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // 2. FLANCO IZQUIERDO: Ladera arbolada oscura + torres nocturnas de Providencia (refs. costanera center 2 y 3)
+      ctx.fillStyle = '#0c1118';
+      ctx.beginPath();
+      ctx.moveTo(-400, 0);
+      ctx.lineTo(-400, -78);
+      ctx.quadraticCurveTo(-310, -96, -210, -64);
+      ctx.lineTo(-82, -48);
+      ctx.lineTo(-82, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Torres secundarias oscuras a la izquierda con ventanales nítidos (ref. costanera center 3)
+      const leftTowers = SpriteBank._COSTANERA_T2_SIDE_TOWERS;
+      if (leftTowers) {
+        for (let i = 0; i < leftTowers.length; i++) {
+          const lt = leftTowers[i]; // [x, w, h, accent]
+          const ly = -lt[2];
+          ctx.fillStyle = '#111827';
+          ctx.fillRect(lt[0], ly, lt[1], lt[2]);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(lt[0] + lt[1] * 0.7, ly, lt[1] * 0.3, lt[2]);
+          for (let wy = ly + 8; wy < -18; wy += 7) {
+            ctx.fillStyle = lt[3] === 1 ? 'rgba(224, 242, 254, 0.56)' : 'rgba(253, 224, 130, 0.46)';
+            ctx.fillRect(lt[0] + 4, wy, lt[1] - 8, 2.2);
+          }
+        }
+      }
+
+      // 3. GRAN TORRE SANTIAGO — SILUETA AHUSADA DE 300m + SHOW DE LUCES 16-BIT
+      // Halo nocturno suave azul-violeta en la corona superior
+      const crownAura = ctx.createRadialGradient(0, towerTopY + 18, 6, 0, towerTopY + 18, 86);
+      crownAura.addColorStop(0.0, 'rgba(99, 102, 241, 0.34)');
+      crownAura.addColorStop(0.45, 'rgba(56, 189, 248, 0.16)');
+      crownAura.addColorStop(1.0, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = crownAura;
+      ctx.beginPath();
+      ctx.arc(0, towerTopY + 18, 86, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Path reutilizable de la silueta ahusada icónica con muesca superior
+      const traceTowerSilhouette = () => {
+        ctx.beginPath();
+        ctx.moveTo(-baseHalfW, towerBaseY);
+        ctx.quadraticCurveTo(-baseHalfW * 0.94, (towerBaseY + towerTopY) * 0.52, -topHalfW, towerTopY + 18);
+        ctx.lineTo(-topHalfW * 0.78, towerTopY);
+        ctx.lineTo(-4, towerTopY + 8);
+        ctx.lineTo(4, towerTopY + 8);
+        ctx.lineTo(topHalfW * 0.78, towerTopY);
+        ctx.lineTo(topHalfW, towerTopY + 18);
+        ctx.quadraticCurveTo(baseHalfW * 0.94, (towerBaseY + towerTopY) * 0.52, baseHalfW, towerBaseY);
+        ctx.closePath();
+      };
+
+      // Base de cristal azul-pizarra nocturno oscuro
+      traceTowerSilhouette();
+      const glassBase = ctx.createLinearGradient(-baseHalfW, 0, baseHalfW, 0);
+      glassBase.addColorStop(0.0, '#0c192c');
+      glassBase.addColorStop(0.42, '#172d4a');
+      glassBase.addColorStop(0.50, '#09111e');
+      glassBase.addColorStop(0.58, '#1e3554');
+      glassBase.addColorStop(1.0, '#0a1424');
+      ctx.fillStyle = glassBase;
+      ctx.fill();
+
+      // Recorte interior para capas luminosas del show de luces en el cristal
+      ctx.save();
+      traceTowerSilhouette();
+      ctx.clip();
+
+      // 3A. Degradado vertical luminoso (ref. costanera center 2: verde lima -> amarillo -> naranja -> azul/violeta)
+      const vertShow = ctx.createLinearGradient(0, towerTopY, 0, towerBaseY);
+      vertShow.addColorStop(0.00, `rgba(129, 140, 248, ${(0.72 * gradStrength).toFixed(3)})`); // Azul/violeta corona
+      vertShow.addColorStop(0.14, `rgba(59, 130, 246, ${(0.48 * gradStrength).toFixed(3)})`);
+      vertShow.addColorStop(0.32, `rgba(249, 115, 22, ${(0.58 * gradStrength).toFixed(3)})`); // Naranja intenso
+      vertShow.addColorStop(0.54, `rgba(250, 204, 21, ${(0.56 * gradStrength).toFixed(3)})`); // Amarillo dorado
+      vertShow.addColorStop(0.76, `rgba(163, 230, 53, ${(0.60 * gradStrength).toFixed(3)})`); // Verde lima vibrante
+      vertShow.addColorStop(1.00, `rgba(101, 163, 13, ${(0.44 * gradStrength).toFixed(3)})`);
+      ctx.fillStyle = vertShow;
+      ctx.fillRect(-baseHalfW - 4, towerTopY, (baseHalfW + 4) * 2, towerBaseY - towerTopY + 4);
+
+      // 3B. Baño lateral cian-azul y magenta del espectáculo de proyectores (ref. costanera center)
+      const sideGlowL = ctx.createLinearGradient(-baseHalfW, towerTopY + 40, -2, towerBaseY - 40);
+      sideGlowL.addColorStop(0.0, `rgba(56, 189, 248, ${(0.52 * beamStrength).toFixed(3)})`);
+      sideGlowL.addColorStop(0.55, `rgba(34, 211, 238, ${(0.40 * beamStrength).toFixed(3)})`);
+      sideGlowL.addColorStop(1.0, `rgba(14, 165, 233, ${(0.28 * beamStrength).toFixed(3)})`);
+      ctx.fillStyle = sideGlowL;
+      ctx.fillRect(-baseHalfW, towerTopY + 28, baseHalfW - 2, towerBaseY - towerTopY - 28);
+
+      // 3C. Orbes luminosos multicolores reflejados en las alas acristaladas (refs. costanera center & costanera center 3)
+      const orbs = SpriteBank._COSTANERA_T2_ORBS;
+      if (orbs) {
+        for (let i = 0; i < orbs.length; i++) {
+          const ob = orbs[i]; // [ox, oy, rad, r, g, b, spd, ph]
+          const pulse = 0.62 + 0.38 * Math.sin(t * ob[6] + ob[7]);
+          const a = Math.min(0.74, orbStrength * pulse * 0.68);
+          const oyShift = ob[1] + Math.sin(t * 0.55 + ob[7]) * 4.5;
+          const og = ctx.createRadialGradient(ob[0], oyShift, 2, ob[0], oyShift, ob[2]);
+          og.addColorStop(0.0, `rgba(${ob[3]},${ob[4]},${ob[5]},${a.toFixed(3)})`);
+          og.addColorStop(0.55, `rgba(${ob[3]},${ob[4]},${ob[5]},${(a * 0.42).toFixed(3)})`);
+          og.addColorStop(1.0, `rgba(${ob[3]},${ob[4]},${ob[5]},0)`);
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(ob[0], oyShift, ob[2], 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 3D. Corona superior luminosa en azul eléctrico / violeta (presente en las 3 fotos)
+      const crownGrad = ctx.createLinearGradient(0, towerTopY, 0, towerTopY + 46);
+      crownGrad.addColorStop(0.0, 'rgba(224, 231, 255, 0.92)');
+      crownGrad.addColorStop(0.28, 'rgba(96, 165, 250, 0.88)');
+      crownGrad.addColorStop(0.68, 'rgba(99, 102, 241, 0.72)');
+      crownGrad.addColorStop(1.0, 'rgba(37, 99, 235, 0)');
+      ctx.fillStyle = crownGrad;
+      ctx.fillRect(-topHalfW - 6, towerTopY, (topHalfW + 6) * 2, 48);
+
+      // 3E. Retícula horizontal 16-bit de los 62 pisos acristalados + hendidura vertical central icónica
+      ctx.fillStyle = 'rgba(7, 12, 24, 0.56)';
+      for (let fy = towerTopY + 14; fy < towerBaseY; fy += 5.5) {
+        ctx.fillRect(-baseHalfW - 2, fy, (baseHalfW + 2) * 2, 1.6);
+      }
+
+      // Nervadura vertical profunda central que divide las dos caras curvas de la Gran Torre
+      ctx.fillStyle = '#070c16';
+      ctx.beginPath();
+      ctx.moveTo(-4.8, towerBaseY);
+      ctx.lineTo(-2.6, towerTopY + 8);
+      ctx.lineTo(2.6, towerTopY + 8);
+      ctx.lineTo(4.8, towerBaseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Costillas estructurales laterales finas
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.48)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-baseHalfW * 0.55, towerBaseY);
+      ctx.lineTo(-topHalfW * 0.55, towerTopY + 8);
+      ctx.moveTo(baseHalfW * 0.55, towerBaseY);
+      ctx.lineTo(topHalfW * 0.55, towerTopY + 8);
+      ctx.stroke();
+
+      // Brillos especulares 16-bit en los bordes biselados de cristal
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.34)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-baseHalfW + 2, towerBaseY);
+      ctx.quadraticCurveTo(-baseHalfW * 0.92, (towerBaseY + towerTopY) * 0.52, -topHalfW + 2, towerTopY + 18);
+      ctx.moveTo(baseHalfW - 2, towerBaseY);
+      ctx.quadraticCurveTo(baseHalfW * 0.92, (towerBaseY + towerTopY) * 0.52, topHalfW - 2, towerTopY + 18);
+      ctx.stroke();
+
+      ctx.restore(); // Fin clip silueta Gran Torre
+
+      // 4. COMPLEJO COMERCIAL COSTANERA CENTER + EDIFICIO BAJO CÁLIDO DORADO A LA DERECHA (refs. costanera center, 2, 3)
+      // Torre redondeada trasera asomando sobre el edificio bajo derecho (ref. costanera center y 2)
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(284, -158, 42, 86);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+      for (let ry = -150; ry < -78; ry += 7) {
+        ctx.fillRect(290, ry, 30, 2.5);
+      }
+
+      // Podio comercial iluminado inmediato en la base derecha de la Gran Torre (ref. costanera center 3)
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(46, -74, 108, 62);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(54, -68, 56, 56);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(60, -60, 44, 18);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(114, -56, 36, 6);
+      ctx.fillRect(114, -44, 36, 6);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(114, -68, 36, 8);
+
+      // Edificio horizontal bajo de fachada cálida dorada con franjas de ventanas oscuras (ref. costanera center y 2)
+      const warmBldgX = 148;
+      const warmBldgW = 228;
+      const warmBldgH = 74;
+      const warmGrad = ctx.createLinearGradient(warmBldgX, -warmBldgH, warmBldgX, -10);
+      warmGrad.addColorStop(0.0, '#fef3c7');
+      warmGrad.addColorStop(0.55, '#fbbf24');
+      warmGrad.addColorStop(1.0, '#d97706');
+      ctx.fillStyle = warmGrad;
+      ctx.fillRect(warmBldgX, -warmBldgH - 10, warmBldgW, warmBldgH);
+      // Cúpula/lucernario acristalado iluminado en la cubierta (ref. costanera center 2)
+      ctx.fillStyle = '#93c5fd';
+      ctx.beginPath();
+      ctx.moveTo(warmBldgX + 126, -warmBldgH - 10);
+      ctx.lineTo(warmBldgX + 144, -warmBldgH - 28);
+      ctx.lineTo(warmBldgX + 162, -warmBldgH - 10);
+      ctx.closePath();
+      ctx.fill();
+      // Franjas horizontales de ventanas oscuras del edificio dorado
+      ctx.fillStyle = '#1e293b';
+      for (let wy = -warmBldgH - 2; wy < -18; wy += 10) {
+        ctx.fillRect(warmBldgX + 8, wy, warmBldgW - 16, 4.5);
+      }
+      // Portales iluminados de planta baja
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(warmBldgX + 26, -24, 34, 14);
+      ctx.fillRect(warmBldgX + 132, -24, 48, 14);
+
+      // 5. TERRAZA INFERIOR CON BARANDA Y FOCOS DE PROYECCIÓN (ref. costanera center)
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-380, -12, 760, 5);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-380, -7, 760, 7);
+      // Focos / reflectores instalados sobre el pretil inferior + suaves halos
+      const spotXs = [-292, -214, -138, -74, 88, 186, 282];
+      for (let i = 0; i < spotXs.length; i++) {
+        const sx = spotXs[i];
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(sx - 6, -18, 12, 6);
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.36)';
+        ctx.beginPath();
+        ctx.arc(sx, -20, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(sx - 2, -19, 4, 2);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 3 (Transición ciudad -> montaña) — Santiago Ámbar bajo la Muralla Rosada de los Andes
+     * (ref. costanera center 5).
+     * Tapiz denso y cálido de luces doradas/naranjas de la ciudad trepando las laderas oscuras del
+     * pie de monte, coronado arriba por una mole masiva de picos andinos nevados con resplandor
+     * suave rosa-lavanda contra el cielo índigo nocturno.
+     */
+    static drawCostaneraAmberCityPinkAndesHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. MOLE MASIVA DE PICOS ANDINOS NEVADOS CON RESPLANDOR ROSA-LAVANDA (ref. costanera center 5)
+      const rosePeakGrad = ctx.createLinearGradient(0, -390, 0, -172);
+      rosePeakGrad.addColorStop(0.00, '#f3cedb');
+      rosePeakGrad.addColorStop(0.35, '#e2b2c5');
+      rosePeakGrad.addColorStop(0.68, '#b58ca8');
+      rosePeakGrad.addColorStop(1.00, '#5a4361');
+      ctx.fillStyle = rosePeakGrad;
+      ctx.beginPath();
+      ctx.moveTo(-430, -155);
+      ctx.lineTo(-348, -288);
+      ctx.lineTo(-244, -346);
+      ctx.lineTo(-142, -384); // Cumbre masiva izquierda-central
+      ctx.lineTo(-36, -348);
+      ctx.lineTo(48, -322);
+      ctx.lineTo(148, -334);
+      ctx.lineTo(246, -312);
+      ctx.lineTo(352, -342);
+      ctx.lineTo(430, -250);
+      ctx.lineTo(430, -145);
+      ctx.closePath();
+      ctx.fill();
+
+      // Facetas sombreadas de roca/quebrada en lavanda oscuro y ciruela para esculpir el volumen 16-bit
+      const pinkFacets = SpriteBank._COSTANERA_T3_FACETS;
+      if (pinkFacets) {
+        for (let i = 0; i < pinkFacets.length; i++) {
+          const f = pinkFacets[i];
+          ctx.fillStyle = f[0];
+          ctx.beginPath();
+          ctx.moveTo(f[1], f[2]);
+          ctx.lineTo(f[3], f[4]);
+          ctx.lineTo(f[5], f[6]);
+          ctx.lineTo(f[7], f[8]);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Crestas nevadas más luminosas en rosa pálido suave (sin encandilar)
+      ctx.fillStyle = 'rgba(248, 224, 232, 0.56)';
+      ctx.beginPath();
+      ctx.moveTo(-142, -384);
+      ctx.lineTo(-210, -326);
+      ctx.lineTo(-116, -306);
+      ctx.lineTo(-42, -334);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(148, -334);
+      ctx.lineTo(68, -286);
+      ctx.lineTo(186, -276);
+      ctx.lineTo(258, -296);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. LADERAS OSCURAS DEL PIE DE MONTE Y RESPLANDOR ÁMBAR EN LA QUEBRADA (ref. costanera center 5)
+      // Halo dorado-naranja de la ciudad reflejándose sobre la neblina baja del pie de monte
+      const valleyAmber = ctx.createRadialGradient(148, -124, 14, 148, -124, 240);
+      valleyAmber.addColorStop(0.0, 'rgba(251, 168, 52, 0.34)');
+      valleyAmber.addColorStop(0.55, 'rgba(234, 118, 34, 0.16)');
+      valleyAmber.addColorStop(1.0, 'rgba(24, 18, 28, 0)');
+      ctx.fillStyle = valleyAmber;
+      ctx.fillRect(-320, -245, 740, 210);
+
+      // Ladera media rocosa oscura bajando desde las cumbres rosadas
+      ctx.fillStyle = '#251d26';
+      ctx.beginPath();
+      ctx.moveTo(-430, -90);
+      ctx.lineTo(-360, -214);
+      ctx.lineTo(-195, -242);
+      ctx.lineTo(-28, -220);
+      ctx.lineTo(138, -238);
+      ctx.lineTo(318, -212);
+      ctx.lineTo(430, -226);
+      ctx.lineTo(430, -75);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cerro oscuro de pie de monte avanzando desde la izquierda (icónico en costanera center 5)
+      ctx.fillStyle = '#181316';
+      ctx.beginPath();
+      ctx.moveTo(-430, -22);
+      ctx.lineTo(-352, -162);
+      ctx.lineTo(-220, -148);
+      ctx.lineTo(-96, -124);
+      ctx.lineTo(48, -96);
+      ctx.lineTo(118, -82);
+      ctx.lineTo(118, 0);
+      ctx.lineTo(-430, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pequeño racimo de luces trepando por el camino de la ladera oscura (detalle fiel de foto 5)
+      const hillTwinkle = 0.72 + 0.28 * Math.sin(t * 2.0);
+      ctx.fillStyle = `rgba(254, 240, 138, ${hillTwinkle.toFixed(2)})`;
+      ctx.fillRect(-26, -144, 4, 2);
+      ctx.fillRect(-14, -138, 3, 2);
+      ctx.fillRect(-2, -126, 6, 3);
+      ctx.fillRect(8, -124, 5, 2.5);
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.55)';
+      ctx.beginPath();
+      ctx.arc(3, -125, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. TAPIZ DENSO DE LUCES DORADAS Y NARANJAS DE SANTIAGO EN LA BASE (ref. costanera center 5)
+      const cityBaseGrad = ctx.createLinearGradient(0, -112, 0, 0);
+      cityBaseGrad.addColorStop(0.0, 'rgba(32, 20, 14, 0)');
+      cityBaseGrad.addColorStop(0.32, '#1d1410');
+      cityBaseGrad.addColorStop(1.0, '#0d0908');
+      ctx.fillStyle = cityBaseGrad;
+      ctx.fillRect(-430, -112, 860, 112);
+
+      // Resplandor ámbar rasante sobre la alfombra urbana
+      const carpetGlow = ctx.createLinearGradient(0, -104, 0, -14);
+      carpetGlow.addColorStop(0.0, 'rgba(245, 158, 11, 0)');
+      carpetGlow.addColorStop(0.55, 'rgba(245, 158, 11, 0.24)');
+      carpetGlow.addColorStop(1.0, 'rgba(217, 119, 6, 0.14)');
+      ctx.fillStyle = carpetGlow;
+      ctx.fillRect(-420, -104, 840, 90);
+
+      // Centenares de puntos de luz dorados, ámbar, naranjas y blanco cálido precomputados
+      const amberLights = SpriteBank._COSTANERA_T3_AMBER_LIGHTS;
+      if (amberLights) {
+        for (let i = 0; i < amberLights.length; i++) {
+          const al = amberLights[i];
+          ctx.fillStyle = al[4];
+          ctx.globalAlpha = al[5];
+          ctx.fillRect(al[0], al[1], al[2], al[3]);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Bloques residenciales bajos iluminados en primer plano del borde precordillerano
+      const frontBlks = SpriteBank._COSTANERA_T3_BUILDINGS;
+      if (frontBlks) {
+        for (let i = 0; i < frontBlks.length; i++) {
+          const fb = frontBlks[i]; // [x, w, h]
+          ctx.fillStyle = '#1c1514';
+          ctx.fillRect(fb[0], -fb[2], fb[1], fb[2]);
+          ctx.fillStyle = 'rgba(254, 215, 130, 0.65)';
+          for (let wy = -fb[2] + 5; wy < -6; wy += 6) {
+            for (let wx = fb[0] + 4; wx < fb[0] + fb[1] - 5; wx += 7) {
+              if ((wx + wy + i) % 3 !== 0) {
+                ctx.fillRect(wx, wy, 4, 3);
+              }
+            }
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 4 — Cordillera Nevada Plateada a la Luz de la Luna (ref. costanera center 4).
+     * Relieves escarpados y detallados de los Andes completamente cubiertos de nieve gris-azulada
+     * y plata bajo luz lunar fría, con sombras profundas en las quebradas y bloques de edificios
+     * iluminados con luces cálidas y blancas marcando el borde de la ciudad a sus pies.
+     */
+    static drawCostaneraMoonlitSilverAndesHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const s = Number.isFinite(scale) ? scale : 1;
+      void time;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. MACIZO ESCARPADO ANDINO BAÑADO EN NIEVE PLATEADA Y GRIS-AZULADA BAJO LUZ LUNAR FRÍA
+      const massifGrad = ctx.createLinearGradient(0, -384, 0, -110);
+      massifGrad.addColorStop(0.00, '#c0d0e0'); // Plata lunar fría controlada (sin quemar blancos)
+      massifGrad.addColorStop(0.38, '#8fa6bd');
+      massifGrad.addColorStop(0.72, '#4f6882');
+      massifGrad.addColorStop(1.00, '#1d2d40');
+      ctx.fillStyle = massifGrad;
+      ctx.beginPath();
+      ctx.moveTo(-430, -120);
+      ctx.lineTo(-342, -304);
+      ctx.lineTo(-226, -338);
+      ctx.lineTo(-102, -366);
+      ctx.lineTo(14, -382); // Cumbre principal escarpada
+      ctx.lineTo(116, -342);
+      ctx.lineTo(222, -356);
+      ctx.lineTo(324, -374);
+      ctx.lineTo(430, -320);
+      ctx.lineTo(430, -110);
+      ctx.closePath();
+      ctx.fill();
+
+      // Quebradas profundas y aristas rocosas heladas en alto relieve 16-bit
+      const silverFacets = SpriteBank._COSTANERA_T4_FACETS;
+      if (silverFacets) {
+        for (let i = 0; i < silverFacets.length; i++) {
+          const sf = silverFacets[i];
+          ctx.fillStyle = sf[0];
+          ctx.beginPath();
+          ctx.moveTo(sf[1], sf[2]);
+          ctx.lineTo(sf[3], sf[4]);
+          ctx.lineTo(sf[5], sf[6]);
+          ctx.lineTo(sf[7], sf[8]);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Espolón delantero nevado ascendiendo desde la derecha (característico de costanera center 4)
+      const spurGrad = ctx.createLinearGradient(80, -248, 360, -110);
+      spurGrad.addColorStop(0.0, '#b8cada');
+      spurGrad.addColorStop(0.55, '#68829c');
+      spurGrad.addColorStop(1.0, '#2a3d52');
+      ctx.fillStyle = spurGrad;
+      ctx.beginPath();
+      ctx.moveTo(-48, -126);
+      ctx.quadraticCurveTo(132, -206, 430, -264);
+      ctx.lineTo(430, -110);
+      ctx.lineTo(-48, -110);
+      ctx.closePath();
+      ctx.fill();
+
+      // Textura de nieve plateada y rocas salpicadas en las crestas (16-bit pixel-art limpio)
+      const snowPatches = SpriteBank._COSTANERA_T4_SNOW_SPECKS;
+      if (snowPatches) {
+        for (let i = 0; i < snowPatches.length; i++) {
+          const sp = snowPatches[i];
+          ctx.fillStyle = sp[4];
+          ctx.fillRect(sp[0], sp[1], sp[2], sp[3]);
+        }
+      }
+
+      // 2. BORDE NOCTURNO DE SANTIAGO A LOS PIES DE LA CORDILLERA (ref. costanera center 4)
+      ctx.fillStyle = '#131d2b';
+      ctx.fillRect(-430, -124, 860, 124);
+
+      // Franja elevada de luces blancas/cálidas de avenida precordillerana (ref. costanera center 4)
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.56)';
+      ctx.fillRect(-390, -104, 340, 3);
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+      for (let ax = -384; ax < 310; ax += 18) {
+        const ay = -105 - (ax + 390) * 0.015;
+        ctx.fillRect(ax, ay, 8, 2);
+      }
+
+      // Puntos de luces urbanas cálidas y blancas repartidos en el piedemonte
+      const edgeLights = SpriteBank._COSTANERA_T4_EDGE_LIGHTS;
+      if (edgeLights) {
+        for (let i = 0; i < edgeLights.length; i++) {
+          const el = edgeLights[i];
+          ctx.fillStyle = el[4];
+          ctx.globalAlpha = el[5];
+          ctx.fillRect(el[0], el[1], el[2], el[3]);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Bloques de departamentos largos en el borde de la ciudad con ventanas cálidas y blancas
+      const blocks = SpriteBank._COSTANERA_T4_APARTMENTS;
+      if (blocks) {
+        for (let i = 0; i < blocks.length; i++) {
+          const bk = blocks[i]; // [x, w, h, cool]
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(bk[0], -bk[2], bk[1], bk[2]);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(bk[0], -bk[2], bk[1], 3);
+          for (let wy = -bk[2] + 6; wy < -6; wy += 6) {
+            for (let wx = bk[0] + 4; wx < bk[0] + bk[1] - 5; wx += 7) {
+              const lit = (wx + wy * 3 + i) % 4 !== 0;
+              if (!lit) continue;
+              ctx.fillStyle = (bk[3] || (wx + wy) % 3 === 0)
+                ? 'rgba(241, 245, 249, 0.68)'
+                : 'rgba(253, 214, 124, 0.68)';
+              ctx.fillRect(wx, wy, 4, 3);
+            }
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 5 — Superluna Monumental Asomando sobre los Andes (ref. costanera center 6).
+     * Disco lunar gigantesco en crema/marfil pálido con manchas de mares lunares y cráteres
+     * estilizados en 16-bit asomando detrás de dos picos andinos iluminados en tonos
+     * terracota/rojizos con parches claros y el detalle sutil de una antena fina en la cresta derecha.
+     */
+    static drawCostaneraSupermoonAndesHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      const moonX = 4;
+      const moonY = -222;
+      const moonR = 148;
+
+      // 1. HALO ATMOSFÉRICO SUAVE DE LA SUPERLUNA
+      const aura = ctx.createRadialGradient(moonX, moonY, moonR * 0.72, moonX, moonY, moonR * 1.56);
+      aura.addColorStop(0.0, 'rgba(244, 236, 214, 0.24)');
+      aura.addColorStop(0.5, 'rgba(216, 208, 190, 0.09)');
+      aura.addColorStop(1.0, 'rgba(38, 58, 82, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR * 1.56, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. DISCO LUNAR GIGANTESCO EN CREMA / MARFIL PÁLIDO (ref. costanera center 6)
+      // Luminancia moderada a marfil cálido (#e8dec8) para preservar 100% la nitidez de sprites y reliquia
+      const moonGrad = ctx.createRadialGradient(
+        moonX - 24, moonY - 30, 14,
+        moonX, moonY, moonR
+      );
+      moonGrad.addColorStop(0.00, '#ede5d2');
+      moonGrad.addColorStop(0.55, '#dfd4bc');
+      moonGrad.addColorStop(0.86, '#cbc0a8');
+      moonGrad.addColorStop(1.00, '#b5a890');
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mares lunares y cráteres estilizados en 16-bit recortados dentro del disco
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR - 1, 0, Math.PI * 2);
+      ctx.clip();
+
+      const maria = SpriteBank._COSTANERA_T5_MARIA;
+      if (maria) {
+        for (let i = 0; i < maria.length; i++) {
+          const m = maria[i]; // [dx, dy, rx, ry, rot, col]
+          ctx.fillStyle = m[5];
+          ctx.beginPath();
+          ctx.ellipse(moonX + m[0], moonY + m[1], m[2], m[3], m[4], 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Cráteres luminosos con anillos suaves y destellos sutiles 16-bit
+      const craters = SpriteBank._COSTANERA_T5_CRATERS;
+      if (craters) {
+        for (let i = 0; i < craters.length; i++) {
+          const cr = craters[i]; // [dx, dy, r, bright]
+          ctx.fillStyle = cr[3] ? 'rgba(246, 240, 224, 0.56)' : 'rgba(136, 124, 106, 0.34)';
+          ctx.beginPath();
+          ctx.arc(moonX + cr[0], moonY + cr[1], cr[2], 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(244, 238, 222, 0.48)';
+          ctx.fillRect(moonX + cr[0] - 1, moonY + cr[1] - 1, 2, 2);
+        }
+      }
+
+      ctx.restore(); // Fin clip disco lunar
+
+      // 3. ANTENA FINA SOBRE LA CRESTA DERECHA RECORTADA CONTRA LA SUPERLUNA (ref. costanera center 6)
+      const antX = 32;
+      const antBaseY = -124;
+      const antTopY = -182;
+      ctx.strokeStyle = 'rgba(154, 52, 42, 0.82)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(antX, antBaseY);
+      ctx.lineTo(antX - 2, antTopY);
+      ctx.stroke();
+      // Pequeñas crucetas horizontales de la torre de antena
+      ctx.strokeStyle = 'rgba(168, 68, 52, 0.72)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(antX - 5, antTopY + 10);
+      ctx.lineTo(antX + 2, antTopY + 10);
+      ctx.moveTo(antX - 4, antTopY + 24);
+      ctx.lineTo(antX + 3, antTopY + 24);
+      ctx.stroke();
+      const antBlink = 0.45 + 0.55 * Math.sin(t * 2.6);
+      ctx.fillStyle = `rgba(248, 113, 113, ${antBlink.toFixed(2)})`;
+      ctx.fillRect(antX - 3, antTopY - 2, 2.5, 2.5);
+
+      // 4. DOS PICOS ANDINOS ILUMINADOS EN TONOS TERRACOTA / ROJIZOS CON PARCHES CLAROS (ref. costanera center 6)
+      // Pico izquierdo redondeado en terracota/caoba
+      const leftPeakGrad = ctx.createLinearGradient(-340, -172, -40, 0);
+      leftPeakGrad.addColorStop(0.0, '#6c2920');
+      leftPeakGrad.addColorStop(0.45, '#4b1a16');
+      leftPeakGrad.addColorStop(1.0, '#2a0e0e');
+      ctx.fillStyle = leftPeakGrad;
+      ctx.beginPath();
+      ctx.moveTo(-420, 0);
+      ctx.lineTo(-420, -142);
+      ctx.quadraticCurveTo(-245, -162, -148, -166);
+      ctx.quadraticCurveTo(-70, -152, 20, -96);
+      ctx.lineTo(42, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pico derecho principal solapándose al frente en tono rojizo-terracota profundo
+      const rightPeakGrad = ctx.createLinearGradient(-60, -160, 420, 0);
+      rightPeakGrad.addColorStop(0.0, '#5e211b');
+      rightPeakGrad.addColorStop(0.48, '#461714');
+      rightPeakGrad.addColorStop(1.0, '#230b0c');
+      ctx.fillStyle = rightPeakGrad;
+      ctx.beginPath();
+      ctx.moveTo(-290, 0);
+      ctx.quadraticCurveTo(-80, -82, 46, -124);
+      ctx.quadraticCurveTo(106, -148, 134, -154);
+      ctx.quadraticCurveTo(214, -138, 314, -84);
+      ctx.lineTo(420, -34);
+      ctx.lineTo(420, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Parches claros salmón-terracota / ocre luminoso sobre ambas laderas (icónicos de costanera center 6)
+      const terraPatches = SpriteBank._COSTANERA_T5_TERRACOTTA;
+      if (terraPatches) {
+        for (let i = 0; i < terraPatches.length; i++) {
+          const tp = terraPatches[i];
+          ctx.fillStyle = tp[0];
+          ctx.beginPath();
+          ctx.moveTo(tp[1], tp[2]);
+          ctx.lineTo(tp[3], tp[4]);
+          ctx.lineTo(tp[5], tp[6]);
+          ctx.lineTo(tp[7], tp[8]);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Quebradas oscuras de sombra profunda en la base de ambos cerros
+      ctx.fillStyle = 'rgba(26, 8, 10, 0.58)';
+      ctx.beginPath();
+      ctx.moveTo(-220, 0);
+      ctx.lineTo(-10, -94);
+      ctx.lineTo(132, -148);
+      ctx.lineTo(190, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 6 (Cierre épico hacia la meta) — Alta Cordillera Estrellada (ref. costanera center 7).
+     * Silueta dramática de una cadena de picos afilados de roca oscura con fuertes manchas y
+     * lenguas de nieve blanca brillante en las laderas, recortándose contra un cielo nocturno
+     * negro-azulado repleto de estrellas nítidas y un tenue resplandor turquesa rasante en el horizonte.
+     */
+    static drawCostaneraStarryHighAndesHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. Resplandor turquesa rasante en el horizonte izquierdo bajo los picos (ref. costanera center 7)
+      const horizGlow = ctx.createRadialGradient(-340, -108, 10, -320, -110, 230);
+      horizGlow.addColorStop(0.0, 'rgba(134, 206, 194, 0.30)');
+      horizGlow.addColorStop(0.45, 'rgba(42, 118, 122, 0.16)');
+      horizGlow.addColorStop(1.0, 'rgba(6, 14, 20, 0)');
+      ctx.fillStyle = horizGlow;
+      ctx.fillRect(-450, -240, 420, 220);
+
+      // 2. Racimo extra-nítido de estrellas de alta cordillera sobre las cumbres
+      const alpineStars = SpriteBank._COSTANERA_T6_STARS;
+      if (alpineStars) {
+        for (let i = 0; i < alpineStars.length; i++) {
+          const st = alpineStars[i]; // [x, y, sz, ph]
+          const tw = 0.58 + 0.42 * Math.sin(t * 2.1 + st[3]);
+          ctx.fillStyle = i % 5 === 0 ? '#bae6fd' : '#f8fafc';
+          ctx.globalAlpha = tw * 0.88;
+          ctx.fillRect(st[0], st[1], st[2], st[2]);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 3. CADENA SERRADA DE PICOS AFILADOS DE ROCA OSCURA (ascendiendo hacia la derecha, ref. costanera center 7)
+      const rockGrad = ctx.createLinearGradient(0, -312, 0, -24);
+      rockGrad.addColorStop(0.0, '#2a3236');
+      rockGrad.addColorStop(0.45, '#1a2024');
+      rockGrad.addColorStop(1.0, '#0c1014');
+      ctx.fillStyle = rockGrad;
+      ctx.beginPath();
+      ctx.moveTo(-450, 0);
+      ctx.lineTo(-420, -78);
+      ctx.lineTo(-332, -142); // Pico menor izquierdo
+      ctx.lineTo(-278, -94);
+      ctx.lineTo(-162, -214); // Primer gran pico afilado
+      ctx.lineTo(-96, -184);
+      ctx.lineTo(-32, -228);  // Pico central agudo
+      ctx.lineTo(18, -198);
+      ctx.lineTo(96, -258);   // Gran macizo central-derecho
+      ctx.lineTo(154, -224);
+      ctx.lineTo(246, -284);  // Aguja alpina derecha
+      ctx.lineTo(298, -264);
+      ctx.lineTo(382, -304);  // Muralla culminante derecha
+      ctx.lineTo(450, -278);
+      ctx.lineTo(450, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Facetas rocosas oscuras y aristas sombreadas
+      ctx.fillStyle = '#090d10';
+      ctx.beginPath();
+      ctx.moveTo(-162, -214);
+      ctx.lineTo(-132, -138);
+      ctx.lineTo(-96, -184);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(96, -258);
+      ctx.lineTo(136, -124);
+      ctx.lineTo(154, -224);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(318, -282);
+      ctx.lineTo(354, -66);
+      ctx.lineTo(432, -84);
+      ctx.lineTo(382, -304);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. FUERTES MANCHAS, VENTISQUEROS Y LENGUAS DE NIEVE BLANCA BRILLANTE EN LAS LADERAS (ref. costanera center 7)
+      // Tono blanco-glacial (#dce7ee / #eef5f8 con alpha controlada 0.86) para alto dramatismo y legibilidad limpia
+      const snowTongues = SpriteBank._COSTANERA_T6_SNOW;
+      if (snowTongues) {
+        for (let i = 0; i < snowTongues.length; i++) {
+          const sn = snowTongues[i];
+          ctx.fillStyle = sn[0];
+          ctx.beginPath();
+          ctx.moveTo(sn[1], sn[2]);
+          ctx.lineTo(sn[3], sn[4]);
+          ctx.lineTo(sn[5], sn[6]);
+          ctx.lineTo(sn[7], sn[8]);
+          if (sn.length > 9) {
+            ctx.lineTo(sn[9], sn[10]);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // 5. LOMA OSCURA EN PRIMER PLANO RECORTANDO LA BASE DE LOS GLACIARES (ref. costanera center 7)
+      ctx.fillStyle = '#070a0d';
+      ctx.beginPath();
+      ctx.moveTo(-450, 0);
+      ctx.lineTo(-450, -34);
+      ctx.quadraticCurveTo(-240, -68, -60, -82);
+      ctx.quadraticCurveTo(108, -94, 242, -52);
+      ctx.quadraticCurveTo(348, -96, 450, -72);
+      ctx.lineTo(450, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 3 — Detalle urbano (Sanhattan) y precordillerano cercano (parallax medio-rápido pf = 0.84).
+     * Recortado estrictamente a y <= groundLineY (448px) con baja prominencia visual:
+     * - Primera mitad: faroles modernos, barandas/terrazas iluminadas de Sanhattan y siluetas de
+     *   edificios bajos con ventanas doradas.
+     * - Segunda mitad: crestas rocosas oscuras precordilleranas con reflejos sutiles de nieve lunar.
+     */
+    static drawCostaneraAndesForegroundHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const pfNear = 0.84;
+
+      const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+      const rawM = clamp01((prog - 0.42) / 0.22);
+      const mountainMix = rawM * rawM * (3 - 2 * rawM);
+      const cityMix = 1 - mountainMix;
+
+      ctx.save();
+
+      // A. PRIMERA MITAD (Sanhattan): Edificios bajos oscuros, barandas/terrazas y faroles cálidos
+      if (cityMix > 0.03) {
+        const span = 880;
+        const off = -(((cam * pfNear) % span + span) % span);
+
+        ctx.globalAlpha = cityMix * 0.62;
+        for (let px = off - 120; px < w + 240; px += span) {
+          // Silueta de edificio bajo moderno con ventanas doradas suaves
+          const bx = px + 36;
+          if (bx + 132 > -20 && bx < w + 20) {
+            ctx.fillStyle = '#0c1322';
+            ctx.fillRect(bx, groundLineY - 64, 126, 64);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(bx, groundLineY - 64, 126, 3);
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.52)';
+            for (let wy = groundLineY - 54; wy < groundLineY - 14; wy += 12) {
+              for (let wx = bx + 10; wx < bx + 112; wx += 18) {
+                if ((wx + wy) % 3 !== 0) ctx.fillRect(wx, wy, 9, 5);
+              }
+            }
+          }
+
+          // Baranda / terraza iluminada de Sanhattan (vidrio + acero + uplights)
+          const rx = px + 214;
+          if (rx + 188 > -20 && rx < w + 20) {
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.65)';
+            ctx.fillRect(rx, groundLineY - 26, 184, 26);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+            ctx.fillRect(rx, groundLineY - 28, 184, 2.5);
+            ctx.fillStyle = 'rgba(253, 224, 130, 0.48)';
+            for (let lx = rx + 16; lx < rx + 174; lx += 38) {
+              ctx.fillRect(lx, groundLineY - 16, 12, 2.5);
+            }
+          }
+
+          // Farol nocturno moderno de Costanera / Sanhattan con halo cálido controlado
+          const lampX = px + 468;
+          if (lampX > -54 && lampX < w + 54) {
+            const halo = ctx.createRadialGradient(lampX, groundLineY - 100, 2, lampX, groundLineY - 100, 34);
+            halo.addColorStop(0.0, `rgba(254, 240, 138, ${(cityMix * 0.30).toFixed(3)})`);
+            halo.addColorStop(0.5, `rgba(251, 191, 36, ${(cityMix * 0.14).toFixed(3)})`);
+            halo.addColorStop(1.0, 'rgba(251, 146, 60, 0)');
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(lampX, groundLineY - 100, 34, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.globalAlpha = cityMix * 0.66;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(lampX - 2, groundLineY - 96, 4, 96);
+            ctx.fillRect(lampX - 10, groundLineY - 98, 20, 3);
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(lampX - 7, groundLineY - 95, 14, 2.5);
+          }
+
+          // Segundo bloque urbano bajo en la otra esquina del tramo
+          const b2x = px + 626;
+          if (b2x + 150 > -20 && b2x < w + 20) {
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(b2x, groundLineY - 48, 144, 48);
+            ctx.fillStyle = 'rgba(254, 215, 130, 0.44)';
+            for (let wy = groundLineY - 40; wy < groundLineY - 10; wy += 11) {
+              ctx.fillRect(b2x + 10, wy, 52, 4);
+              ctx.fillRect(b2x + 76, wy, 56, 4);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // B. SEGUNDA MITAD (Precordillera / Alta Cordillera): Crestas rocosas oscuras con reflejos de nieve
+      if (mountainMix > 0.03) {
+        const rockSpan = 760;
+        const rockOff = -(((cam * pfNear) % rockSpan + rockSpan) % rockSpan);
+        const glint = 0.28 + 0.08 * Math.sin(t * 1.4);
+
+        ctx.globalAlpha = mountainMix * 0.82;
+        for (let px = rockOff - 120; px < w + 200; px += rockSpan) {
+          // Cresta rocosa izquierda oscura con arista nevada lunar
+          const r1x = px + 30;
+          if (r1x + 210 > -20 && r1x < w + 20) {
+            ctx.fillStyle = '#0b1018';
+            ctx.beginPath();
+            ctx.moveTo(r1x, groundLineY);
+            ctx.lineTo(r1x + 42, groundLineY - 52);
+            ctx.lineTo(r1x + 98, groundLineY - 36);
+            ctx.lineTo(r1x + 146, groundLineY - 62);
+            ctx.lineTo(r1x + 210, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+            // Reflejo plateado de nieve en el filo superior de la roca
+            ctx.fillStyle = `rgba(203, 218, 232, ${glint.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.moveTo(r1x + 42, groundLineY - 52);
+            ctx.lineTo(r1x + 62, groundLineY - 40);
+            ctx.lineTo(r1x + 34, groundLineY - 38);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(r1x + 146, groundLineY - 62);
+            ctx.lineTo(r1x + 170, groundLineY - 44);
+            ctx.lineTo(r1x + 132, groundLineY - 42);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Cresta rocosa derecha más baja y afilada
+          const r2x = px + 410;
+          if (r2x + 240 > -20 && r2x < w + 20) {
+            ctx.fillStyle = '#0d141f';
+            ctx.beginPath();
+            ctx.moveTo(r2x, groundLineY);
+            ctx.lineTo(r2x + 64, groundLineY - 44);
+            ctx.lineTo(r2x + 128, groundLineY - 70);
+            ctx.lineTo(r2x + 184, groundLineY - 38);
+            ctx.lineTo(r2x + 240, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = `rgba(196, 218, 238, ${(glint * 0.92).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.moveTo(r2x + 128, groundLineY - 70);
+            ctx.lineTo(r2x + 150, groundLineY - 50);
+            ctx.lineTo(r2x + 114, groundLineY - 52);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Franja de borde inferior continuo uniendo suavemente Capa 3 con groundLineY = 448
+      ctx.fillStyle = mountainMix > 0.5 ? 'rgba(10, 15, 24, 0.78)' : 'rgba(15, 23, 42, 0.68)';
+      ctx.fillRect(0, groundLineY - 8, w, 8);
+
+      ctx.restore();
+    }
+
+    // ========================================================================
+    // ESCENOGRAFÍA ÉPICA DEDICADA — SANTIAGO ZONA 1: PLAZA DE ARMAS Y LA MONEDA
+    // (EXCLUSIVA DE `ch_santiago_plaza`: 4 capas parallax + 5 tramos narrativos
+    // basados en las 7 referencias visuales del centro cívico e histórico de Santiago)
+    // ========================================================================
+
+    /**
+     * Traza una estrella de 5 puntas limpia (usada en banderas chilenas y Bandera Bicentenario).
+     */
+    static drawPlazaMonedaStarPath(ctx, x, y, outerR, innerR, rot = -Math.PI * 0.5) {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = rot + (i * Math.PI) / 5;
+        const px = x + Math.cos(a) * r;
+        const py = y + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    /**
+     * Bandera chilena animada para el eje cívico Plaza de Armas -> La Moneda -> Bandera Bicentenario.
+     * Soporta modo horizontal con flameo fluido multi-segmento (ideal para la Bandera Bicentenario),
+     * modo vertical colgado en fachada (Palacio Consistorial) y modo mástil cívico (Plaza de la Ciudadanía).
+     */
+    static drawPlazaMonedaChileFlagHD(ctx, x, y, flagW, flagH, time = 0, phase = 0, opts = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const mode = opts && opts.mode ? opts.mode : 'horizontal';
+      const amp = opts && Number.isFinite(opts.amp) ? opts.amp : 2.6;
+      const strips = opts && Number.isFinite(opts.strips) ? Math.max(4, Math.min(16, opts.strips | 0)) : 8;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (mode === 'vertical') {
+        // Bandera chilena colgada verticalmente (Palacio Consistorial / balcones)
+        const sway = Math.sin(t * 2.2 + phase) * 1.4;
+        const halfW = flagW * 0.5;
+        // Mitad derecha roja, mitad izquierda blanca, cantón azul arriba izquierda
+        ctx.fillStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(halfW, 0);
+        ctx.quadraticCurveTo(halfW + sway * 0.6, flagH * 0.5, halfW + sway, flagH);
+        ctx.lineTo(sway, flagH);
+        ctx.quadraticCurveTo(sway * 0.5, flagH * 0.5, 0, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#c81e2b';
+        ctx.beginPath();
+        ctx.moveTo(halfW, 0);
+        ctx.lineTo(flagW, 0);
+        ctx.quadraticCurveTo(flagW + sway * 0.6, flagH * 0.5, flagW + sway, flagH);
+        ctx.lineTo(halfW + sway, flagH);
+        ctx.quadraticCurveTo(halfW + sway * 0.5, flagH * 0.5, halfW, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        const cantonH = Math.min(flagH * 0.34, flagW * 0.85);
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(0, 0, halfW, cantonH);
+        ctx.fillStyle = '#ffffff';
+        SpriteBank.drawPlazaMonedaStarPath(ctx, halfW * 0.5, cantonH * 0.5, Math.max(1.8, halfW * 0.32), Math.max(0.8, halfW * 0.14));
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
+      if (mode === 'draped') {
+        // Bandera cívica colgando suavemente desde mástiles altos (Plaza de la Ciudadanía, ref. plaza armas)
+        const flutter = Math.sin(t * 2.6 + phase) * 3.0;
+        const flutter2 = Math.cos(t * 2.1 + phase + 0.8) * 2.2;
+        const dir = opts && opts.dir < 0 ? -1 : 1;
+        // Franja roja exterior caída en diagonal suave
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(dir * (flagW * 0.72 + flutter * 0.5), flagH * 0.36, dir * (flagW * 0.86 + flutter), flagH * 0.92);
+        ctx.lineTo(dir * (flagW * 0.32 + flutter2 * 0.5), flagH);
+        ctx.quadraticCurveTo(dir * (flagW * 0.16), flagH * 0.44, 0, flagH * 0.16);
+        ctx.closePath();
+        ctx.fill();
+
+        // Franja blanca plegada
+        ctx.fillStyle = '#eef2f6';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(dir * (flagW * 0.44 + flutter * 0.35), flagH * 0.32, dir * (flagW * 0.50 + flutter * 0.65), flagH * 0.90);
+        ctx.lineTo(dir * (flagW * 0.14 + flutter2 * 0.3), flagH * 0.95);
+        ctx.quadraticCurveTo(dir * 2, flagH * 0.44, 0, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cantón azul superior junto al mástil + estrella
+        ctx.fillStyle = '#1d4ed8';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dir * flagW * 0.46, flagH * 0.08);
+        ctx.lineTo(dir * flagW * 0.38, flagH * 0.38);
+        ctx.lineTo(0, flagH * 0.34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        SpriteBank.drawPlazaMonedaStarPath(ctx, dir * flagW * 0.21, flagH * 0.20, Math.max(1.8, flagW * 0.12), Math.max(0.8, flagW * 0.05));
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
+      // Modo horizontal fluido multi-segmento con pliegues realistas de luz y sombra
+      const segW = flagW / strips;
+      const cantonFrac = 0.34;
+      const halfH = flagH * 0.5;
+      const waveAt = (u) => {
+        const env = Math.pow(u, 0.85);
+        return (
+          Math.sin(t * 3.8 + phase - u * 4.6) * amp * env +
+          Math.sin(t * 2.1 + phase * 1.4 - u * 2.2) * (amp * 0.42) * env
+        );
+      };
+
+      for (let i = 0; i < strips; i++) {
+        const u0 = i / strips;
+        const u1 = (i + 1) / strips;
+        const x0 = u0 * flagW;
+        const x1 = u1 * flagW + 0.6;
+        const y0 = waveAt(u0);
+        const y1 = waveAt(u1);
+        const slope = (y1 - y0) / Math.max(1, segW);
+        const shade = Math.max(-1, Math.min(1, slope * 1.65));
+
+        // Mitad superior (azul en cantón, blanco en el resto)
+        const inCanton = u0 < cantonFrac;
+        if (inCanton) {
+          const splitX = Math.min(x1, cantonFrac * flagW);
+          const splitU = splitX / flagW;
+          const splitY = waveAt(splitU);
+          ctx.fillStyle = shade < -0.15 ? '#172e6e' : (shade > 0.18 ? '#254eb0' : '#1e3a8a');
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(splitX + 0.5, splitY);
+          ctx.lineTo(splitX + 0.5, splitY + halfH + 0.6);
+          ctx.lineTo(x0, y0 + halfH + 0.6);
+          ctx.closePath();
+          ctx.fill();
+
+          if (u1 > cantonFrac) {
+            ctx.fillStyle = shade < -0.15 ? '#cbd5e1' : (shade > 0.18 ? '#f8fafc' : '#e8edf3');
+            ctx.beginPath();
+            ctx.moveTo(splitX, splitY);
+            ctx.lineTo(x1, y1);
+            ctx.lineTo(x1, y1 + halfH + 0.6);
+            ctx.lineTo(splitX, splitY + halfH + 0.6);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = shade < -0.15 ? '#cbd5e1' : (shade > 0.18 ? '#f8fafc' : '#e6ecf2');
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x1, y1 + halfH + 0.6);
+          ctx.lineTo(x0, y0 + halfH + 0.6);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Mitad inferior roja con sombreado de pliegue
+        ctx.fillStyle = shade < -0.15 ? '#8f131f' : (shade > 0.18 ? '#dc2626' : '#b91c1c');
+        ctx.beginPath();
+        ctx.moveTo(x0, y0 + halfH);
+        ctx.lineTo(x1, y1 + halfH);
+        ctx.lineTo(x1, y1 + flagH);
+        ctx.lineTo(x0, y0 + flagH);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Estrella blanca de 5 puntas centrada en el cantón azul
+      const starU = cantonFrac * 0.5;
+      const starY = waveAt(starU) + halfH * 0.5;
+      const starR = Math.max(2.0, Math.min(flagW * 0.088, halfH * 0.34));
+      ctx.fillStyle = '#f8fafc';
+      SpriteBank.drawPlazaMonedaStarPath(ctx, starU * flagW, starY, starR, starR * 0.42);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 0 — Cielo diurno santiaguino con volumen y variación atmosférica a lo largo del paseo:
+     * - Tramos 1 y 2 (Plaza de Armas / Catedral, ref. plaza armas 4): azul luminoso con cúmulos
+     *   volumétricos dramáticos en parallax muy lento.
+     * - Tramos 3 y 4 (Barrio La Bolsa / Palacio de La Moneda, refs. plaza armas 3 y plaza armas):
+     *   cielo azul cívico radiante y despejado con ligeras trazas altas.
+     * - Tramo 5 (Bandera Bicentenario / Torre Entel, ref. plaza armas 6): cielo luminoso con nubes
+     *   plateadas suaves que recortan la bandera monumental y la torre.
+     */
+    static drawPlazaMonedaSkyHD(ctx, cameraX, w, h, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+
+      const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+      const smooth = (v) => {
+        const c = clamp01(v);
+        return c * c * (3 - 2 * c);
+      };
+      const lerp = (a, b, f) => a + (b - a) * f;
+      const mixRGB = (r1, g1, b1, r2, g2, b2, f) =>
+        `rgb(${Math.round(lerp(r1, r2, f))},${Math.round(lerp(g1, g2, f))},${Math.round(lerp(b1, b2, f))})`;
+
+      // Mezclas lumínicas por tramo:
+      // clearCivicMix sube sobre Barrio La Bolsa y La Moneda (prog ~0.42..0.78)
+      // silverEndMix sube hacia Bandera Bicentenario / Torre Entel (prog ~0.82..1.0)
+      const clearIn = smooth((prog - 0.34) / 0.16);
+      const clearOut = smooth((prog - 0.78) / 0.16);
+      const clearCivicMix = clearIn * (1 - clearOut);
+      const silverEndMix = clearOut;
+
+      ctx.save();
+
+      // Gradiente diurno santiaguino nítido con volumen cromático
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      let topR = lerp(34, 18, clearCivicMix);
+      let topG = lerp(124, 108, clearCivicMix);
+      let topB = lerp(212, 212, clearCivicMix);
+      topR = lerp(topR, 94, silverEndMix);
+      topG = lerp(topG, 134, silverEndMix);
+      topB = lerp(topB, 178, silverEndMix);
+
+      let midR = lerp(86, 58, clearCivicMix);
+      let midG = lerp(168, 158, clearCivicMix);
+      let midB = lerp(234, 232, clearCivicMix);
+      midR = lerp(midR, 156, silverEndMix);
+      midG = lerp(midG, 178, silverEndMix);
+      midB = lerp(midB, 202, silverEndMix);
+
+      let lowR = lerp(184, 152, clearCivicMix);
+      let lowG = lerp(218, 210, clearCivicMix);
+      let lowB = lerp(246, 244, clearCivicMix);
+      lowR = lerp(lowR, 208, silverEndMix);
+      lowG = lerp(lowG, 216, silverEndMix);
+      lowB = lerp(lowB, 224, silverEndMix);
+
+      skyGrad.addColorStop(0.0, `rgb(${Math.round(topR)},${Math.round(topG)},${Math.round(topB)})`);
+      skyGrad.addColorStop(0.42, `rgb(${Math.round(midR)},${Math.round(midG)},${Math.round(midB)})`);
+      skyGrad.addColorStop(0.80, `rgb(${Math.round(lowR)},${Math.round(lowG)},${Math.round(lowB)})`);
+      skyGrad.addColorStop(1.0, mixRGB(220, 234, 246, 218, 224, 232, silverEndMix));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Resplandor solar diurno sutil en lo alto
+      const sunX = w * (0.80 - prog * 0.24);
+      const sunY = 58 + silverEndMix * 18;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 152);
+      sunGlow.addColorStop(0.0, `rgba(255, 253, 244, ${(0.82 - silverEndMix * 0.34).toFixed(2)})`);
+      sunGlow.addColorStop(0.32, `rgba(224, 242, 254, ${(0.36 - silverEndMix * 0.14).toFixed(2)})`);
+      sunGlow.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 152, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Nubes volumétricas dramáticas en parallax muy lento (pf = 0.035)
+      // Más imponentes sobre Plaza de Armas / Catedral, despejándose sobre el eje cívico de La Moneda
+      const cloudSpan = 1480;
+      const cloudOff = -(((cam * 0.035 + t * 2.8) % cloudSpan + cloudSpan) % cloudSpan);
+      const dramaticAlpha = 0.88 - clearCivicMix * 0.58;
+      const clouds = SpriteBank._PLAZA_MONEDA_CLOUDS;
+
+      for (let rep = 0; rep < 2; rep++) {
+        const bx = cloudOff + rep * cloudSpan;
+        for (let i = 0; i < clouds.length; i++) {
+          const c = clouds[i];
+          const cx = bx + c[0];
+          const cy = c[1];
+          const rx = c[2];
+          const ry = c[3];
+          const isTowering = c[4] === 1;
+          if (cx + rx * 1.4 < -60 || cx - rx * 1.4 > w + 60) continue;
+          const localA = isTowering ? Math.max(0.18, dramaticAlpha) : Math.max(0.24, dramaticAlpha * 0.92);
+
+          // Sombra volumétrica azul-lavanda suave (ref. plaza armas 4)
+          ctx.fillStyle = silverEndMix > 0.45
+            ? `rgba(176, 188, 204, ${(localA * 0.62).toFixed(2)})`
+            : `rgba(148, 186, 224, ${(localA * 0.56).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(cx + 12, cy + ry * 0.42, rx * 0.96, ry * 0.72, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx - rx * 0.44, cy + ry * 0.46, rx * 0.56, ry * 0.54, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + rx * 0.48, cy + ry * 0.40, rx * 0.58, ry * 0.56, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cuerpo medio cálido-blanco iluminado
+          ctx.fillStyle = silverEndMix > 0.45
+            ? `rgba(222, 228, 236, ${(localA * 0.82).toFixed(2)})`
+            : `rgba(244, 248, 255, ${(localA * 0.88).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx * 0.78, ry * 0.94, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx - rx * 0.46, cy + ry * 0.16, rx * 0.52, ry * 0.70, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + rx * 0.44, cy + ry * 0.14, rx * 0.54, ry * 0.72, 0, 0, Math.PI * 2);
+          if (isTowering) {
+            ctx.ellipse(cx - rx * 0.12, cy - ry * 0.52, rx * 0.48, ry * 0.74, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx + rx * 0.22, cy - ry * 0.38, rx * 0.36, ry * 0.58, 0, 0, Math.PI * 2);
+          }
+          ctx.fill();
+
+          // Cresta superior luminosa
+          ctx.fillStyle = `rgba(255, 255, 255, ${(localA * 0.62).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(cx - rx * 0.10, cy - ry * (isTowering ? 0.58 : 0.24), rx * 0.42, ry * 0.42, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Palomas/aves urbanas tranquilas surcando el cielo alto de Santiago Centro
+      ctx.strokeStyle = 'rgba(30, 58, 96, 0.30)';
+      ctx.lineWidth = 1.25;
+      ctx.lineCap = 'round';
+      const birdSpan = w + 240;
+      for (let b = 0; b < 3; b++) {
+        const bxRaw = (b * 340 + t * (10 + b * 2.4) - cam * 0.04) % birdSpan;
+        const bx = ((bxRaw + birdSpan) % birdSpan) - 120;
+        const by = 48 + (b % 3) * 24 + Math.sin(t * 1.4 + b * 2.1) * 3.2;
+        const fl = Math.sin(t * 3.6 + b * 1.9) * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(bx - 7, by - fl);
+        ctx.quadraticCurveTo(bx - 3, by - 2.6, bx, by);
+        ctx.quadraticCurveTo(bx + 3, by - 2.6, bx + 7, by - fl);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 1 — Horizonte urbano del centro de Santiago y perfil tenue de la precordillera
+     * en parallax muy lento (pf = 0.06 precordillera, pf = 0.14 torres modernas desaturadas).
+     */
+    static drawPlazaMonedaHorizonHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      void time;
+
+      ctx.save();
+
+      // 1A. Perfil tenue y atmosférico de la precordillera andina al fondo (pf = 0.06)
+      const ridgeSpan = 1600;
+      const ridgeOff = -(((cam * 0.06) % ridgeSpan + ridgeSpan) % ridgeSpan);
+      const ridgePts = SpriteBank._PLAZA_MONEDA_PRECORDILLERA;
+      const andesGrad = ctx.createLinearGradient(0, 178, 0, groundLineY - 70);
+      andesGrad.addColorStop(0.0, prog > 0.78 ? 'rgba(148, 166, 188, 0.56)' : 'rgba(138, 172, 210, 0.58)');
+      andesGrad.addColorStop(1.0, 'rgba(186, 208, 232, 0.34)');
+
+      for (let rep = -1; rep <= 1; rep++) {
+        const bx = ridgeOff + rep * ridgeSpan;
+        if (bx + ridgeSpan < -40 || bx > w + 40) continue;
+        ctx.fillStyle = andesGrad;
+        ctx.beginPath();
+        ctx.moveTo(bx, groundLineY - 52);
+        for (let i = 0; i < ridgePts.length; i++) {
+          ctx.lineTo(bx + ridgePts[i][0], ridgePts[i][1]);
+        }
+        ctx.lineTo(bx + ridgeSpan, groundLineY - 52);
+        ctx.closePath();
+        ctx.fill();
+
+        // Toque sutil de nieve precordillerana en las cumbres más altas
+        ctx.fillStyle = 'rgba(241, 248, 255, 0.42)';
+        for (let i = 1; i < ridgePts.length - 1; i++) {
+          if (ridgePts[i][1] < 216) {
+            const px = bx + ridgePts[i][0];
+            const py = ridgePts[i][1];
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px - 22, py + 15);
+            ctx.lineTo(px + 20, py + 14);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // 1B. Siluetas suaves de edificios céntricos modernos y torres de vidrio en baja saturación (pf = 0.14)
+      const skySpan = 1320;
+      const skyOff = -(((cam * 0.14) % skySpan + skySpan) % skySpan);
+      const skyline = SpriteBank._PLAZA_MONEDA_SKYLINE;
+
+      for (let rep = -1; rep <= 1; rep++) {
+        const ox = skyOff + rep * skySpan;
+        if (ox + skySpan < -60 || ox > w + 60) continue;
+        for (let i = 0; i < skyline.length; i++) {
+          const b = skyline[i];
+          const bx = ox + b[0];
+          const bw = b[1];
+          const bh = b[2];
+          const kind = b[3];
+          if (bx + bw < -20 || bx > w + 20) continue;
+          const by = groundLineY - bh;
+
+          // Cuerpo en baja saturación azul-piedra
+          ctx.fillStyle = kind === 1 ? 'rgba(156, 180, 206, 0.68)' : 'rgba(136, 158, 184, 0.64)';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = 'rgba(110, 134, 162, 0.54)';
+          ctx.fillRect(bx + bw * 0.72, by, bw * 0.28, bh);
+
+          // Cuadrícula tenue para torres de vidrio modernas
+          if (kind === 1) {
+            ctx.fillStyle = 'rgba(224, 240, 255, 0.24)';
+            for (let wy = by + 10; wy < groundLineY - 40; wy += 12) {
+              ctx.fillRect(bx + 4, wy, bw - 8, 3);
+            }
+          } else if (kind === 2) {
+            // Remate escalonado céntrico
+            ctx.fillStyle = 'rgba(124, 146, 174, 0.60)';
+            ctx.fillRect(bx + bw * 0.2, by - 12, bw * 0.6, 12);
+          }
+        }
+      }
+
+      // Bruma atmosférica sutil al pie del horizonte para separar Capa 1 de los hitos monumentales
+      const haze = ctx.createLinearGradient(0, groundLineY - 132, 0, groundLineY);
+      haze.addColorStop(0.0, 'rgba(226, 238, 250, 0)');
+      haze.addColorStop(1.0, 'rgba(224, 236, 248, 0.34)');
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, groundLineY - 132, w, 132);
+
+      ctx.restore();
+    }
+
+    /**
+     * Helper interno: Palmera alta patrimonial de Plaza de Armas con tronco anillado y copa frondosa.
+     */
+    static drawPlazaArmasPalmHD(ctx, x, baseY, height = 220, lean = 0, time = 0, phase = 0, alpha = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const sway = Math.sin(t * 1.4 + phase) * 3.5;
+      const topX = x + lean + sway;
+      const topY = baseY - height;
+
+      ctx.save();
+      if (alpha < 1) ctx.globalAlpha = alpha;
+
+      // Tronco estilizado con ligera curvatura
+      ctx.fillStyle = '#736557';
+      ctx.beginPath();
+      ctx.moveTo(x - 6.5, baseY);
+      ctx.quadraticCurveTo(x + lean * 0.45 - 4.5, baseY - height * 0.5, topX - 3.6, topY);
+      ctx.lineTo(topX + 3.6, topY);
+      ctx.quadraticCurveTo(x + lean * 0.45 + 4.5, baseY - height * 0.5, x + 6.5, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Anillos sutiles del tronco
+      ctx.strokeStyle = 'rgba(186, 174, 158, 0.42)';
+      ctx.lineWidth = 1.2;
+      for (let step = 16; step < height - 10; step += 14) {
+        const f = step / height;
+        const rx = x + (topX - x) * f;
+        const rw = 5.8 - f * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(rx - rw, baseY - step);
+        ctx.lineTo(rx + rw, baseY - step);
+        ctx.stroke();
+      }
+
+      // Copa frondosa arqueada con pencas de palmera
+      const frondAngles = [-2.85, -2.35, -1.85, -1.30, -0.82, -0.35, 0.14, 0.60, 1.05];
+      for (let i = 0; i < frondAngles.length; i++) {
+        const ang = frondAngles[i] + Math.sin(t * 1.6 + phase + i * 0.6) * 0.035;
+        const len = i % 2 === 0 ? 44 : 36;
+        ctx.save();
+        ctx.translate(topX, topY);
+        ctx.rotate(ang);
+        ctx.fillStyle = i % 3 === 0 ? '#1b4d2b' : (i % 2 === 0 ? '#2f6b36' : '#4a7c38');
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(len * 0.48, -9, len, 4);
+        ctx.quadraticCurveTo(len * 0.52, 5, 0, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 1 (Inicio) — Plaza de Armas: Portales Históricos, Letras Monumentales 3D "STGO"
+     * y Estatua Ecuestre de Pedro de Valdivia (refs. plaza armas 5 y plaza armas 1).
+     */
+    static drawPlazaArmasStgoPortalesHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. PORTALES HISTÓRICOS DE PIEDRA BEIGE AL FONDO (Portal Fernández Concha / Portal Bulnes, ref. plaza armas 5)
+      const pLeft = -335;
+      const pW = 670;
+      const pH = 248;
+      const pTop = -pH;
+
+      // Fachada principal en piedra beige cálida
+      const portalGrad = ctx.createLinearGradient(0, pTop, 0, 0);
+      portalGrad.addColorStop(0.0, '#c8b8a2');
+      portalGrad.addColorStop(0.58, '#b8a68e');
+      portalGrad.addColorStop(1.0, '#9f8d76');
+      ctx.fillStyle = portalGrad;
+      ctx.fillRect(pLeft, pTop, pW, pH);
+
+      // Molduras horizontales, cornisa clásica y balaustrada intermedia
+      ctx.fillStyle = '#8b7964';
+      ctx.fillRect(pLeft - 4, pTop - 6, pW + 8, 8);
+      ctx.fillStyle = '#dfd3c3';
+      ctx.fillRect(pLeft, pTop + 4, pW, 4);
+      ctx.fillStyle = '#8d7b66';
+      ctx.fillRect(pLeft, -112, pW, 12);
+      ctx.fillStyle = '#dfd3c3';
+      ctx.fillRect(pLeft, -116, pW, 5);
+
+      // 9 vanos arquitectónicos superiores con pilastras, ventanales y balcones de hierro
+      for (let i = 0; i < 9; i++) {
+        const bx = pLeft + 20 + i * 72;
+        // Pilastra acanalada
+        ctx.fillStyle = '#a3917b';
+        ctx.fillRect(bx - 12, pTop + 12, 8, pH - 124);
+        ctx.fillStyle = '#d8cbb9';
+        ctx.fillRect(bx - 11, pTop + 12, 2.5, pH - 124);
+
+        // Piso 3 (ventanas superiores)
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(bx + 6, pTop + 22, 34, 42);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(bx + 10, pTop + 26, 26, 34);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(bx + 22, pTop + 26, 2, 34);
+        ctx.fillRect(bx + 10, pTop + 42, 26, 2);
+
+        // Piso 2 (ventanas altas con balcones de hierro oscuro)
+        ctx.fillStyle = '#273449';
+        ctx.fillRect(bx + 6, pTop + 78, 34, 48);
+        ctx.fillStyle = '#7c8ea4';
+        ctx.fillRect(bx + 10, pTop + 82, 26, 38);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(bx + 2, pTop + 114, 42, 11);
+        ctx.fillStyle = '#475569';
+        for (let bar = 0; bar < 6; bar++) {
+          ctx.fillRect(bx + 6 + bar * 6.5, pTop + 115, 2, 9);
+        }
+
+        // Planta baja: grandes arcos oscuros del Portal
+        ctx.fillStyle = '#1e242c';
+        ctx.beginPath();
+        ctx.arc(bx + 23, -76, 22, Math.PI, 0);
+        ctx.lineTo(bx + 45, -14);
+        ctx.lineTo(bx + 1, -14);
+        ctx.closePath();
+        ctx.fill();
+        // Marco de piedra dovelado sobre el arco
+        ctx.strokeStyle = '#907f6a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(bx + 23, -76, 24, Math.PI, 0);
+        ctx.stroke();
+
+        // Reja vertical en el primer arco izquierdo (ref. plaza armas 5)
+        if (i <= 1) {
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.2;
+          for (let gx = bx + 6; gx <= bx + 40; gx += 6) {
+            ctx.beginPath();
+            ctx.moveTo(gx, -94);
+            ctx.lineTo(gx, -14);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Toldos blancos de café extendidos bajo los arcos del Portal (ref. plaza armas 5)
+      for (let aw = 0; aw < 4; aw++) {
+        const ax = -196 + aw * 102;
+        ctx.fillStyle = '#e5e1d8';
+        ctx.beginPath();
+        ctx.moveTo(ax, -74);
+        ctx.lineTo(ax + 96, -74);
+        ctx.lineTo(ax + 102, -56);
+        ctx.lineTo(ax - 6, -56);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#c8c2b6';
+        ctx.fillRect(ax - 6, -56, 108, 4);
+      }
+
+      // Pavimento de piedra rosado-gris de Plaza de Armas
+      ctx.fillStyle = '#c2b09e';
+      ctx.fillRect(-350, -18, 700, 18);
+      ctx.fillStyle = '#aa9784';
+      ctx.fillRect(-350, -8, 700, 4);
+
+      // 2. PALMERAS ALTAS FLANQUEANDO EL PORTAL Y LA PLAZA + FAROL CON BANDEROLA (refs. plaza armas 5 y 1)
+      SpriteBank.drawPlazaArmasPalmHD(ctx, -296, -12, 268, -8, t, 0.4, 0.96);
+      SpriteBank.drawPlazaArmasPalmHD(ctx, 134, -12, 248, 6, t, 1.7, 0.96);
+      SpriteBank.drawPlazaArmasPalmHD(ctx, 294, -12, 272, 10, t, 2.9, 0.96);
+
+      // Poste farol rojo terracota patrimonial con pendón azul/rojo (ref. plaza armas 1)
+      ctx.fillStyle = '#b43c2a';
+      ctx.fillRect(166, -226, 4.5, 214);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(171, -138, 16, 48);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(171, -104, 16, 14);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(174, -130, 10, 6);
+
+      // 3. LETRERO ESCULTÓRICO MONUMENTAL EN LETRAS 3D BLANCAS GIGANTES "STGO" SOBRE TARIMA DE MADERA OSCURA (ref. plaza armas 5)
+      const stgoBaseX = -256;
+      const stgoBaseW = 342;
+      // Tarima escalonada de madera oscura (2 peldaños)
+      ctx.fillStyle = '#3f2e22';
+      ctx.fillRect(stgoBaseX - 10, -18, stgoBaseW + 20, 13);
+      ctx.fillStyle = '#5a4231';
+      ctx.fillRect(stgoBaseX - 8, -18, stgoBaseW + 16, 4);
+      ctx.fillStyle = '#4e392a';
+      ctx.fillRect(stgoBaseX, -28, stgoBaseW, 11);
+      ctx.fillStyle = '#6c513d';
+      ctx.fillRect(stgoBaseX + 2, -28, stgoBaseW - 4, 3);
+      // Placa metálica en el extremo derecho del peldaño
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(stgoBaseX + stgoBaseW - 44, -25, 28, 7);
+
+      // Dibujo geométrico 3D limpio de las 4 letras gigantes blancas: S - T - G - O
+      const drawStgoLetterSet = (dx, dy, fillCol, strokeCol) => {
+        ctx.fillStyle = fillCol;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1.6;
+
+        // Letra S (escultórica gruesa y curvada)
+        ctx.beginPath();
+        ctx.moveTo(dx + 14, dy - 16);
+        ctx.quadraticCurveTo(dx + 14, dy, dx + 42, dy);
+        ctx.quadraticCurveTo(dx + 72, dy, dx + 72, dy - 26);
+        ctx.quadraticCurveTo(dx + 72, dy - 44, dx + 44, dy - 50);
+        ctx.quadraticCurveTo(dx + 32, dy - 53, dx + 32, dy - 60);
+        ctx.quadraticCurveTo(dx + 32, dy - 68, dx + 44, dy - 68);
+        ctx.quadraticCurveTo(dx + 54, dy - 68, dx + 58, dy - 60);
+        ctx.lineTo(dx + 70, dy - 70);
+        ctx.quadraticCurveTo(dx + 60, dy - 84, dx + 42, dy - 84);
+        ctx.quadraticCurveTo(dx + 16, dy - 84, dx + 16, dy - 59);
+        ctx.quadraticCurveTo(dx + 16, dy - 40, dx + 42, dy - 35);
+        ctx.quadraticCurveTo(dx + 55, dy - 32, dx + 55, dy - 24);
+        ctx.quadraticCurveTo(dx + 55, dy - 16, dx + 42, dy - 16);
+        ctx.quadraticCurveTo(dx + 30, dy - 16, dx + 26, dy - 24);
+        ctx.closePath();
+        ctx.fill();
+        if (strokeCol) ctx.stroke();
+
+        // Letra T (sólida monumental)
+        ctx.beginPath();
+        ctx.moveTo(dx + 80, dy - 84);
+        ctx.lineTo(dx + 146, dy - 84);
+        ctx.lineTo(dx + 146, dy - 64);
+        ctx.lineTo(dx + 124, dy - 64);
+        ctx.lineTo(dx + 124, dy);
+        ctx.lineTo(dx + 102, dy);
+        ctx.lineTo(dx + 102, dy - 64);
+        ctx.lineTo(dx + 80, dy - 64);
+        ctx.closePath();
+        ctx.fill();
+        if (strokeCol) ctx.stroke();
+
+        // Letra G (anillo escultórico abierto con barra horizontal interna)
+        ctx.beginPath();
+        ctx.arc(dx + 194, dy - 42, 42, -0.58, Math.PI * 2 - 0.14, true);
+        ctx.lineTo(dx + 236, dy - 44);
+        ctx.lineTo(dx + 194, dy - 44);
+        ctx.lineTo(dx + 194, dy - 28);
+        ctx.lineTo(dx + 216, dy - 28);
+        ctx.arc(dx + 194, dy - 42, 23, 0.22, -0.62, false);
+        ctx.closePath();
+        ctx.fill();
+        if (strokeCol) ctx.stroke();
+
+        // Letra O (anillo circular perfecto con hueco central)
+        ctx.beginPath();
+        ctx.arc(dx + 286, dy - 42, 42, 0, Math.PI * 2);
+        ctx.arc(dx + 286, dy - 42, 22, 0, Math.PI * 2, true);
+        ctx.closePath();
+        ctx.fill();
+        if (strokeCol) ctx.stroke();
+      };
+
+      // Extrusión lateral 3D gris-azulada + cara frontal blanco marfil controlado
+      drawStgoLetterSet(stgoBaseX + 10, -29, '#94a3b8', null);
+      drawStgoLetterSet(stgoBaseX + 5, -29, '#cbd5e1', null);
+      drawStgoLetterSet(stgoBaseX, -28, '#eef2f6', '#64748b');
+
+      // Etiqueta sutil en el zócalo de la tarima para lectura instantánea
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 8px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('STGO', stgoBaseX + stgoBaseW - 30, -21);
+
+      // 4. ESTATUA ECUESTRE DE BRONCE DE PEDRO DE VALDIVIA SOBRE PEDESTAL (ref. plaza armas 1)
+      const stX = 218;
+      // Pedestal escalonado de granito rosado/piedra
+      ctx.fillStyle = '#9a8c7e';
+      ctx.fillRect(stX - 38, -26, 76, 12);
+      ctx.fillStyle = '#b4a596';
+      ctx.fillRect(stX - 28, -80, 56, 54);
+      ctx.fillStyle = '#85776a';
+      ctx.fillRect(stX - 32, -84, 64, 7);
+      ctx.fillStyle = '#d6c8b8';
+      ctx.fillRect(stX - 20, -68, 40, 22);
+      ctx.fillStyle = '#6c5f53';
+      ctx.fillRect(stX - 15, -60, 30, 3);
+      ctx.fillRect(stX - 12, -54, 24, 2.5);
+
+      // Caballo de bronce oscuro (silueta monumental con brillo cálido en bordes)
+      ctx.fillStyle = '#25211e';
+      ctx.strokeStyle = '#6b5c49';
+      ctx.lineWidth = 1.2;
+      // Cuerpo del caballo
+      ctx.beginPath();
+      ctx.ellipse(stX, -124, 30, 14, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Cuello arqueado y cabeza del corcel mirando hacia la plaza (izquierda)
+      ctx.beginPath();
+      ctx.moveTo(stX - 20, -130);
+      ctx.quadraticCurveTo(stX - 32, -152, stX - 28, -162);
+      ctx.lineTo(stX - 42, -152);
+      ctx.lineTo(stX - 34, -142);
+      ctx.quadraticCurveTo(stX - 24, -134, stX - 10, -120);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Patas traseras firmes y pata delantera alzada en gesto heroico
+      ctx.fillStyle = '#201c1a';
+      ctx.fillRect(stX + 14, -116, 6, 32);
+      ctx.fillRect(stX + 4, -114, 5.5, 30);
+      ctx.fillRect(stX - 16, -116, 5.5, 32);
+      ctx.beginPath();
+      ctx.moveTo(stX - 20, -118);
+      ctx.lineTo(stX - 36, -104);
+      ctx.lineTo(stX - 31, -92);
+      ctx.lineTo(stX - 25, -94);
+      ctx.lineTo(stX - 28, -104);
+      ctx.lineTo(stX - 14, -114);
+      ctx.closePath();
+      ctx.fill();
+      // Cola larga y fluida
+      ctx.beginPath();
+      ctx.moveTo(stX + 28, -126);
+      ctx.quadraticCurveTo(stX + 42, -118, stX + 38, -94);
+      ctx.quadraticCurveTo(stX + 32, -106, stX + 24, -118);
+      ctx.closePath();
+      ctx.fill();
+      // Jinete con capa (Pedro de Valdivia)
+      ctx.fillStyle = '#2c2622';
+      ctx.beginPath();
+      ctx.moveTo(stX - 8, -134);
+      ctx.lineTo(stX - 12, -164);
+      ctx.lineTo(stX + 8, -164);
+      ctx.lineTo(stX + 16, -132);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Cabeza y brazo señalando
+      ctx.beginPath();
+      ctx.arc(stX - 2, -172, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 2 — Catedral Metropolitana de Santiago, Torre Moderna de Vidrio Cuadriculado
+     * y Palacio del Correo Central (refs. plaza armas 4 y plaza armas 1).
+     */
+    static drawPlazaCatedralCorreoHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. NUBE VOLUMÉTRICA ESCENOGRAFÍA DETRÁS DE LA CATEDRAL Y TORRE DE VIDRIO (ref. plaza armas 4)
+      ctx.fillStyle = 'rgba(240, 247, 255, 0.44)';
+      ctx.beginPath();
+      ctx.ellipse(26, -276, 138, 76, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(98, -238, 108, 62, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. TORRE MODERNA DE VIDRIO BLANCO CUADRICULADO (Edificio Phillips / Torre Plaza de Armas, refs. plaza armas 4 y 1)
+      const twX = 28;
+      const twW = 104;
+      const twH = 338;
+      const twTop = -twH;
+
+      // Ala lateral izquierda retraída
+      ctx.fillStyle = '#cbd8e6';
+      ctx.fillRect(twX - 26, twTop + 104, 28, twH - 104);
+      // Ala lateral derecha retraída
+      ctx.fillStyle = '#b9cadb';
+      ctx.fillRect(twX + twW - 2, twTop + 92, 34, twH - 92);
+
+      // Torre central esbelta de vidrio claro cuadriculado
+      const glassGrad = ctx.createLinearGradient(twX, twTop, twX + twW, 0);
+      glassGrad.addColorStop(0.0, '#dce8f2');
+      glassGrad.addColorStop(0.55, '#cadbea');
+      glassGrad.addColorStop(1.0, '#aebfd2');
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.moveTo(twX + 8, twTop);
+      ctx.lineTo(twX + twW - 14, twTop);
+      ctx.lineTo(twX + twW, twTop + 12);
+      ctx.lineTo(twX + twW, 0);
+      ctx.lineTo(twX, 0);
+      ctx.lineTo(twX, twTop + 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cuadrícula blanca fina de fachada de vidrio
+      ctx.strokeStyle = 'rgba(248, 252, 255, 0.65)';
+      ctx.lineWidth = 1.0;
+      for (let gx = twX + 8; gx < twX + twW - 4; gx += 10) {
+        ctx.beginPath();
+        ctx.moveTo(gx, twTop + 4);
+        ctx.lineTo(gx, -48);
+        ctx.stroke();
+      }
+      for (let gy = twTop + 10; gy < -48; gy += 9) {
+        ctx.beginPath();
+        ctx.moveTo(twX + 2, gy);
+        ctx.lineTo(twX + twW - 2, gy);
+        ctx.stroke();
+      }
+      // Borde oscuro inferior de la base comercial de la torre
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(twX - 20, -48, twW + 46, 48);
+
+      // 3. PALACIO DEL CORREO CENTRAL (derecha, refs. plaza armas 4 y 1)
+      const corX = 148;
+      const corW = 216;
+      const corH = 162;
+      const corTop = -corH;
+
+      // Mansarda francesa oscura + cúpula central curva del Correo Central
+      ctx.fillStyle = '#3c4552';
+      ctx.beginPath();
+      ctx.moveTo(corX + 6, corTop);
+      ctx.lineTo(corX + 22, corTop - 34);
+      ctx.lineTo(corX + corW - 22, corTop - 34);
+      ctx.lineTo(corX + corW - 6, corTop);
+      ctx.closePath();
+      ctx.fill();
+      // Cúpula central oscura con crestería
+      ctx.fillStyle = '#2d3642';
+      ctx.beginPath();
+      ctx.ellipse(corX + corW * 0.5, corTop - 22, 42, 34, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(corX + corW * 0.5 - 32, corTop - 52);
+      ctx.lineTo(corX + corW * 0.5 + 32, corTop - 52);
+      ctx.stroke();
+      // Mástil pequeño con bandera chilena sobre el Correo Central
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(corX + corW * 0.5 - 1, corTop - 78, 2, 28);
+      SpriteBank.drawPlazaMonedaChileFlagHD(ctx, corX + corW * 0.5 + 1, corTop - 78, 24, 15, t, 1.2, { strips: 6, amp: 1.8 });
+
+      // Cuerpo neoclásico blanco marfil del Correo Central
+      ctx.fillStyle = '#e6e2da';
+      ctx.fillRect(corX, corTop, corW, corH);
+      ctx.fillStyle = '#c9c2b6';
+      ctx.fillRect(corX - 4, corTop - 5, corW + 8, 7);
+      ctx.fillRect(corX, corTop + 62, corW, 6);
+      // Zócalo oscuro de piedra
+      ctx.fillStyle = '#474c54';
+      ctx.fillRect(corX, -20, corW, 20);
+      // Ventanales neoclásicos y pórtico con columnas
+      for (let cw = 0; cw < 6; cw++) {
+        const wx = corX + 16 + cw * 33;
+        ctx.fillStyle = '#3b434d';
+        ctx.fillRect(wx, corTop + 18, 16, 32);
+        ctx.fillStyle = '#8fa0b2';
+        ctx.fillRect(wx + 2.5, corTop + 21, 11, 24);
+        // Ventanas arqueadas de planta baja
+        ctx.fillStyle = '#2a313b';
+        ctx.beginPath();
+        ctx.arc(wx + 8, -58, 8.5, Math.PI, 0);
+        ctx.lineTo(wx + 16.5, -22);
+        ctx.lineTo(wx - 0.5, -22);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Columnas pareadas en la portada derecha
+      ctx.fillStyle = '#f2efe9';
+      for (let col = 0; col < 3; col++) {
+        ctx.fillRect(corX + 148 + col * 24, corTop + 68, 7, 74);
+      }
+
+      // 4. CATEDRAL METROPOLITANA DE SANTIAGO (izquierda-centro protagonista, refs. plaza armas 4 y 1)
+      const catX = -356;
+      const catW = 368;
+      const catH = 204;
+      const catTop = -catH;
+
+      // Sombra proyectada y escalinata base de piedra clara
+      ctx.fillStyle = '#b4a898';
+      ctx.fillRect(catX - 10, -14, catW + 20, 14);
+      ctx.fillStyle = '#cfc4b6';
+      ctx.fillRect(catX - 6, -10, catW + 12, 4);
+
+      // Cuerpo monumental de piedra cálida beige
+      const catGrad = ctx.createLinearGradient(catX, catTop, catX + catW, 0);
+      catGrad.addColorStop(0.0, '#d6bf9f');
+      catGrad.addColorStop(0.55, '#c6ac8c');
+      catGrad.addColorStop(1.0, '#ae9272');
+      ctx.fillStyle = catGrad;
+      ctx.fillRect(catX, catTop, catW, catH - 12);
+
+      // Cornisas esculpidas y balaustrada superior con esculturas
+      ctx.fillStyle = '#977b5e';
+      ctx.fillRect(catX - 5, catTop - 6, catW + 10, 9);
+      ctx.fillStyle = '#e6d5be';
+      ctx.fillRect(catX - 3, catTop + 5, catW + 6, 4);
+      ctx.fillStyle = '#a2876a';
+      ctx.fillRect(catX, catTop + 52, catW, 7);
+      // Balaustrada izquierda
+      ctx.fillStyle = '#dfd0bc';
+      ctx.fillRect(catX + 6, catTop - 20, 62, 14);
+      ctx.fillStyle = '#9e8468';
+      for (let b = 0; b < 7; b++) {
+        ctx.fillRect(catX + 10 + b * 8, catTop - 18, 3.5, 10);
+      }
+
+      // Frontón central triangular-curvo coronado por escultura (ref. plaza armas 4)
+      const midCatX = catX + catW * 0.5;
+      ctx.fillStyle = '#cdb496';
+      ctx.beginPath();
+      ctx.moveTo(midCatX - 68, catTop - 4);
+      ctx.lineTo(midCatX, catTop - 46);
+      ctx.lineTo(midCatX + 68, catTop - 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#8b6f52';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      // Escudo / cruz en el tímpano
+      ctx.fillStyle = '#8c7054';
+      ctx.beginPath();
+      ctx.arc(midCatX, catTop - 22, 9, 0, Math.PI * 2);
+      ctx.fill();
+      // Estatua coronando el frontón central y estatua sobre la balaustrada izquierda
+      const drawStoneStatue = (sx, sy) => {
+        ctx.fillStyle = '#7c6a58';
+        ctx.fillRect(sx - 4, sy - 20, 8, 20);
+        ctx.beginPath();
+        ctx.arc(sx, sy - 24, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(sx - 7, sy - 16, 14, 3);
+      };
+      drawStoneStatue(midCatX, catTop - 45);
+      drawStoneStatue(catX + 46, catTop - 20);
+
+      // Dos torres campanario gemelas con cúpulas y cruces (refs. plaza armas 4 y 1)
+      const towerXs = [catX + 86, catX + catW - 86];
+      for (let ti = 0; ti < towerXs.length; ti++) {
+        const tx = towerXs[ti];
+        // Cuerpo cuadrado del campanario
+        ctx.fillStyle = '#c8ae8e';
+        ctx.fillRect(tx - 34, catTop - 86, 68, 82);
+        ctx.fillStyle = '#a88d6e';
+        ctx.fillRect(tx + 14, catTop - 86, 20, 82);
+        // Cornisa del campanario
+        ctx.fillStyle = '#927658';
+        ctx.fillRect(tx - 38, catTop - 90, 76, 7);
+        ctx.fillStyle = '#e5d4be';
+        ctx.fillRect(tx - 36, catTop - 40, 72, 4);
+        // Ventana arqueada del campanario con campana visible
+        ctx.fillStyle = '#3b2e24';
+        ctx.beginPath();
+        ctx.arc(tx, catTop - 62, 13, Math.PI, 0);
+        ctx.lineTo(tx + 13, catTop - 40);
+        ctx.lineTo(tx - 13, catTop - 40);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(tx, catTop - 58, 5, Math.PI, 0);
+        ctx.lineTo(tx + 6, catTop - 48);
+        ctx.lineTo(tx - 6, catTop - 48);
+        ctx.closePath();
+        ctx.fill();
+        // Tambor octagonal superior con columnas
+        ctx.fillStyle = '#d2ba9c';
+        ctx.fillRect(tx - 22, catTop - 122, 44, 32);
+        ctx.fillStyle = '#473a2e';
+        ctx.fillRect(tx - 14, catTop - 116, 7, 20);
+        ctx.fillRect(tx - 3.5, catTop - 116, 7, 20);
+        ctx.fillRect(tx + 7, catTop - 116, 7, 20);
+        // Cúpula de remate
+        ctx.fillStyle = '#7c6b5a';
+        ctx.beginPath();
+        ctx.moveTo(tx - 24, catTop - 122);
+        ctx.quadraticCurveTo(tx - 18, catTop - 144, tx, catTop - 150);
+        ctx.quadraticCurveTo(tx + 18, catTop - 144, tx + 24, catTop - 122);
+        ctx.closePath();
+        ctx.fill();
+        // Cruz metálica en la cima de cada torre
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(tx, catTop - 150);
+        ctx.lineTo(tx, catTop - 170);
+        ctx.moveTo(tx - 6, catTop - 163);
+        ctx.lineTo(tx + 6, catTop - 163);
+        ctx.stroke();
+      }
+
+      // Tres grandes portales en arco con puertas de madera tallada (ref. plaza armas 4)
+      const portals = [
+        { px: catX + 86, r: 30, topY: -96, doorW: 40, doorH: 68 },
+        { px: midCatX, r: 36, topY: -108, doorW: 48, doorH: 78 },
+        { px: catX + catW - 86, r: 30, topY: -96, doorW: 40, doorH: 68 }
+      ];
+      for (let pi = 0; pi < portals.length; pi++) {
+        const pt = portals[pi];
+        // Pilastras pareadas a cada lado del portal
+        ctx.fillStyle = '#dfc8ae';
+        ctx.fillRect(pt.px - pt.r - 12, catTop + 58, 9, catH - 70);
+        ctx.fillRect(pt.px + pt.r + 3, catTop + 58, 9, catH - 70);
+        // Arco exterior en piedra moldeada
+        ctx.fillStyle = '#a48869';
+        ctx.beginPath();
+        ctx.arc(pt.px, pt.topY, pt.r + 6, Math.PI, 0);
+        ctx.lineTo(pt.px + pt.r + 6, -14);
+        ctx.lineTo(pt.px - pt.r - 6, -14);
+        ctx.closePath();
+        ctx.fill();
+        // Nicho interior sombreado
+        ctx.fillStyle = '#5c4634';
+        ctx.beginPath();
+        ctx.arc(pt.px, pt.topY + 4, pt.r - 1, Math.PI, 0);
+        ctx.lineTo(pt.px + pt.r - 1, -14);
+        ctx.lineTo(pt.px - pt.r + 1, -14);
+        ctx.closePath();
+        ctx.fill();
+        // Puerta monumental de madera tallada cálida con casetones
+        ctx.fillStyle = '#8b4d24';
+        ctx.beginPath();
+        ctx.arc(pt.px, -14 - pt.doorH + pt.doorW * 0.5, pt.doorW * 0.5, Math.PI, 0);
+        ctx.lineTo(pt.px + pt.doorW * 0.5, -14);
+        ctx.lineTo(pt.px - pt.doorW * 0.5, -14);
+        ctx.closePath();
+        ctx.fill();
+        // Talla de madera y hoja doble
+        ctx.strokeStyle = '#5c2f14';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pt.px, -14 - pt.doorH);
+        ctx.lineTo(pt.px, -14);
+        ctx.stroke();
+        ctx.fillStyle = '#a65f2e';
+        for (let row = 0; row < 3; row++) {
+          ctx.fillRect(pt.px - pt.doorW * 0.36, -66 + row * 16, pt.doorW * 0.28, 11);
+          ctx.fillRect(pt.px + pt.doorW * 0.08, -66 + row * 16, pt.doorW * 0.28, 11);
+        }
+      }
+
+      // Explanada adoquinada común
+      ctx.fillStyle = '#8c949e';
+      ctx.fillRect(-370, -14, 740, 14);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-370, -14, 740, 2);
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 3 (Transición casco histórico) — Palacio Consistorial / Municipalidad de Santiago
+     * y perspectiva monumental del Barrio La Bolsa + Bolsa de Comercio de Santiago
+     * (refs. plaza armas 2 y plaza armas 3).
+     */
+    static drawPlazaConsistorialBolsaHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // =====================================================================
+      // A. IZQUIERDA-CENTRO: PALACIO CONSISTORIAL / ESQUINA CÍVICA (ref. plaza armas 2)
+      // =====================================================================
+      const conX = -352;
+      const conW = 296;
+      const conH = 228;
+      const conTop = -conH;
+      const conMid = conX + conW * 0.5;
+
+      // Edificios modernos/históricos vecinos asomando por ambos lados del Consistorial
+      ctx.fillStyle = '#b9b09e';
+      ctx.fillRect(conX - 24, conTop - 36, 48, conH + 36);
+      ctx.fillStyle = '#cfc5ad';
+      ctx.fillRect(conX + conW - 18, conTop - 22, 44, conH + 22);
+
+      // Techo mansarda francesa de pizarra oscura
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(conX, conTop);
+      ctx.lineTo(conX + 26, conTop - 38);
+      ctx.lineTo(conX + conW - 26, conTop - 38);
+      ctx.lineTo(conX + conW, conTop);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(conX + 26, conTop - 38);
+      ctx.lineTo(conX + conW - 26, conTop - 38);
+      ctx.stroke();
+
+      // Fachada principal de piedra francesa beige-gris con esquina biselada
+      const conGrad = ctx.createLinearGradient(conX, conTop, conX + conW, 0);
+      conGrad.addColorStop(0.0, '#aba08d');
+      conGrad.addColorStop(0.5, '#c8bda8');
+      conGrad.addColorStop(1.0, '#b2a691');
+      ctx.fillStyle = conGrad;
+      ctx.fillRect(conX, conTop, conW, conH);
+
+      // Cuerpo central sobresaliente (torre-esquina con reloj y frontón, ref. plaza armas 2)
+      ctx.fillStyle = '#cec4b0';
+      ctx.fillRect(conMid - 48, conTop - 52, 96, conH + 52);
+      ctx.fillStyle = '#998e7b';
+      ctx.fillRect(conMid - 50, conTop - 56, 100, 7);
+      // Frontón semicircular ornamentado con reloj circular
+      ctx.fillStyle = '#c4b9a4';
+      ctx.beginPath();
+      ctx.arc(conMid, conTop - 52, 34, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7e7362';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Esfera del reloj institucional
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.arc(conMid, conTop - 64, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(conMid, conTop - 64);
+      ctx.lineTo(conMid, conTop - 71);
+      ctx.moveTo(conMid, conTop - 64);
+      ctx.lineTo(conMid + 6, conTop - 64);
+      ctx.stroke();
+
+      // Ventanales simétricos con balcones de hierro en las alas laterales
+      const sideCols = [conX + 20, conX + 58, conMid + 62, conMid + 100];
+      for (let sc = 0; sc < sideCols.length; sc++) {
+        const sx = sideCols[sc];
+        // Piso 3
+        ctx.fillStyle = '#373e47';
+        ctx.fillRect(sx, conTop + 26, 22, 42);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(sx - 2, conTop + 62, 26, 7);
+        // Piso 2
+        ctx.fillStyle = '#2d343d';
+        ctx.fillRect(sx, conTop + 88, 22, 48);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(sx - 2, conTop + 130, 26, 7);
+        // Planta baja
+        ctx.fillStyle = '#262b33';
+        ctx.fillRect(sx, -76, 24, 58);
+      }
+
+      // Ventanales del cuerpo central
+      ctx.fillStyle = '#333b45';
+      ctx.beginPath();
+      ctx.arc(conMid, conTop + 34, 18, Math.PI, 0);
+      ctx.lineTo(conMid + 18, conTop + 68);
+      ctx.lineTo(conMid - 18, conTop + 68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#374151';
+      ctx.fillRect(conMid - 18, conTop + 82, 36, 42);
+      // Baranda balcón central
+      ctx.fillStyle = '#b4a995';
+      ctx.fillRect(conMid - 34, conTop + 128, 68, 12);
+
+      // Bandera chilena colgada en vertical desde lo alto del cuerpo central (ref. plaza armas 2)
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(conMid - 1, conTop - 44, 2, 74);
+      SpriteBank.drawPlazaMonedaChileFlagHD(ctx, conMid - 8, conTop - 36, 16, 60, t, 0.7, { mode: 'vertical' });
+
+      // Portal central en arco oscuro + columnas + CARTEL AZUL INSTITUCIONAL (ref. plaza armas 2)
+      ctx.fillStyle = '#1e242c';
+      ctx.beginPath();
+      ctx.arc(conMid, -58, 20, Math.PI, 0);
+      ctx.lineTo(conMid + 20, -10);
+      ctx.lineTo(conMid - 20, -10);
+      ctx.closePath();
+      ctx.fill();
+      // Columnas flanqueando el portal
+      ctx.fillStyle = '#d9d0be';
+      ctx.fillRect(conMid - 34, -84, 8, 74);
+      ctx.fillRect(conMid + 26, -84, 8, 74);
+      // Cartel azul institucional sobre el portal
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(conMid - 42, -96, 84, 15);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(conMid - 42, -96, 22, 3.5);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 6.5px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SANTIAGO', conMid, -88);
+
+      // =====================================================================
+      // B. DERECHA-CENTRO: BARRIO LA BOLSA Y BOLSA DE COMERCIO DE SANTIAGO (ref. plaza armas 3)
+      // =====================================================================
+      // Esquina curva neoclásica izquierda del Barrio La Bolsa (en sombra fresca azulada)
+      const crvX = -26;
+      ctx.fillStyle = '#8b95a4';
+      ctx.fillRect(crvX, -222, 114, 212);
+      ctx.fillStyle = '#737f90';
+      ctx.fillRect(crvX + 74, -222, 40, 212);
+      // Cornisa curva superior + ventana circular + gran arco oscuro de entrada
+      ctx.fillStyle = '#a3adb9';
+      ctx.fillRect(crvX - 4, -138, 120, 12);
+      ctx.fillRect(crvX - 4, -226, 120, 8);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(crvX + 34, -56, 22, Math.PI, 0);
+      ctx.lineTo(crvX + 56, -10);
+      ctx.lineTo(crvX + 12, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(crvX + 34, -112, 11, Math.PI, 0);
+      ctx.lineTo(crvX + 45, -104);
+      ctx.lineTo(crvX + 23, -104);
+      ctx.closePath();
+      ctx.fill();
+      // Pequeñas banderas en la planta superior curva
+      SpriteBank.drawPlazaMonedaChileFlagHD(ctx, crvX + 12, -204, 16, 10, t, 2.1, { strips: 5, amp: 1.5 });
+
+      // Fachada soleada monumental de la BOLSA DE COMERCIO DE SANTIAGO (ref. plaza armas 3)
+      const bolX = 114;
+      const bolW = 248;
+      const bolH = 216;
+      const bolTop = -bolH;
+      const domeCX = bolX + 64;
+
+      // Ala larga en perspectiva hacia la derecha bañada en sol dorado
+      const bolsaGrad = ctx.createLinearGradient(bolX, bolTop, bolX + bolW, 0);
+      bolsaGrad.addColorStop(0.0, '#dfc092');
+      bolsaGrad.addColorStop(0.55, '#cfa875');
+      bolsaGrad.addColorStop(1.0, '#b38956');
+      ctx.fillStyle = bolsaGrad;
+      ctx.beginPath();
+      ctx.moveTo(bolX + 116, bolTop + 20);
+      ctx.lineTo(bolX + bolW, bolTop + 72);
+      ctx.lineTo(bolX + bolW, -10);
+      ctx.lineTo(bolX + 116, -10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ventanas en perspectiva del ala derecha
+      for (let bw = 0; bw < 7; bw++) {
+        const frac = bw / 6;
+        const wx = bolX + 126 + bw * 17;
+        const topRowY = bolTop + 42 + frac * 42;
+        ctx.fillStyle = '#3d3024';
+        ctx.fillRect(wx, topRowY, 9, 26 - frac * 6);
+        ctx.fillRect(wx, topRowY + 34 - frac * 6, 9, 28 - frac * 6);
+        ctx.fillRect(wx, -52 + frac * 10, 9, 40 - frac * 10);
+      }
+
+      // Rotonda esquinera neoclásica principal de la Bolsa de Comercio
+      ctx.fillStyle = '#d9b98c';
+      ctx.fillRect(bolX, bolTop, 128, bolH - 10);
+      ctx.fillStyle = '#b49062';
+      ctx.fillRect(bolX - 4, bolTop - 6, 136, 9);
+      ctx.fillRect(bolX - 2, -88, 132, 7);
+
+      // Cúpula oscura monumental con linterna superior (firma de La Bolsa, ref. plaza armas 3)
+      ctx.fillStyle = '#242c37';
+      ctx.beginPath();
+      ctx.ellipse(domeCX, bolTop - 8, 52, 46, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Nervaduras claras en la cúpula
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+      ctx.lineWidth = 1.4;
+      for (let rib = -24; rib <= 24; rib += 16) {
+        ctx.beginPath();
+        ctx.moveTo(domeCX + rib, bolTop - 8);
+        ctx.quadraticCurveTo(domeCX + rib * 0.7, bolTop - 36, domeCX, bolTop - 54);
+        ctx.stroke();
+      }
+      // Linterna y aguja coronando la cúpula
+      ctx.fillStyle = '#1e2530';
+      ctx.fillRect(domeCX - 11, bolTop - 72, 22, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(domeCX - 6, bolTop - 68, 4, 12);
+      ctx.fillRect(domeCX + 2, bolTop - 68, 4, 12);
+      ctx.fillStyle = '#1e2530';
+      ctx.beginPath();
+      ctx.moveTo(domeCX - 13, bolTop - 72);
+      ctx.lineTo(domeCX, bolTop - 88);
+      ctx.lineTo(domeCX + 13, bolTop - 72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(domeCX - 1, bolTop - 98, 2, 12);
+
+      // Reloj frontal sobre el tímpano de la rotonda
+      ctx.fillStyle = '#e5cfa8';
+      ctx.fillRect(domeCX - 22, bolTop - 26, 44, 24);
+      ctx.fillStyle = '#dbeafe';
+      ctx.beginPath();
+      ctx.arc(domeCX, bolTop - 14, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Columnas clásicas acanaladas y ventanales arqueados del piso noble
+      const colOffsets = [-46, -24, 20, 42];
+      for (let ci = 0; ci < colOffsets.length; ci++) {
+        ctx.fillStyle = '#ecd5b0';
+        ctx.fillRect(domeCX + colOffsets[ci], bolTop + 14, 9, 108);
+        ctx.fillStyle = '#aa875a';
+        ctx.fillRect(domeCX + colOffsets[ci] + 6, bolTop + 14, 3, 108);
+      }
+      // Ventana central arqueada superior + ventana inferior
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(domeCX, bolTop + 34, 14, Math.PI, 0);
+      ctx.lineTo(domeCX + 14, bolTop + 62);
+      ctx.lineTo(domeCX - 14, bolTop + 62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(domeCX - 14, bolTop + 72, 28, 36);
+      // Gran portal arqueado oscuro de planta baja de La Bolsa
+      ctx.fillStyle = '#141921';
+      ctx.beginPath();
+      ctx.arc(domeCX, -56, 20, Math.PI, 0);
+      ctx.lineTo(domeCX + 20, -10);
+      ctx.lineTo(domeCX - 20, -10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Calzada del Barrio La Bolsa + baranda peatonal metálica (ref. plaza armas 3)
+      ctx.fillStyle = '#5c6674';
+      ctx.fillRect(-370, -12, 740, 12);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(86, -24);
+      ctx.lineTo(366, -24);
+      for (let rx = 92; rx <= 362; rx += 22) {
+        ctx.moveTo(rx, -24);
+        ctx.lineTo(rx, -10);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 4 (Clímax cívico) — Palacio de La Moneda y Plaza de la Ciudadanía / Constitución
+     * (ref. plaza armas):
+     * - Majestuosa fachada blanca neoclásica y simétrica de dos niveles con balcones, balaustrada,
+     *   cuerpo central elevado con frontón triangular, bandera chilena y gran portal central en arco.
+     * - Edificios ministeriales grises sobrios flanqueando izquierda y derecha.
+     * - Jardines rectangulares de césped verde con escalinatas bajas de piedra y dos hileras de
+     *   mástiles altos gris oscuro con banderas chilenas ondeando suavemente.
+     */
+    static drawPlazaLaMonedaCivicHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      const basePlzY = -36; // Base del Palacio sobre la explanada de la Plaza
+
+      // 1. EDIFICIOS MINISTERIALES GRISES SOBRIOS FLANQUEANDO IZQUIERDA Y DERECHA (ref. plaza armas)
+      const drawMinistryWing = (side) => {
+        ctx.save();
+        const xInner = side < 0 ? -258 : 258;
+        const xOuter = side < 0 ? -418 : 418;
+        const leftX = Math.min(xInner, xOuter);
+        const rightX = Math.max(xInner, xOuter);
+        // Perspectiva sobria de ministerio cívico gris
+        ctx.fillStyle = side < 0 ? '#9aa5b2' : '#94a0ae';
+        ctx.beginPath();
+        ctx.moveTo(xOuter, -278);
+        ctx.lineTo(xInner, -206);
+        ctx.lineTo(xInner, basePlzY);
+        ctx.lineTo(xOuter, basePlzY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cornisa inclinada superior
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(xOuter, -282);
+        ctx.lineTo(xInner, -210);
+        ctx.lineTo(xInner, -203);
+        ctx.lineTo(xOuter, -272);
+        ctx.closePath();
+        ctx.fill();
+
+        // Grilla regular de ventanas ministeriales sobrias
+        ctx.fillStyle = '#475569';
+        const cols = 7;
+        for (let c = 0; c < cols; c++) {
+          const f = (c + 0.5) / cols;
+          const wx = xOuter + (xInner - xOuter) * f;
+          const roofY = -268 + 68 * f;
+          for (let row = 0; row < 5; row++) {
+            const wy = roofY + 14 + row * 24;
+            if (wy < basePlzY - 20) {
+              ctx.fillRect(wx - 5, wy, 10, 14);
+            }
+          }
+        }
+        // Sombra vertical de separación contra La Moneda
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.18)';
+        ctx.fillRect(side < 0 ? rightX - 10 : leftX, -208, 10, 208 + basePlzY);
+        ctx.restore();
+      };
+      drawMinistryWing(-1);
+      drawMinistryWing(1);
+
+      // 2. PALACIO DE LA MONEDA — FACHADA BLANCA NEOCLÁSICA SIMÉTRICA (ref. plaza armas)
+      // Nota de legibilidad: tono marfil/piedra blanca suave (#eaedf2 / #dce2ea) para no encandilar el gameplay
+      const palW = 556;
+      const palX = -palW * 0.5;
+      const palH = 138;
+      const palTop = basePlzY - palH; // -174
+
+      const palGrad = ctx.createLinearGradient(0, palTop, 0, basePlzY);
+      palGrad.addColorStop(0.0, '#eef1f5');
+      palGrad.addColorStop(0.65, '#e2e7ee');
+      palGrad.addColorStop(1.0, '#cfd7e2');
+      ctx.fillStyle = palGrad;
+      ctx.fillRect(palX, palTop, palW, palH);
+
+      // Zócalo inferior de piedra, moldura horizontal entre plantas y cornisa superior
+      ctx.fillStyle = '#bcc6d2';
+      ctx.fillRect(palX, basePlzY - 12, palW, 12);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(palX - 3, palTop + 68, palW + 6, 5);
+      ctx.fillStyle = '#bcc6d4';
+      ctx.fillRect(palX - 5, palTop - 5, palW + 10, 7);
+
+      // Balaustrada neoclásica continua sobre toda la fachada + pináculos
+      ctx.fillStyle = '#e5ebf2';
+      ctx.fillRect(palX, palTop - 19, palW, 14);
+      ctx.fillStyle = '#9aa6b6';
+      for (let bx = palX + 8; bx < palX + palW - 6; bx += 13) {
+        ctx.fillRect(bx, palTop - 16, 5, 9);
+      }
+      // Pequeños pináculos ornamentales en la azotea
+      ctx.fillStyle = '#cbd5e1';
+      for (let px = palX + 12; px <= palX + palW - 12; px += 76) {
+        ctx.fillRect(px - 2, palTop - 25, 4, 7);
+      }
+
+      // Cuerpo central elevado (ático de 3 vanos) con frontón triangular y bandera chilena (ref. plaza armas)
+      const attW = 152;
+      const attX = -attW * 0.5;
+      const attTop = palTop - 48; // -222
+      ctx.fillStyle = '#edf1f6';
+      ctx.fillRect(attX, attTop, attW, 48);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(attX - 4, attTop - 5, attW + 8, 6);
+      // Balaustrada del cuerpo central
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(attX, attTop - 16, attW, 11);
+      ctx.fillStyle = '#94a3b8';
+      for (let ax = attX + 8; ax < attX + attW - 6; ax += 12) {
+        ctx.fillRect(ax, attTop - 14, 4.5, 7);
+      }
+      // Frontón triangular central coronado con escudo en relieve
+      ctx.fillStyle = '#e6ecf3';
+      ctx.beginPath();
+      ctx.moveTo(-54, attTop - 4);
+      ctx.lineTo(0, attTop - 30);
+      ctx.lineTo(54, attTop - 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(0, attTop - 14, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3 ventanales altos del cuerpo central con balcones
+      for (let aw = -1; aw <= 1; aw++) {
+        const vx = aw * 40 - 7;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(vx, attTop + 10, 14, 24);
+        ctx.fillStyle = '#8b5a2b';
+        ctx.fillRect(vx + 2, attTop + 12, 10, 19);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(vx - 2, attTop + 30, 18, 4.5);
+      }
+
+      // Mástil presidencial central en lo alto del frontón con Bandera de Chile ondeando
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-1.5, attTop - 72, 3, 44);
+      SpriteBank.drawPlazaMonedaChileFlagHD(ctx, 1.5, attTop - 72, 30, 19, t, 0.3, { strips: 7, amp: 2.2 });
+
+      // Pilastras neoclásicas y 14 vanos simétricos de ventanales (2 niveles) con balcones de hierro
+      for (let bay = -7; bay <= 7; bay++) {
+        if (Math.abs(bay) <= 1) continue;
+        const bx = bay * 36;
+        // Pilastra con ligera sombra
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(bx - 16, palTop + 4, 5, palH - 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(bx - 15, palTop + 4, 1.5, palH - 16);
+
+        // Nivel superior: ventanal con persiana de madera cálida y balcón de hierro
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(bx - 7, palTop + 14, 14, 38);
+        ctx.fillStyle = '#8d5d36';
+        ctx.fillRect(bx - 5, palTop + 17, 10, 31);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(bx - 10, palTop + 47, 20, 6);
+
+        // Nivel inferior: ventana rectangular enrejada con dintel
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(bx - 9, palTop + 80, 18, 4);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(bx - 7, palTop + 85, 14, 30);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(bx - 5, palTop + 88, 10, 24);
+      }
+
+      // Gran portal central en arco oscuro (acceso principal de La Moneda, ref. plaza armas)
+      ctx.fillStyle = '#d3dce6';
+      ctx.fillRect(-44, palTop + 4, 88, palH - 4);
+      ctx.fillStyle = '#eef2f7';
+      ctx.fillRect(-38, palTop + 6, 76, palH - 6);
+      // Columnas pareadas flanqueando el portal central
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-34, palTop + 8, 6, palH - 12);
+      ctx.fillRect(28, palTop + 8, 6, palH - 12);
+      // Gran arco central oscuro con luz tenue del patio interior
+      ctx.fillStyle = '#17202e';
+      ctx.beginPath();
+      ctx.arc(0, basePlzY - 40, 21, Math.PI, 0);
+      ctx.lineTo(21, basePlzY);
+      ctx.lineTo(-21, basePlzY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-8, basePlzY - 34, 16, 34);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.4;
+      for (let gx = -14; gx <= 14; gx += 4.5) {
+        ctx.beginPath();
+        ctx.moveTo(gx, basePlzY - 42);
+        ctx.lineTo(gx, basePlzY);
+        ctx.stroke();
+      }
+      // Ventana central del segundo piso sobre el gran arco
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-7, palTop + 14, 14, 36);
+      ctx.fillStyle = '#8d5d36';
+      ctx.fillRect(-5, palTop + 17, 10, 28);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-10, palTop + 46, 20, 6);
+
+      // 3. PLAZA DE LA CIUDADANÍA / CONSTITUCIÓN: JARDINES RECTANGULARES DE CÉSPED Y ESCALINATAS (ref. plaza armas)
+      ctx.fillStyle = '#cfc9be';
+      ctx.fillRect(-420, basePlzY, 840, 36);
+      // Sendero central ceremonial en perspectiva
+      ctx.fillStyle = '#ded8ce';
+      ctx.beginPath();
+      ctx.moveTo(-78, basePlzY);
+      ctx.lineTo(78, basePlzY);
+      ctx.lineTo(138, 0);
+      ctx.lineTo(-138, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Jardines rectangulares verdes simétricos con bordes bajos y escalinatas de piedra
+      const drawLawnSide = (side) => {
+        const innerTop = side * 94;
+        const innerBot = side * 148;
+        const outerX = side * 412;
+        // Borde / escalinata baja de piedra travertino
+        ctx.fillStyle = '#9e9282';
+        ctx.beginPath();
+        ctx.moveTo(innerTop, basePlzY + 6);
+        ctx.lineTo(outerX, basePlzY + 6);
+        ctx.lineTo(outerX, -2);
+        ctx.lineTo(innerBot, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Césped verde prolijo de la Plaza de la Ciudadanía
+        ctx.fillStyle = '#4f8f3b';
+        ctx.beginPath();
+        ctx.moveTo(innerTop + side * 8, basePlzY + 10);
+        ctx.lineTo(outerX - side * 6, basePlzY + 10);
+        ctx.lineTo(outerX - side * 6, -4);
+        ctx.lineTo(innerBot + side * 8, -4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Franja de brillo suave en el césped + escalones curvos laterales
+        ctx.fillStyle = '#65a34e';
+        ctx.beginPath();
+        ctx.moveTo(innerTop + side * 14, basePlzY + 14);
+        ctx.lineTo(outerX - side * 16, basePlzY + 14);
+        ctx.lineTo(outerX - side * 16, -12);
+        ctx.lineTo(innerBot + side * 18, -12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Escalinatas bajas horizontales de piedra junto al césped
+        ctx.fillStyle = '#7c6e5f';
+        for (let st = 0; st < 3; st++) {
+          ctx.fillRect(side < 0 ? -364 : 186, basePlzY + 2 + st * 3.2, 178, 1.8);
+        }
+      };
+      drawLawnSide(-1);
+      drawLawnSide(1);
+
+      // 4. DOS HILERAS DE MÁSTILES ALTOS GRIS OSCURO CON BANDERAS CHILENAS ONDEANDO SUAVEMENTE (ref. plaza armas)
+      const flagMasts = SpriteBank._PLAZA_MONEDA_MASTS;
+      for (let m = 0; m < flagMasts.length; m++) {
+        const fm = flagMasts[m];
+        const mx = fm[0];
+        const mh = fm[1];
+        const dir = fm[2];
+        const baseY = fm[3];
+        // Pedestal cilíndrico gris oscuro del mástil
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(mx - 5, baseY - 22, 10, 22);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(mx - 3.5, baseY - 24, 7, 3);
+        // Fuste metálico gris oscuro alto
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(mx - 1.8, baseY - mh, 3.6, mh - 20);
+        // Remate superior del mástil
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(mx, baseY - mh - 2, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        // Bandera chilena ondeando suavemente
+        SpriteBank.drawPlazaMonedaChileFlagHD(
+          ctx,
+          mx + dir * 1.5,
+          baseY - mh + 6,
+          24,
+          68,
+          t,
+          m * 0.9,
+          { mode: 'draped', dir }
+        );
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * TRAMO 5 (Cierre hacia la meta) — Bandera Bicentenario Gigante y Torre Entel
+     * (ref. plaza armas 6):
+     * - Mástil blanco colosal desde la explanada verde sosteniendo la Bandera Bicentenario
+     *   gigante de Chile con animación fluida de flameo en el cielo.
+     * - Torre Entel recortándose detrás sobre el horizonte de edificios cívicos (fuste alto de
+     *   hormigón gris, anillos/plataformas circulares con sutiles luces azul y ámbar, y antena).
+     * - Edificio cívico Alameda a la derecha con banderitas en la azotea, arboleda y bolardos oscuros.
+     */
+    static drawPlazaBicentenarioEntelHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const s = Number.isFinite(scale) ? scale : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(s, s);
+
+      // 1. EDIFICIOS CÍVICOS DEL HORIZONTE DE ALAMEDA (izquierda baja y bloque derecho con banderitas, ref. plaza armas 6)
+      // Bloque izquierdo lejano
+      ctx.fillStyle = '#8b929c';
+      ctx.fillRect(-356, -124, 96, 100);
+      ctx.fillStyle = '#475569';
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 4; c++) {
+          ctx.fillRect(-346 + c * 20, -112 + r * 16, 11, 9);
+        }
+      }
+
+      // Edificio cívico derecho con 2 pequeñas banderas en la azotea (ref. plaza armas 6)
+      const civX = 166;
+      const civW = 184;
+      const civH = 198;
+      const civTop = -civH;
+      ctx.fillStyle = '#b7b3ab';
+      ctx.fillRect(civX, civTop, civW, civH - 16);
+      ctx.fillStyle = '#97938c';
+      ctx.fillRect(civX, civTop, 28, civH - 16);
+      ctx.fillStyle = '#85827c';
+      ctx.fillRect(civX - 3, civTop - 4, civW + 6, 6);
+      // Grilla de ventanas regulares del edificio cívico
+      ctx.fillStyle = '#444b54';
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 6; col++) {
+          ctx.fillRect(civX + 34 + col * 24, civTop + 14 + row * 21, 13, 12);
+        }
+      }
+      // Base de galería oscura
+      ctx.fillStyle = '#383e46';
+      ctx.fillRect(civX, -42, civW, 26);
+      // Dos banderitas chilenas en la azotea derecha
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(civX + 54, civTop - 24, 2, 22);
+      ctx.fillRect(civX + 114, civTop - 28, 2, 26);
+      SpriteBank.drawPlazaMonedaChileFlagHD(ctx, civX + 56, civTop - 24, 18, 11, t, 0.4, { strips: 5, amp: 1.5 });
+      SpriteBank.drawPlazaMonedaChileFlagHD(ctx, civX + 116, civTop - 28, 18, 11, t, 1.8, { strips: 5, amp: 1.5 });
+
+      // 2. TORRE ENTEL RECORTÁNDOSE EN EL HORIZONTE (centro-derecha, ref. plaza armas 6)
+      const entX = 92;
+      const entTop = -284;
+
+      // Fuste alto y estilizado de hormigón gris con leve volumen cilíndrico
+      const shaftGrad = ctx.createLinearGradient(entX - 16, 0, entX + 16, 0);
+      shaftGrad.addColorStop(0.0, '#6e7680');
+      shaftGrad.addColorStop(0.42, '#9ca4ae');
+      shaftGrad.addColorStop(0.75, '#7c848f');
+      shaftGrad.addColorStop(1.0, '#5a616b');
+      ctx.fillStyle = shaftGrad;
+      ctx.beginPath();
+      ctx.moveTo(entX - 16, -24);
+      ctx.lineTo(entX - 12, entTop + 72);
+      ctx.lineTo(entX + 12, entTop + 72);
+      ctx.lineTo(entX + 16, -24);
+      ctx.closePath();
+      ctx.fill();
+      // Costillas verticales sutiles del fuste de hormigón
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.34)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(entX - 5, -26);
+      ctx.lineTo(entX - 4, entTop + 72);
+      ctx.moveTo(entX + 5, -26);
+      ctx.lineTo(entX + 4, entTop + 72);
+      ctx.stroke();
+
+      // Plataformas / anillos circulares superiores característicos de la Torre Entel
+      // Base cónica de soporte de las plataformas
+      ctx.fillStyle = '#646c76';
+      ctx.beginPath();
+      ctx.moveTo(entX - 13, entTop + 76);
+      ctx.lineTo(entX - 24, entTop + 62);
+      ctx.lineTo(entX + 24, entTop + 62);
+      ctx.lineTo(entX + 13, entTop + 76);
+      ctx.closePath();
+      ctx.fill();
+
+      // Anillo inferior grueso de hormigón
+      ctx.fillStyle = '#8b939d';
+      ctx.fillRect(entX - 26, entTop + 54, 52, 9);
+      ctx.fillStyle = '#525b66';
+      ctx.fillRect(entX - 26, entTop + 61, 52, 3);
+
+      // Tambor de observación/comunicaciones oscuro con sutiles luces azul y ámbar (ref. plaza armas 6)
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(entX - 23, entTop + 34, 46, 20);
+      const pulse = 0.72 + 0.24 * Math.sin(t * 2.4);
+      // Resplandor sutil azul a la izquierda y ámbar a la derecha del panel circular
+      ctx.fillStyle = `rgba(59, 130, 246, ${(pulse * 0.85).toFixed(2)})`;
+      ctx.fillRect(entX - 18, entTop + 38, 12, 11);
+      ctx.fillStyle = `rgba(96, 165, 250, ${(pulse * 0.90).toFixed(2)})`;
+      ctx.fillRect(entX - 15, entTop + 40, 6, 7);
+      ctx.fillStyle = `rgba(245, 158, 11, ${(pulse * 0.85).toFixed(2)})`;
+      ctx.fillRect(entX - 4, entTop + 38, 11, 11);
+      ctx.fillStyle = `rgba(251, 191, 36, ${(pulse * 0.90).toFixed(2)})`;
+      ctx.fillRect(entX - 1, entTop + 40, 5, 7);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.fillRect(entX + 10, entTop + 39, 9, 9);
+
+      // Segundo anillo circular + tambor de antenas parabólicas
+      ctx.fillStyle = '#9aa3ad';
+      ctx.fillRect(entX - 25, entTop + 26, 50, 8);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(entX - 21, entTop + 10, 42, 16);
+      // Pequeñas antenas/rieles blancos en la corona
+      ctx.fillStyle = '#cbd5e1';
+      for (let ax = entX - 16; ax <= entX + 16; ax += 8) {
+        ctx.fillRect(ax - 1.5, entTop + 12, 3, 12);
+      }
+      // Tercer anillo superior y remate escalonado
+      ctx.fillStyle = '#8b939d';
+      ctx.fillRect(entX - 23, entTop + 3, 46, 7);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(entX - 15, entTop - 10, 30, 13);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(entX - 17, entTop - 14, 34, 4);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(entX - 8, entTop - 26, 16, 12);
+
+      // Antena superior en punta con luz baliza roja/ámbar sutil
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(entX - 2, entTop - 62, 4, 36);
+      ctx.fillRect(entX - 1, entTop - 84, 2, 24);
+      ctx.fillRect(entX - 8, entTop - 44, 16, 2);
+      const beaconA = 0.55 + 0.40 * Math.sin(t * 3.1);
+      ctx.fillStyle = `rgba(248, 113, 113, ${beaconA.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(entX, entTop - 85, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. ARBOLEDA DE LA ALAMEDA Y SEMÁFORO CÍVICO DETRÁS DE LA EXPLANADA (ref. plaza armas 6)
+      const treeClusters = [
+        [-215, -48, 36, 28], [-162, -52, 42, 30], [-26, -54, 46, 34],
+        [24, -48, 38, 28], [136, -42, 30, 24]
+      ];
+      for (let ti = 0; ti < treeClusters.length; ti++) {
+        const tr = treeClusters[ti];
+        ctx.fillStyle = '#2d4732';
+        ctx.beginPath();
+        ctx.ellipse(tr[0], tr[1], tr[2], tr[3], 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3f6343';
+        ctx.beginPath();
+        ctx.ellipse(tr[0] - 6, tr[1] - 5, tr[2] * 0.72, tr[3] * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. EXPLANADA VERDE DE LA BANDERA BICENTENARIO + BOLARDOS OSCUROS DE PIEDRA (ref. plaza armas 6)
+      // Pavimento de piedra granito gris de la explanada
+      ctx.fillStyle = '#949aa3';
+      ctx.fillRect(-360, -24, 720, 24);
+      ctx.fillStyle = '#7b828c';
+      ctx.fillRect(-360, -10, 720, 4);
+
+      // Rectángulo de césped verde donde se eleva el mástil colosal
+      ctx.fillStyle = '#3f6d34';
+      ctx.beginPath();
+      ctx.moveTo(-252, -32);
+      ctx.lineTo(52, -32);
+      ctx.lineTo(86, -18);
+      ctx.lineTo(-278, -18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#538942';
+      ctx.beginPath();
+      ctx.moveTo(-238, -29);
+      ctx.lineTo(42, -29);
+      ctx.lineTo(66, -21);
+      ctx.lineTo(-256, -21);
+      ctx.closePath();
+      ctx.fill();
+
+      // Base circular de hormigón del mástil Bicentenario
+      const mastX = -98;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(mastX - 24, -30, 48, 8);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(mastX - 14, -36, 28, 7);
+
+      // Hilera de bolardos oscuros bajos de piedra frente a la explanada (ref. plaza armas 6)
+      for (let bx = -318; bx <= 318; bx += 58) {
+        ctx.fillStyle = '#1f242b';
+        ctx.fillRect(bx - 5, -24, 10, 14);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(bx - 5, -24, 10, 2.5);
+      }
+
+      // 5. MÁSTIL BLANCO COLOSAL Y BANDERA BICENTENARIO GIGANTE DE CHILE CON FLAMEO FLUIDO (ref. plaza armas 6)
+      const mastTopY = -396;
+      const mastGrad = ctx.createLinearGradient(mastX - 7, 0, mastX + 7, 0);
+      mastGrad.addColorStop(0.0, '#cbd5e1');
+      mastGrad.addColorStop(0.45, '#f8fafc');
+      mastGrad.addColorStop(1.0, '#94a3b8');
+      ctx.fillStyle = mastGrad;
+      ctx.beginPath();
+      ctx.moveTo(mastX - 7.5, -34);
+      ctx.lineTo(mastX - 3.0, mastTopY);
+      ctx.lineTo(mastX + 3.0, mastTopY);
+      ctx.lineTo(mastX + 7.5, -34);
+      ctx.closePath();
+      ctx.fill();
+      // Remate superior del mástil blanco
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(mastX, mastTopY - 3, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gran Bandera Bicentenario ondeando con 12 segmentos de onda suave en el cielo
+      SpriteBank.drawPlazaMonedaChileFlagHD(
+        ctx,
+        mastX + 3,
+        mastTopY + 8,
+        172,
+        106,
+        t,
+        0.5,
+        { mode: 'horizontal', strips: 12, amp: 7.5 }
+      );
+
+      ctx.restore();
+    }
+
+    /**
+     * Capa 3 — Detalle cercano de plazas y paseos (parallax medio-rápido pf = 0.84).
+     * Recortado estrictamente a y <= groundLineY (448px) en baja prominencia para enmarcar el gameplay
+     * sin ensuciar la lectura:
+     * - Palmeras altas sutiles en la primera mitad (Plaza de Armas / Catedral)
+     * - Faroles patrimoniales de hierro oscuro
+     * - Bolardos oscuros de piedra y bordes bajos de jardines escalonados de césped
+     * - Sombras suaves de arcadas sobre el paseo
+     */
+    static drawPlazaMonedaForegroundHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const prog = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const pfNear = 0.84;
+
+      const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+      const civicMix = clamp01((prog - 0.48) / 0.18);
+      const palmMix = 1 - civicMix;
+
+      ctx.save();
+
+      // 1. Sombras suaves de arcadas en baja prominencia al ras del borde del paseo
+      const arcSpan = 360;
+      const arcOff = -(((cam * pfNear) % arcSpan + arcSpan) % arcSpan);
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.11)';
+      for (let ax = arcOff - arcSpan; ax < w + arcSpan; ax += arcSpan) {
+        ctx.beginPath();
+        ctx.ellipse(ax + 120, groundLineY - 2, 112, 12, 0, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // 2. Elementos repetitivos del paseo en parallax medio-rápido (baja prominencia)
+      const span = 820;
+      const off = -(((cam * pfNear) % span + span) % span);
+
+      for (let px = off - 120; px < w + 220; px += span) {
+        // A. Palmera alta sutil de Plaza de Armas (primera mitad del recorrido)
+        if (palmMix > 0.08) {
+          const palmX = px + 92;
+          if (palmX > -90 && palmX < w + 90) {
+            SpriteBank.drawPlazaArmasPalmHD(
+              ctx,
+              palmX,
+              groundLineY,
+              216,
+              -8,
+              t,
+              1.1,
+              palmMix * 0.42
+            );
+          }
+        }
+
+        // B. Borde bajo de jardín escalonado de césped verde (especialmente visible en eje cívico)
+        const gardenX = px + 210;
+        if (gardenX + 210 > -20 && gardenX < w + 20) {
+          ctx.globalAlpha = 0.56 + civicMix * 0.18;
+          // Escalón inferior de piedra clara
+          ctx.fillStyle = '#9ca3af';
+          ctx.fillRect(gardenX, groundLineY - 12, 206, 12);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(gardenX, groundLineY - 14, 206, 3);
+          // Césped recortado sobre el cantero escalonado
+          ctx.fillStyle = '#3f7d34';
+          ctx.fillRect(gardenX + 6, groundLineY - 19, 194, 7);
+          ctx.fillStyle = '#5c9e47';
+          ctx.fillRect(gardenX + 10, groundLineY - 19, 186, 3);
+          ctx.globalAlpha = 1;
+        }
+
+        // C. Farol patrimonial santiaguino de hierro forjado oscuro
+        const lampX = px + 478;
+        if (lampX > -40 && lampX < w + 40) {
+          ctx.globalAlpha = 0.60;
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(lampX - 5, groundLineY - 14, 10, 14);
+          ctx.fillRect(lampX - 2, groundLineY - 102, 4, 90);
+          ctx.fillRect(lampX - 13, groundLineY - 96, 26, 2.5);
+          // Globos luminosos clásicos de Plaza de Armas / Paseo Bandera
+          ctx.fillStyle = '#f1f5f9';
+          ctx.beginPath();
+          ctx.arc(lampX - 11, groundLineY - 101, 4.2, 0, Math.PI * 2);
+          ctx.arc(lampX + 11, groundLineY - 101, 4.2, 0, Math.PI * 2);
+          ctx.arc(lampX, groundLineY - 108, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(254, 249, 195, 0.75)';
+          ctx.beginPath();
+          ctx.arc(lampX, groundLineY - 108, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // D. Serie de bolardos oscuros de piedra protegiendo el borde peatonal
+        ctx.globalAlpha = 0.64;
+        const bollardOffsets = [562, 624, 686, 748];
+        for (let b = 0; b < bollardOffsets.length; b++) {
+          const bx = px + bollardOffsets[b];
+          if (bx < -16 || bx > w + 16) continue;
+          ctx.fillStyle = '#1e2530';
+          ctx.fillRect(bx - 4.5, groundLineY - 18, 9, 18);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(bx - 4.5, groundLineY - 18, 9, 3);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Franja sutil de sombra continua uniendo el paseo con groundLineY = 448
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.16)';
+      ctx.fillRect(0, groundLineY - 5, w, 5);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // VALLE DE LA LUNA (DESIERTO DE ATACAMA, CHILE — ZONA 1: ch_atacama_luna)
+    // Viaje atmosférico continuo del mediodía cobalto a la Vía Láctea (7 fotos)
+    // =========================================================================
+
+    static _lerpHexColor(a, b, t) {
+      const k = Math.max(0, Math.min(1, t));
+      const r = Math.round(a[0] + (b[0] - a[0]) * k);
+      const g = Math.round(a[1] + (b[1] - a[1]) * k);
+      const bl = Math.round(a[2] + (b[2] - a[2]) * k);
+      return `rgb(${r},${g},${bl})`;
+    }
+
+    static drawValleLunaSkyHD(ctx, cameraX, w, h, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+
+      // 5 hitos cromáticos del cielo de Atacama:
+      // 0.00 Mediodía cobalto (6.jpg, 5.jpg) -> 0.40 Tarde luminosa (2.jpg)
+      // -> 0.64 Hora dorada (3.jpg, 4.jpg) -> 0.81 Alpenglow volcánico (7.jpg)
+      // -> 0.94+ Noche de astroturismo + airglow + Vía Láctea (1.jpg)
+      const stops = [
+        { p: 0.00, top: [20, 61, 130], mid: [48, 112, 184], hor: [128, 182, 230] },
+        { p: 0.28, top: [30, 78, 152], mid: [76, 138, 204], hor: [164, 206, 238] },
+        { p: 0.44, top: [132, 184, 224], mid: [182, 214, 238], hor: [222, 237, 248] },
+        { p: 0.64, top: [148, 170, 198], mid: [232, 204, 178], hor: [244, 192, 138] },
+        { p: 0.81, top: [88, 118, 178], mid: [242, 160, 102], hor: [226, 114, 142] },
+        { p: 0.91, top: [16, 20, 34], mid: [34, 38, 52], hor: [72, 92, 74] },
+        { p: 1.00, top: [9, 12, 20], mid: [22, 26, 36], hor: [68, 94, 72] }
+      ];
+
+      let s0 = stops[0];
+      let s1 = stops[stops.length - 1];
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (p >= stops[i].p && p <= stops[i + 1].p) {
+          s0 = stops[i];
+          s1 = stops[i + 1];
+          break;
+        }
+      }
+      const span = Math.max(0.0001, s1.p - s0.p);
+      const localT = (p - s0.p) / span;
+      const smoothT = localT * localT * (3 - 2 * localT);
+
+      ctx.save();
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.min(h, 460));
+      skyGrad.addColorStop(0.0, SpriteBank._lerpHexColor(s0.top, s1.top, smoothT));
+      skyGrad.addColorStop(0.56, SpriteBank._lerpHexColor(s0.mid, s1.mid, smoothT));
+      skyGrad.addColorStop(1.0, SpriteBank._lerpHexColor(s0.hor, s1.hor, smoothT));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 1) Cirros fibrosos blancos muy suaves en Mediodía (0.00–0.34, ref. 6.jpg)
+      const cirrusAlpha = p < 0.28 ? 1.0 : Math.max(0, 1 - (p - 0.28) / 0.14);
+      if (cirrusAlpha > 0.02) {
+        const cirrus = SpriteBank._VALLE_LUNA_CIRRUS || [];
+        const cPeriod = 1280;
+        const drift = (cam * 0.05 + t * 2.4) % cPeriod;
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let i = 0; i < cirrus.length; i++) {
+          const c = cirrus[i];
+          const cx = ((c[0] - drift) % cPeriod + cPeriod) % cPeriod - 160;
+          if (cx + c[2] < -40 || cx - c[2] > w + 40) continue;
+          ctx.strokeStyle = `rgba(240, 248, 255, ${(c[4] * cirrusAlpha).toFixed(3)})`;
+          ctx.lineWidth = c[3];
+          ctx.beginPath();
+          ctx.moveTo(cx - c[2], c[1] + c[5]);
+          ctx.quadraticCurveTo(cx, c[1] - c[5] * 0.8, cx + c[2], c[1] + c[5] * 0.4);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(c[4] * 0.55 * cirrusAlpha).toFixed(3)})`;
+          ctx.lineWidth = c[3] * 0.45;
+          ctx.beginPath();
+          ctx.moveTo(cx - c[2] * 0.72, c[1] + c[5] * 0.45 - 6);
+          ctx.quadraticCurveTo(cx + 12, c[1] - c[5] * 0.9 - 5, cx + c[2] * 0.82, c[1] + c[5] * 0.2 - 3);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2) Nubes blancas aisladas de altiplano en Tarde Luminosa (0.24–0.58, ref. 2.jpg)
+      const afternoonCloudAlpha =
+        p < 0.24 ? 0 :
+        p < 0.36 ? (p - 0.24) / 0.12 :
+        p < 0.52 ? 1.0 :
+        Math.max(0, 1 - (p - 0.52) / 0.12);
+      if (afternoonCloudAlpha > 0.02) {
+        const aPeriod = 1120;
+        const aDrift = (cam * 0.06 + t * 3.0) % aPeriod;
+        const clouds = [
+          [260, 138, 64, 12],
+          [560, 122, 82, 16],
+          [870, 96, 118, 28]
+        ];
+        ctx.save();
+        for (let i = 0; i < clouds.length; i++) {
+          const cl = clouds[i];
+          const cx = ((cl[0] - aDrift) % aPeriod + aPeriod) % aPeriod - 120;
+          if (cx + cl[2] < -40 || cx - cl[2] > w + 40) continue;
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.72 * afternoonCloudAlpha).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(cx, cl[1], cl[2], cl[3], 0, 0, Math.PI * 2);
+          ctx.ellipse(cx - cl[2] * 0.42, cl[1] + 4, cl[2] * 0.55, cl[3] * 0.65, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + cl[2] * 0.36, cl[1] + 5, cl[2] * 0.52, cl[3] * 0.68, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 3) Bandas de nubes melocotón, dorado suave y ocaso naranja-rosa (0.50–0.89, refs. 3.jpg, 4.jpg, 7.jpg)
+      const warmCloudAlpha =
+        p < 0.48 ? 0 :
+        p < 0.58 ? (p - 0.48) / 0.10 :
+        p < 0.84 ? 1.0 :
+        Math.max(0, 1 - (p - 0.84) / 0.08);
+      if (warmCloudAlpha > 0.02) {
+        const sunsetBoost = Math.max(0, Math.min(1, (p - 0.68) / 0.14));
+        const wPeriod = 1200;
+        const wDrift = (cam * 0.07 + t * 3.5) % wPeriod;
+        const bands = [
+          [180, 92, 165, 20],
+          [490, 134, 195, 18],
+          [820, 108, 220, 24],
+          [1060, 152, 168, 16]
+        ];
+        ctx.save();
+        for (let i = 0; i < bands.length; i++) {
+          const b = bands[i];
+          const bx = ((b[0] - wDrift) % wPeriod + wPeriod) % wPeriod - 180;
+          if (bx + b[2] < -40 || bx - b[2] > w + 40) continue;
+          const r = Math.round(248 + sunsetBoost * 7);
+          const g = Math.round(218 - sunsetBoost * 46);
+          const bl = Math.round(186 - sunsetBoost * 64);
+          ctx.fillStyle = `rgba(${r}, ${g}, ${bl}, ${((0.46 + sunsetBoost * 0.24) * warmCloudAlpha).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(bx, b[1], b[2], b[3], -0.04, 0, Math.PI * 2);
+          ctx.fill();
+          // Borde inferior encendido en oro/rosa
+          ctx.fillStyle = `rgba(254, ${Math.round(215 - sunsetBoost * 55)}, ${Math.round(150 - sunsetBoost * 24)}, ${((0.38 + sunsetBoost * 0.28) * warmCloudAlpha).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(bx + 12, b[1] + b[3] * 0.42, b[2] * 0.82, b[3] * 0.46, -0.02, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 4) Resplandor de Alpenglow volcánico sobre el horizonte (0.72–0.90, ref. 7.jpg)
+      const alpenglow =
+        p < 0.70 ? 0 :
+        p < 0.81 ? (p - 0.70) / 0.11 :
+        Math.max(0, 1 - (p - 0.81) / 0.11);
+      if (alpenglow > 0.02) {
+        const agGrad = ctx.createLinearGradient(0, 140, 0, 410);
+        agGrad.addColorStop(0.0, 'rgba(251, 146, 60, 0)');
+        agGrad.addColorStop(0.45, `rgba(251, 166, 98, ${(0.28 * alpenglow).toFixed(3)})`);
+        agGrad.addColorStop(0.82, `rgba(232, 108, 148, ${(0.36 * alpenglow).toFixed(3)})`);
+        agGrad.addColorStop(1.0, 'rgba(190, 74, 128, 0)');
+        ctx.fillStyle = agGrad;
+        ctx.fillRect(0, 140, w, 270);
+      }
+
+      // 5) Cierre nocturno de astroturismo: Airglow verdoso + Vía Láctea diagonal + Estrellas (0.82–1.00, ref. 1.jpg)
+      const nightRaw = Math.max(0, Math.min(1, (p - 0.82) / 0.12));
+      const nightMix = nightRaw * nightRaw * (3 - 2 * nightRaw);
+      if (nightMix > 0.01) {
+        // Airglow tenue verdoso-oliva junto al horizonte del desierto
+        const airglow = ctx.createRadialGradient(w * 0.42, 378, 24, w * 0.46, 370, 390);
+        airglow.addColorStop(0.0, `rgba(116, 164, 124, ${(0.34 * nightMix).toFixed(3)})`);
+        airglow.addColorStop(0.48, `rgba(74, 118, 92, ${(0.20 * nightMix).toFixed(3)})`);
+        airglow.addColorStop(1.0, 'rgba(18, 26, 34, 0)');
+        ctx.fillStyle = airglow;
+        ctx.fillRect(0, 130, w, 320);
+
+        // Resplandor ámbar-rosado de la zona galáctica sobre el horizonte derecho
+        const galGlow = ctx.createRadialGradient(w * 0.72, 268, 18, w * 0.72, 272, 260);
+        galGlow.addColorStop(0.0, `rgba(226, 122, 142, ${(0.34 * nightMix).toFixed(3)})`);
+        galGlow.addColorStop(0.45, `rgba(182, 116, 114, ${(0.18 * nightMix).toFixed(3)})`);
+        galGlow.addColorStop(1.0, 'rgba(20, 22, 34, 0)');
+        ctx.fillStyle = galGlow;
+        ctx.fillRect(0, 40, w, 390);
+
+        // Banda diagonal majestuosa de la Vía Láctea (superior-izquierda -> inferior-derecha, ref. 1.jpg)
+        const mwShift = ((cam * 0.03) % 180) * 0.25;
+        const blobs = SpriteBank._VALLE_LUNA_MILKY_BLOBS || [];
+        ctx.save();
+        for (let i = 0; i < blobs.length; i++) {
+          const b = blobs[i];
+          const bx = b[0] * w - mwShift + 22;
+          const by = b[1] * 360;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(b[4]);
+          if (b[5] === 0) {
+            // Halo estelar blanquecino-azulado del brazo galáctico
+            ctx.fillStyle = `rgba(216, 212, 228, ${(0.11 * nightMix).toFixed(3)})`;
+          } else if (b[5] === 1) {
+            // Nebulosa de emisión rosada / magenta
+            ctx.fillStyle = `rgba(226, 112, 146, ${(0.17 * nightMix).toFixed(3)})`;
+          } else if (b[5] === 2) {
+            // Nebulosa violácea / polvo cósmico cálido
+            ctx.fillStyle = `rgba(166, 112, 178, ${(0.14 * nightMix).toFixed(3)})`;
+          } else {
+            // Grieta oscura de polvo interestelar
+            ctx.fillStyle = `rgba(16, 14, 22, ${(0.28 * nightMix).toFixed(3)})`;
+          }
+          ctx.beginPath();
+          ctx.ellipse(0, 0, b[2], b[3], 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Pequeña Nube de Magallanes tenue cerca del horizonte izquierdo (detalle fiel a 1.jpg)
+        ctx.fillStyle = `rgba(204, 216, 224, ${(0.22 * nightMix).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.41 - mwShift * 0.4, 336, 11, 20, 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Estrellas de Atacama con titileo sutil (aparecen suavemente desde el ocaso 0.76 -> pleno esplendor 0.90+)
+      const starMix = Math.max(0, Math.min(1, (p - 0.76) / 0.15));
+      if (starMix > 0.02) {
+        const stars = SpriteBank._VALLE_LUNA_STARS || [];
+        const starParallax = cam * 0.025;
+        for (let i = 0; i < stars.length; i++) {
+          const st = stars[i];
+          const sx = (((st[0] * w - starParallax) % w) + w) % w;
+          const sy = st[1] * 372;
+          const twinkle = 0.58 + 0.42 * Math.sin(t * (1.8 + (i % 5) * 0.45) + st[4]);
+          ctx.globalAlpha = Math.max(0.05, Math.min(1, starMix * twinkle));
+          ctx.fillStyle = st[3];
+          ctx.fillRect(Math.round(sx), Math.round(sy), st[2], st[2]);
+          if (st[2] >= 2.2) {
+            // Destello puntual para estrellas principales de la Vía Láctea
+            ctx.globalAlpha = Math.max(0.04, starMix * twinkle * 0.36);
+            ctx.fillRect(Math.round(sx) - 2, Math.round(sy), st[2] + 4, 1);
+            ctx.fillRect(Math.round(sx), Math.round(sy) - 2, 1, st[2] + 4);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+    }
+
+    // Capa 1: Cordillera de los Andes altiplánicos y Volcán Licancabur (parallax muy lento, refs. 4.jpg y 7.jpg)
+    static drawValleLunaAndesLicancaburHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+
+      // Paleta cromática atmosférica de los Andes según la hora del día
+      const nightMix = Math.max(0, Math.min(1, (p - 0.83) / 0.11));
+      const sunsetMix = p < 0.62 ? 0 : p < 0.82 ? (p - 0.62) / 0.20 : Math.max(0, 1 - (p - 0.82) / 0.10);
+      const goldenMix = p < 0.48 ? 0 : p < 0.66 ? (p - 0.48) / 0.18 : Math.max(0, 1 - (p - 0.66) / 0.18);
+
+      const farBase = [132, 152, 186];
+      const farGold = [142, 146, 174];
+      const farDusk = [88, 104, 162];
+      const farNight = [24, 28, 40];
+
+      let ridgeRgb = farBase;
+      if (nightMix > 0.01) {
+        ridgeRgb = [
+          Math.round(farDusk[0] + (farNight[0] - farDusk[0]) * nightMix),
+          Math.round(farDusk[1] + (farNight[1] - farDusk[1]) * nightMix),
+          Math.round(farDusk[2] + (farNight[2] - farDusk[2]) * nightMix)
+        ];
+      } else if (sunsetMix > 0.01) {
+        ridgeRgb = [
+          Math.round(farGold[0] + (farDusk[0] - farGold[0]) * sunsetMix),
+          Math.round(farGold[1] + (farDusk[1] - farGold[1]) * sunsetMix),
+          Math.round(farGold[2] + (farDusk[2] - farGold[2]) * sunsetMix)
+        ];
+      } else if (goldenMix > 0.01) {
+        ridgeRgb = [
+          Math.round(farBase[0] + (farGold[0] - farBase[0]) * goldenMix),
+          Math.round(farBase[1] + (farGold[1] - farBase[1]) * goldenMix),
+          Math.round(farBase[2] + (farGold[2] - farBase[2]) * goldenMix)
+        ];
+      }
+
+      const ridgeColor = `rgb(${ridgeRgb[0]},${ridgeRgb[1]},${ridgeRgb[2]})`;
+      const shadeColor = `rgb(${Math.max(12, ridgeRgb[0] - 24)},${Math.max(14, ridgeRgb[1] - 24)},${Math.max(22, ridgeRgb[2] - 22)})`;
+      const snowColor = sunsetMix > 0.15
+        ? SpriteBank._lerpHexColor([244, 238, 242], [250, 158, 184], Math.min(1, sunsetMix * 1.15))
+        : nightMix > 0.25
+        ? '#4c566a'
+        : '#e2e8f0';
+
+      ctx.save();
+
+      // Cordón andino continuo (parallax muy lento 0.08)
+      const period = 1360;
+      const offset = -((cam * 0.08) % period);
+      const baseH = groundLineY - 94;
+
+      for (let rx = offset - period; rx < w + period; rx += period) {
+        // Silueta principal de los Andes altiplánicos con volcanes vecinos
+        ctx.fillStyle = ridgeColor;
+        ctx.beginPath();
+        ctx.moveTo(rx, groundLineY);
+        ctx.lineTo(rx, baseH - 22);
+        ctx.lineTo(rx + 120, baseH - 46);
+        ctx.lineTo(rx + 235, baseH - 34);
+        ctx.lineTo(rx + 365, baseH - 64);
+        ctx.lineTo(rx + 490, baseH - 38);
+        // Cono perfecto del Volcán Licancabur (5.916m)
+        ctx.lineTo(rx + 610, baseH - 42);
+        ctx.lineTo(rx + 712, baseH - 122);
+        ctx.lineTo(rx + 728, baseH - 122);
+        ctx.lineTo(rx + 818, baseH - 54);
+        // Volcán Juriques (gemelo achatado junto a Licancabur, ref. 7.jpg)
+        ctx.lineTo(rx + 868, baseH - 96);
+        ctx.lineTo(rx + 908, baseH - 94);
+        ctx.lineTo(rx + 1015, baseH - 36);
+        // Cumbres vecinas al este
+        ctx.lineTo(rx + 1125, baseH - 68);
+        ctx.lineTo(rx + 1168, baseH - 64);
+        ctx.lineTo(rx + 1260, baseH - 44);
+        ctx.lineTo(rx + period, baseH - 22);
+        ctx.lineTo(rx + period, groundLineY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ladera en sombra del Licancabur y Juriques (volumen 16-bit limpio)
+        ctx.fillStyle = shadeColor;
+        ctx.beginPath();
+        ctx.moveTo(rx + 722, baseH - 122);
+        ctx.lineTo(rx + 818, baseH - 54);
+        ctx.lineTo(rx + 754, baseH - 34);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(rx + 894, baseH - 95);
+        ctx.lineTo(rx + 1015, baseH - 36);
+        ctx.lineTo(rx + 930, baseH - 30);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cumbres nevadas encendiéndose en rosa-alpenglow al atardecer (refs. 4.jpg y 7.jpg)
+        if (nightMix < 0.85) {
+          ctx.fillStyle = snowColor;
+          // Cumbre nevada del Licancabur
+          ctx.beginPath();
+          ctx.moveTo(rx + 712, baseH - 122);
+          ctx.lineTo(rx + 728, baseH - 122);
+          ctx.lineTo(rx + 756, baseH - 96);
+          ctx.lineTo(rx + 732, baseH - 101);
+          ctx.lineTo(rx + 718, baseH - 93);
+          ctx.lineTo(rx + 688, baseH - 98);
+          ctx.closePath();
+          ctx.fill();
+
+          // Casquete nevado del Juriques
+          ctx.beginPath();
+          ctx.moveTo(rx + 868, baseH - 96);
+          ctx.lineTo(rx + 908, baseH - 94);
+          ctx.lineTo(rx + 932, baseH - 78);
+          ctx.lineTo(rx + 896, baseH - 83);
+          ctx.lineTo(rx + 854, baseH - 82);
+          ctx.closePath();
+          ctx.fill();
+
+          // Cumbre vecina iluminada en rosa en el horizonte
+          ctx.beginPath();
+          ctx.moveTo(rx + 1125, baseH - 68);
+          ctx.lineTo(rx + 1168, baseH - 64);
+          ctx.lineTo(rx + 1184, baseH - 54);
+          ctx.lineTo(rx + 1112, baseH - 56);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Meseta desértica lejana uniendo el pie andino con el plano medio
+      ctx.fillStyle = nightMix > 0.4 ? '#1e1817' : sunsetMix > 0.3 ? '#8c695a' : '#c6a58a';
+      ctx.fillRect(0, groundLineY - 94, w, 94);
+
+      ctx.restore();
+    }
+
+    // Tramo 1 (Inicio) — Planicie Salina y "Las Tres Marías" (ref. 6.jpg)
+    static drawValleLunaTresMariasHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Lomas bajas ocres y saladas en el horizonte lejano de la planicie
+      ctx.fillStyle = '#c49b76';
+      ctx.beginPath();
+      ctx.moveTo(-460, -76);
+      ctx.lineTo(-360, -118);
+      ctx.lineTo(-270, -104);
+      ctx.lineTo(-140, -92);
+      ctx.lineTo(-10, -112);
+      ctx.lineTo(130, -102);
+      ctx.lineTo(275, -124);
+      ctx.lineTo(410, -138);
+      ctx.lineTo(470, -116);
+      ctx.lineTo(470, -72);
+      ctx.lineTo(-460, -72);
+      ctx.closePath();
+      ctx.fill();
+
+      // Costra de sal clara sobre las lomas del borde izquierdo y derecho
+      ctx.fillStyle = '#ddd6ce';
+      ctx.beginPath();
+      ctx.moveTo(-440, -80);
+      ctx.lineTo(-378, -116);
+      ctx.lineTo(-318, -94);
+      ctx.lineTo(-352, -78);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(140, -82);
+      ctx.lineTo(240, -114);
+      ctx.lineTo(356, -122);
+      ctx.lineTo(328, -82);
+      ctx.closePath();
+      ctx.fill();
+
+      // Extensa planicie salina craquelada (arena ocre + parches irregulares de costra blanca)
+      const flatGrad = ctx.createLinearGradient(0, -82, 0, 0);
+      flatGrad.addColorStop(0.0, '#d8cfc5');
+      flatGrad.addColorStop(0.45, '#c4a68e');
+      flatGrad.addColorStop(1.0, '#a6856b');
+      ctx.fillStyle = flatGrad;
+      ctx.fillRect(-460, -82, 920, 82);
+
+      // Parches irregulares de sal blanca cristalizada sobre el suelo plano
+      const saltPatches = [
+        [-340, -54, 96, 12], [-185, -36, 118, 15], [-20, -64, 134, 11],
+        [165, -42, 128, 16], [330, -58, 92, 12], [-280, -16, 110, 12],
+        [52, -18, 146, 14], [285, -14, 108, 11]
+      ];
+      ctx.fillStyle = '#f3f1ed';
+      for (let i = 0; i < saltPatches.length; i++) {
+        const sp = saltPatches[i];
+        ctx.beginPath();
+        ctx.ellipse(sp[0], sp[1], sp[2], sp[3], 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Grietas poligonales del suelo salino
+      ctx.strokeStyle = '#92725a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-380, -28); ctx.lineTo(-310, -34); ctx.lineTo(-240, -24); ctx.lineTo(-165, -32);
+      ctx.moveTo(-110, -48); ctx.lineTo(-35, -42); ctx.lineTo(44, -50); ctx.lineTo(132, -40);
+      ctx.moveTo(190, -24); ctx.lineTo(268, -30); ctx.lineTo(354, -22);
+      ctx.stroke();
+
+      // === FORMACIÓN IZQUIERDA DE "LAS TRES MARÍAS" (silueta erguida doble) ===
+      // Plinto estratificado de arenisca y sal
+      ctx.fillStyle = '#b48766';
+      ctx.beginPath();
+      ctx.moveTo(-214, -66);
+      ctx.lineTo(-194, -84);
+      ctx.lineTo(-116, -82);
+      ctx.lineTo(-84, -66);
+      ctx.closePath();
+      ctx.fill();
+      // Silueta rocosa esculpida izquierda (dos crestas gemelas inclinadas, ref. 6.jpg)
+      ctx.fillStyle = '#c49674';
+      ctx.beginPath();
+      ctx.moveTo(-188, -82);
+      ctx.lineTo(-182, -118);
+      ctx.lineTo(-170, -128);
+      ctx.lineTo(-162, -114);
+      ctx.lineTo(-154, -138);
+      ctx.lineTo(-138, -134);
+      ctx.lineTo(-128, -118);
+      ctx.lineTo(-142, -96);
+      ctx.lineTo(-136, -82);
+      ctx.closePath();
+      ctx.fill();
+      // Facetas en sombra izquierda
+      ctx.fillStyle = '#7e553b';
+      ctx.beginPath();
+      ctx.moveTo(-154, -138);
+      ctx.lineTo(-138, -134);
+      ctx.lineTo(-128, -118);
+      ctx.lineTo(-146, -98);
+      ctx.lineTo(-152, -82);
+      ctx.lineTo(-162, -112);
+      ctx.closePath();
+      ctx.fill();
+      // Base blanca de sal rodeando el plinto
+      ctx.fillStyle = '#ece9e3';
+      ctx.fillRect(-210, -68, 122, 4);
+
+      // === FORMACIÓN DERECHA DE "LAS TRES MARÍAS" (pináculo central estilizado + rocas) ===
+      // Pedestal rocoso amplio
+      ctx.fillStyle = '#be906e';
+      ctx.beginPath();
+      ctx.moveTo(-36, -64);
+      ctx.lineTo(-10, -104);
+      ctx.lineTo(28, -112);
+      ctx.lineTo(106, -110);
+      ctx.lineTo(148, -64);
+      ctx.closePath();
+      ctx.fill();
+      // Roca izquierda inclinada sobre el pedestal
+      ctx.fillStyle = '#a47757';
+      ctx.beginPath();
+      ctx.moveTo(-26, -74);
+      ctx.lineTo(-2, -118);
+      ctx.lineTo(18, -114);
+      ctx.lineTo(4, -74);
+      ctx.closePath();
+      ctx.fill();
+      // Pináculo central alto y esbelto (figura icónica erguida de Las Tres Marías)
+      ctx.fillStyle = '#c89a78';
+      ctx.beginPath();
+      ctx.moveTo(36, -106);
+      ctx.lineTo(42, -158);
+      ctx.lineTo(52, -178);
+      ctx.lineTo(62, -172);
+      ctx.lineTo(56, -152);
+      ctx.lineTo(62, -106);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#7b533a';
+      ctx.beginPath();
+      ctx.moveTo(52, -178);
+      ctx.lineTo(62, -172);
+      ctx.lineTo(56, -152);
+      ctx.lineTo(62, -106);
+      ctx.lineTo(49, -106);
+      ctx.closePath();
+      ctx.fill();
+      // Pináculo menor derecho
+      ctx.fillStyle = '#b98b6a';
+      ctx.beginPath();
+      ctx.moveTo(76, -104);
+      ctx.lineTo(82, -138);
+      ctx.lineTo(94, -142);
+      ctx.lineTo(98, -124);
+      ctx.lineTo(104, -104);
+      ctx.closePath();
+      ctx.fill();
+      // Vetas claras de sal sobre el pedestal
+      ctx.fillStyle = '#e7e2da';
+      ctx.fillRect(-16, -72, 42, 4);
+      ctx.fillRect(46, -78, 66, 4);
+
+      ctx.restore();
+    }
+
+    // Tramo 2 — Quebrada y Cañón de Sal (ref. 5.jpg)
+    static drawValleLunaSaltCanyonHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Dunas y cerros desérticos cerrando el fondo del cañón
+      ctx.fillStyle = '#9c8676';
+      ctx.beginPath();
+      ctx.moveTo(-220, -110);
+      ctx.quadraticCurveTo(-50, -214, 120, -148);
+      ctx.quadraticCurveTo(215, -192, 340, -162);
+      ctx.lineTo(340, -90);
+      ctx.lineTo(-220, -90);
+      ctx.closePath();
+      ctx.fill();
+      // Duna clara central al fondo de la garganta
+      ctx.fillStyle = '#cbbba9';
+      ctx.beginPath();
+      ctx.moveTo(-110, -104);
+      ctx.quadraticCurveTo(18, -176, 132, -116);
+      ctx.lineTo(132, -92);
+      ctx.lineTo(-110, -92);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cauce ancho y brillante de sal agrietada abriéndose hacia el primer plano (ref. 5.jpg)
+      ctx.fillStyle = '#b48a69';
+      ctx.fillRect(-450, -104, 900, 104);
+
+      ctx.fillStyle = '#f2f3f5';
+      ctx.beginPath();
+      ctx.moveTo(46, -104);
+      ctx.lineTo(106, -104);
+      ctx.lineTo(310, 0);
+      ctx.lineTo(-265, 0);
+      ctx.quadraticCurveTo(-60, -56, 46, -104);
+      ctx.closePath();
+      ctx.fill();
+
+      // Grietas y escalón de costra salina en el cauce
+      ctx.strokeStyle = '#96877d';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-240, -18); ctx.lineTo(-80, -24); ctx.lineTo(92, -16); ctx.lineTo(245, -22);
+      ctx.moveTo(-140, -48); ctx.lineTo(-10, -52); ctx.lineTo(148, -44);
+      ctx.stroke();
+
+      // LADO IZQUIERDO: Bloques rocosos oscuros escarchados de sal blanca
+      ctx.fillStyle = '#6f5a4c';
+      ctx.beginPath();
+      ctx.moveTo(-450, -82);
+      ctx.lineTo(-450, -246);
+      ctx.lineTo(-310, -214);
+      ctx.lineTo(-210, -184);
+      ctx.lineTo(-140, -144);
+      ctx.lineTo(-116, -92);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bloques macizos de roca ocre-marrón con hombros cubiertos de escarcha blanca de sal
+      const leftBluffs = [
+        { x: -420, w: 145, h: 126 },
+        { x: -292, w: 128, h: 118 },
+        { x: -178, w: 94, h: 108 }
+      ];
+      for (let i = 0; i < leftBluffs.length; i++) {
+        const b = leftBluffs[i];
+        const by = -78;
+        ctx.fillStyle = '#8b5b37';
+        ctx.beginPath();
+        ctx.moveTo(b.x, by);
+        ctx.lineTo(b.x + 12, by - b.h);
+        ctx.lineTo(b.x + b.w - 14, by - b.h + 10);
+        ctx.lineTo(b.x + b.w, by);
+        ctx.closePath();
+        ctx.fill();
+        // Sombra vertical de bloque
+        ctx.fillStyle = '#5c3a22';
+        ctx.fillRect(b.x + b.w * 0.56, by - b.h + 10, b.w * 0.36, b.h - 10);
+        // Escarcha blanca de sal cubriendo el borde superior
+        ctx.fillStyle = '#eceef2';
+        ctx.beginPath();
+        ctx.moveTo(b.x + 4, by - b.h + 16);
+        ctx.lineTo(b.x + 16, by - b.h - 2);
+        ctx.lineTo(b.x + b.w - 16, by - b.h + 8);
+        ctx.lineTo(b.x + b.w - 6, by - b.h + 24);
+        ctx.lineTo(b.x + b.w * 0.55, by - b.h + 18);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // LADO DERECHO: Farallones verticales de roca ocre-terracota profundamente estriados
+      ctx.fillStyle = '#b97b49';
+      ctx.beginPath();
+      ctx.moveTo(138, -94);
+      ctx.lineTo(188, -148);
+      ctx.lineTo(242, -216);
+      ctx.lineTo(314, -242);
+      ctx.lineTo(392, -286);
+      ctx.lineTo(450, -314);
+      ctx.lineTo(450, -56);
+      ctx.lineTo(138, -56);
+      ctx.closePath();
+      ctx.fill();
+
+      // Estrías verticales profundas en el farallón derecho
+      for (let f = 0; f < 10; f++) {
+        const fx = 186 + f * 26;
+        const topY = -148 - f * 17;
+        ctx.fillStyle = f % 2 === 0 ? '#d89d67' : '#854e28';
+        ctx.fillRect(fx, topY, 12, -62 - topY);
+        ctx.fillStyle = '#63371b';
+        ctx.fillRect(fx + 12, topY + 8, 5, -66 - topY);
+      }
+
+      // Talud inclinado con vetas de sal blanca al pie del farallón derecho
+      ctx.fillStyle = '#7b5c47';
+      ctx.beginPath();
+      ctx.moveTo(138, -86);
+      ctx.lineTo(450, -144);
+      ctx.lineTo(450, -28);
+      ctx.lineTo(226, -28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e5e7eb';
+      ctx.beginPath();
+      ctx.moveTo(220, -68);
+      ctx.lineTo(445, -118);
+      ctx.lineTo(445, -96);
+      ctx.lineTo(260, -54);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Tramo 3 — El Anfiteatro del Valle de la Luna (ref. 2.jpg)
+    static drawValleLunaAnfiteatroHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Piso plano salino del valle
+      ctx.fillStyle = '#d7cdc2';
+      ctx.fillRect(-460, -82, 920, 82);
+      ctx.fillStyle = '#ebe6df';
+      ctx.fillRect(-460, -58, 920, 34);
+
+      // Sendero recto del valle alejándose hacia El Anfiteatro (izquierda, ref. 2.jpg)
+      ctx.fillStyle = '#9c8676';
+      ctx.beginPath();
+      ctx.moveTo(-450, -22);
+      ctx.lineTo(-278, -86);
+      ctx.lineTo(-266, -86);
+      ctx.lineTo(-396, -12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cerro ocre secundario a la izquierda del Anfiteatro
+      ctx.fillStyle = '#a26a47';
+      ctx.beginPath();
+      ctx.moveTo(-455, -84);
+      ctx.lineTo(-378, -196);
+      ctx.lineTo(-318, -172);
+      ctx.lineTo(-252, -84);
+      ctx.closePath();
+      ctx.fill();
+
+      // === GIGANTESCA MURALLA CURVA DE "EL ANFITEATRO" (cresta alta izquierda -> paredones dorados) ===
+      ctx.fillStyle = '#b47448';
+      ctx.beginPath();
+      ctx.moveTo(-268, -88);
+      ctx.lineTo(-208, -242); // Cresta alta aguda a la izquierda
+      ctx.lineTo(-102, -224);
+      ctx.lineTo(36, -212);
+      ctx.lineTo(156, -218);
+      ctx.lineTo(268, -184);
+      ctx.lineTo(445, -188);
+      ctx.lineTo(445, -88);
+      ctx.closePath();
+      ctx.fill();
+
+      // Paredones verticales dorados/ocres iluminados de la cara curva del Anfiteatro
+      const wallStrips = [
+        [-204, -222, 22, 128, '#df9f62'],
+        [-180, -206, 20, 114, '#c48149'],
+        [-158, -194, 22, 104, '#e5aa6e'],
+        [-134, -186, 20, 96, '#9e6237'],
+        [-112, -206, 24, 118, '#e8b279'],
+        [-86, -202, 22, 114, '#c6834b'],
+        [-62, -194, 24, 106, '#e2a669'],
+        [-36, -198, 22, 110, '#a6683c'],
+        [-12, -188, 24, 100, '#d89a5f']
+      ];
+      for (let i = 0; i < wallStrips.length; i++) {
+        const ws = wallStrips[i];
+        ctx.fillStyle = ws[4];
+        ctx.fillRect(ws[0], ws[1], ws[2], ws[3]);
+      }
+
+      // Abanico de arena fina lisa descendiendo al pie del Anfiteatro
+      const apronGrad = ctx.createLinearGradient(-190, -144, 40, -78);
+      apronGrad.addColorStop(0.0, '#b58d72');
+      apronGrad.addColorStop(1.0, '#8f6b54');
+      ctx.fillStyle = apronGrad;
+      ctx.beginPath();
+      ctx.moveTo(-215, -82);
+      ctx.quadraticCurveTo(-84, -138, 12, -134);
+      ctx.lineTo(54, -82);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gran loma oscura recubierta de escarcha blanca de sal a la derecha (ref. 2.jpg)
+      ctx.fillStyle = '#5a4b48';
+      ctx.beginPath();
+      ctx.moveTo(16, -80);
+      ctx.lineTo(74, -158);
+      ctx.lineTo(154, -172);
+      ctx.lineTo(258, -176);
+      ctx.lineTo(364, -148);
+      ctx.lineTo(448, -104);
+      ctx.lineTo(448, -78);
+      ctx.closePath();
+      ctx.fill();
+
+      // Vetas y manto de escarcha blanca de sal sobre la loma derecha
+      ctx.fillStyle = '#e5e9f0';
+      const frostStripes = [
+        [52, -102, 46, 8], [108, -132, 62, 10], [176, -148, 72, 11],
+        [258, -138, 68, 9], [146, -104, 88, 10], [286, -106, 84, 11]
+      ];
+      for (let i = 0; i < frostStripes.length; i++) {
+        const fs = frostStripes[i];
+        ctx.beginPath();
+        ctx.ellipse(fs[0], fs[1], fs[2] * 0.5, fs[3] * 0.5, -0.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Montículos cónicos dispersos en la llanura salina
+      const cones = [
+        [-352, -52, 46, 36, '#87634d', '#e7e4df'],
+        [-214, -56, 34, 24, '#a68773', '#eceef2'],
+        [-106, -56, 30, 26, '#8e674d', '#e4e7ec'],
+        [48, -54, 42, 26, '#845e45', '#d9d6d0'],
+        [182, -56, 34, 22, '#9a7860', '#eef0f4'],
+        [356, -54, 40, 26, '#9c6c4a', '#e6e2dc']
+      ];
+      for (let i = 0; i < cones.length; i++) {
+        const c = cones[i];
+        ctx.fillStyle = c[4];
+        ctx.beginPath();
+        ctx.moveTo(c[0] - c[2], c[1]);
+        ctx.lineTo(c[0] - 4, c[1] - c[3]);
+        ctx.lineTo(c[0] + 6, c[1] - c[3] + 2);
+        ctx.lineTo(c[0] + c[2], c[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = c[5];
+        ctx.beginPath();
+        ctx.moveTo(c[0] - c[2] * 0.68, c[1]);
+        ctx.lineTo(c[0] - 2, c[1] - c[3] * 0.72);
+        ctx.lineTo(c[0] + c[2] * 0.2, c[1]);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // Tramo 4 — La Duna Mayor y la Cordillera de la Sal al Sol Dorado (refs. 3.jpg y 4.jpg)
+    static drawValleLunaDunaMayorHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // === CORDILLERA DE LA SAL ENCENDIDA EN NARANJA COBRIZO Y ORO INTENSO (ref. 4.jpg) ===
+      ctx.fillStyle = '#d97732';
+      ctx.beginPath();
+      ctx.moveTo(-460, -118);
+      ctx.lineTo(-352, -182);
+      ctx.lineTo(-266, -168);
+      ctx.lineTo(-182, -238); // Domo principal estriado de la Cordillera de la Sal
+      ctx.lineTo(-42, -244);
+      ctx.lineTo(84, -214);
+      ctx.lineTo(222, -196);
+      ctx.lineTo(354, -204);
+      ctx.lineTo(460, -172);
+      ctx.lineTo(460, -112);
+      ctx.lineTo(-460, -112);
+      ctx.closePath();
+      ctx.fill();
+
+      // Caras doradas rasantes y sombras profundas en las estrías de la Cordillera de la Sal
+      for (let i = 0; i < 12; i++) {
+        const rx = -210 + i * 32;
+        const rh = i < 7 ? 92 - Math.abs(i - 3) * 8 : 66;
+        ctx.fillStyle = '#f5b056';
+        ctx.beginPath();
+        ctx.moveTo(rx - 14, -148);
+        ctx.lineTo(rx, -148 - rh);
+        ctx.lineTo(rx + 6, -148);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#7e3318';
+        ctx.beginPath();
+        ctx.moveTo(rx, -148 - rh);
+        ctx.lineTo(rx + 18, -148);
+        ctx.lineTo(rx + 6, -148);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Segunda cresta dorada baja delante de la cordillera
+      ctx.fillStyle = '#e89844';
+      ctx.beginPath();
+      ctx.moveTo(-450, -116);
+      ctx.lineTo(-318, -162);
+      ctx.lineTo(-144, -152);
+      ctx.lineTo(48, -168);
+      ctx.lineTo(244, -156);
+      ctx.lineTo(450, -164);
+      ctx.lineTo(450, -112);
+      ctx.lineTo(-450, -112);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cuenca blanca brillante de sal detrás de la Duna Mayor
+      ctx.fillStyle = '#edeae4';
+      ctx.fillRect(-460, -124, 920, 34);
+      // Pequeño afloramiento salino proyectando sombra larga al sol de tarde
+      ctx.fillStyle = '#8b5e3c';
+      ctx.beginPath();
+      ctx.moveTo(22, -104);
+      ctx.lineTo(36, -132);
+      ctx.lineTo(48, -132);
+      ctx.lineTo(62, -104);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#57433a';
+      ctx.beginPath();
+      ctx.moveTo(46, -104);
+      ctx.lineTo(148, -116);
+      ctx.lineTo(156, -108);
+      ctx.lineTo(54, -98);
+      ctx.closePath();
+      ctx.fill();
+
+      // === LA DUNA MAYOR: Silueta ondulada ultra-lisa en arena marrón chocolate/cacao (refs. 3.jpg y 4.jpg) ===
+      const duneGrad = ctx.createLinearGradient(-460, -142, 460, 0);
+      duneGrad.addColorStop(0.0, '#6a442d');
+      duneGrad.addColorStop(0.45, '#7e5237');
+      duneGrad.addColorStop(0.85, '#8c5d3d');
+      duneGrad.addColorStop(1.0, '#6f482f');
+      ctx.fillStyle = duneGrad;
+      ctx.beginPath();
+      ctx.moveTo(-460, -148);
+      ctx.quadraticCurveTo(-190, -106, 86, -98);
+      ctx.quadraticCurveTo(286, -92, 460, -102);
+      ctx.lineTo(460, 0);
+      ctx.lineTo(-460, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Filo luminoso suave sobre la cresta de la Duna Mayor
+      ctx.strokeStyle = '#a87450';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-460, -147);
+      ctx.quadraticCurveTo(-190, -105, 86, -97);
+      ctx.quadraticCurveTo(286, -91, 460, -101);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Tramo 5 — Cresta del Mirador y Volcanes en Alpenglow (ref. 7.jpg)
+    static drawValleLunaMiradorAlpenglowHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Cañadón ocre del lado derecho descendiendo bajo el atardecer (ref. 7.jpg)
+      ctx.fillStyle = '#9e7a58';
+      ctx.beginPath();
+      ctx.moveTo(-60, -108);
+      ctx.lineTo(95, -138);
+      ctx.lineTo(248, -146);
+      ctx.lineTo(394, -172);
+      ctx.lineTo(460, -166);
+      ctx.lineTo(460, 0);
+      ctx.lineTo(-60, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Paredes estratificadas sombreadas del cañadón derecho
+      ctx.fillStyle = '#74543c';
+      ctx.beginPath();
+      ctx.moveTo(86, -92);
+      ctx.lineTo(260, -118);
+      ctx.lineTo(460, -96);
+      ctx.lineTo(460, -34);
+      ctx.lineTo(156, -56);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sendero oscuro serpenteando en el fondo del cañadón derecho
+      ctx.strokeStyle = '#4c3a34';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(285, -72);
+      ctx.quadraticCurveTo(256, -42, 336, -6);
+      ctx.stroke();
+
+      // === LADERA ROCOSA ESCARPADA IZQUIERDA CON GRAVA Y VETA DE SAL CLARA ===
+      ctx.fillStyle = '#624840';
+      ctx.beginPath();
+      ctx.moveTo(-460, -174);
+      ctx.lineTo(-342, -256); // Cima escarpada del mirador
+      ctx.lineTo(-276, -222);
+      ctx.lineTo(-148, -162);
+      ctx.lineTo(26, -106);
+      ctx.lineTo(212, -38);
+      ctx.lineTo(310, 0);
+      ctx.lineTo(-460, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cara izquierda sombreada de la cresta rocosa
+      ctx.fillStyle = '#47332e';
+      ctx.beginPath();
+      ctx.moveTo(-460, -174);
+      ctx.lineTo(-342, -256);
+      ctx.lineTo(-318, -120);
+      ctx.lineTo(-348, 0);
+      ctx.lineTo(-460, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Veta clara de sal y grava mineral recorriendo diagonalmente la cresta (firma visual de 7.jpg)
+      ctx.fillStyle = '#c9bbb6';
+      ctx.beginPath();
+      ctx.moveTo(-332, -242);
+      ctx.lineTo(-288, -214);
+      ctx.lineTo(-162, -148);
+      ctx.lineTo(-24, -84);
+      ctx.lineTo(124, -22);
+      ctx.lineTo(84, -14);
+      ctx.lineTo(-56, -74);
+      ctx.lineTo(-188, -138);
+      ctx.lineTo(-308, -206);
+      ctx.closePath();
+      ctx.fill();
+
+      // Textura de grava rosada/tostada reflejando el alpenglow en la ladera
+      ctx.fillStyle = '#8b6860';
+      const gravel = [
+        [-272, -168, 42, 8], [-174, -112, 54, 10], [-74, -62, 62, 11],
+        [-226, -54, 58, 9], [-128, -22, 64, 10]
+      ];
+      for (let i = 0; i < gravel.length; i++) {
+        const g = gravel[i];
+        ctx.beginPath();
+        ctx.ellipse(g[0], g[1], g[2], g[3], 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // Tramo 6 (Cierre épico hacia la meta) — Pináculo Salino bajo la Vía Láctea (ref. 1.jpg)
+    static drawValleLunaPinnacleMilkyWayHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Silueta oscura de crestas rocosas bajas abrazando el horizonte nocturno
+      ctx.fillStyle = '#261b17';
+      ctx.beginPath();
+      ctx.moveTo(-460, -108);
+      ctx.lineTo(-372, -124);
+      ctx.lineTo(-288, -94);
+      ctx.lineTo(-186, -86);
+      ctx.lineTo(-112, -98);
+      ctx.lineTo(-24, -88);
+      ctx.lineTo(86, -92);
+      ctx.lineTo(226, -118);
+      ctx.lineTo(368, -148);
+      ctx.lineTo(460, -164);
+      ctx.lineTo(460, 0);
+      ctx.lineTo(-460, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Suelo rocoso nocturno oscuro texturizado con manchas de sal blanca
+      const floorGrad = ctx.createLinearGradient(0, -96, 0, 0);
+      floorGrad.addColorStop(0.0, '#36261f');
+      floorGrad.addColorStop(0.55, '#2a1d18');
+      floorGrad.addColorStop(1.0, '#1e1512');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(-460, -88, 920, 88);
+
+      // Manchas de sal blanca brillando suavemente bajo las estrellas
+      ctx.fillStyle = '#9aa1ad';
+      const nightSalt = [
+        [-310, -48, 56, 7], [-196, -26, 68, 8], [-42, -52, 74, 8],
+        [152, -44, 62, 7], [292, -24, 72, 9], [-348, -14, 52, 6]
+      ];
+      for (let i = 0; i < nightSalt.length; i++) {
+        const ns = nightSalt[i];
+        ctx.beginPath();
+        ctx.ellipse(ns[0], ns[1], ns[2], ns[3], -0.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // === DRAMÁTICO PINÁCULO ROCOSO PUNTIAGUDO CON PUNTA LIGERAMENTE CURVA (ref. 1.jpg) ===
+      // Masa base y cuerpo piramidal esculpido
+      ctx.fillStyle = '#473329';
+      ctx.beginPath();
+      ctx.moveTo(-78, -54);
+      ctx.lineTo(-34, -108);
+      ctx.lineTo(-12, -138);
+      ctx.lineTo(8, -196);
+      ctx.lineTo(14, -228);
+      ctx.lineTo(0, -252);   // Punta ligeramente curva hacia la izquierda (firma de 1.jpg)
+      ctx.lineTo(14, -248);
+      ctx.lineTo(36, -222);
+      ctx.lineTo(54, -168);
+      ctx.lineTo(84, -122);
+      ctx.lineTo(126, -54);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cara izquierda en sombra profunda del pináculo
+      ctx.fillStyle = '#261a15';
+      ctx.beginPath();
+      ctx.moveTo(-78, -54);
+      ctx.lineTo(-12, -138);
+      ctx.lineTo(14, -228);
+      ctx.lineTo(0, -252);
+      ctx.lineTo(18, -214);
+      ctx.lineTo(24, -148);
+      ctx.lineTo(4, -54);
+      ctx.closePath();
+      ctx.fill();
+
+      // Faceta iluminada por el cielo estrellado / airglow en el flanco derecho
+      ctx.fillStyle = '#5e4537';
+      ctx.beginPath();
+      ctx.moveTo(14, -248);
+      ctx.lineTo(36, -222);
+      ctx.lineTo(54, -168);
+      ctx.lineTo(84, -122);
+      ctx.lineTo(66, -62);
+      ctx.lineTo(28, -142);
+      ctx.closePath();
+      ctx.fill();
+
+      // Vetas y salpicaduras blancas de sal cristalizada en la base y flancos del pináculo
+      ctx.fillStyle = '#bfc5d0';
+      ctx.beginPath();
+      ctx.moveTo(-58, -62); ctx.lineTo(-22, -96); ctx.lineTo(-6, -84); ctx.lineTo(-36, -54);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(26, -78); ctx.lineTo(68, -118); ctx.lineTo(94, -92); ctx.lineTo(56, -58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#d4dae4';
+      ctx.fillRect(-16, -66, 26, 4);
+      ctx.fillRect(36, -134, 14, 4);
+      ctx.fillRect(62, -74, 34, 4);
+      ctx.fillRect(-42, -56, 134, 4);
+
+      ctx.restore();
+    }
+
+    // Capa 3: Detalle geológico cercano — 100% OPACO (globalAlpha === 1, sin rgba semitransparente)
+    // Crestas de sal cristalizada, mantos lisos de duna y montículos de roca salina sobre groundLineY = 448
+    static drawValleLunaForegroundHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+
+      // Paleta 100% sólida controlada por tramo para dar profundidad sin competir con plataformas jugables
+      let rockMain = '#7a5842';
+      let rockDark = '#563c2c';
+      let saltCap = '#e4e0d8';
+      let duneFill = '#6b4731';
+      let duneRim = '#865b3f';
+      let baseStrip = '#5c4130';
+
+      if (p >= 0.86) {
+        // Cierre nocturno (ref. 1.jpg)
+        rockMain = '#2c201b';
+        rockDark = '#1c1411';
+        saltCap = '#9ea5b2';
+        duneFill = '#241a16';
+        duneRim = '#382822';
+        baseStrip = '#18110e';
+      } else if (p >= 0.72) {
+        // Alpenglow (ref. 7.jpg)
+        rockMain = '#5a413b';
+        rockDark = '#3f2c28';
+        saltCap = '#c8b8b4';
+        duneFill = '#4f3832';
+        duneRim = '#75564d';
+        baseStrip = '#3a2824';
+      } else if (p >= 0.50) {
+        // Hora dorada / Duna Mayor (refs. 3.jpg y 4.jpg)
+        rockMain = '#7e4d30';
+        rockDark = '#58341f';
+        saltCap = '#e6ddd2';
+        duneFill = '#6d472f';
+        duneRim = '#8d5e3f';
+        baseStrip = '#533522';
+      }
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+
+      const features = SpriteBank._VALLE_LUNA_FG_FEATURES || [];
+      const period = 1320;
+      const scroll = -((cam * 0.82) % period);
+
+      for (let fx = scroll - period; fx < w + period; fx += period) {
+        for (let i = 0; i < features.length; i++) {
+          const ft = features[i];
+          const x0 = fx + ft[0];
+          const fw = ft[1];
+          const fh = ft[2];
+          if (x0 + fw < -20 || x0 > w + 20) continue;
+
+          if (ft[3] === 0) {
+            // Manto liso de duna baja (contraste limpio para lectura del gameplay)
+            ctx.fillStyle = duneFill;
+            ctx.beginPath();
+            ctx.moveTo(x0, groundLineY);
+            ctx.quadraticCurveTo(x0 + fw * 0.48, groundLineY - fh, x0 + fw, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = duneRim;
+            ctx.beginPath();
+            ctx.moveTo(x0 + fw * 0.14, groundLineY - fh * 0.28);
+            ctx.quadraticCurveTo(x0 + fw * 0.48, groundLineY - fh, x0 + fw * 0.72, groundLineY - fh * 0.42);
+            ctx.lineTo(x0 + fw * 0.48, groundLineY - fh + 5);
+            ctx.closePath();
+            ctx.fill();
+          } else if (ft[3] === 1) {
+            // Cresta de sal cristalizada 100% sólida
+            ctx.fillStyle = rockMain;
+            ctx.beginPath();
+            ctx.moveTo(x0, groundLineY);
+            ctx.lineTo(x0 + fw * 0.24, groundLineY - fh * 0.74);
+            ctx.lineTo(x0 + fw * 0.46, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.74, groundLineY - fh * 0.62);
+            ctx.lineTo(x0 + fw, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = rockDark;
+            ctx.beginPath();
+            ctx.moveTo(x0 + fw * 0.46, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.74, groundLineY - fh * 0.62);
+            ctx.lineTo(x0 + fw, groundLineY);
+            ctx.lineTo(x0 + fw * 0.48, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = saltCap;
+            ctx.beginPath();
+            ctx.moveTo(x0 + fw * 0.18, groundLineY - fh * 0.56);
+            ctx.lineTo(x0 + fw * 0.24, groundLineY - fh * 0.74);
+            ctx.lineTo(x0 + fw * 0.46, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.54, groundLineY - fh * 0.82);
+            ctx.lineTo(x0 + fw * 0.34, groundLineY - fh * 0.62);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            // Montículo de roca salina con costra blanca en la base
+            ctx.fillStyle = rockMain;
+            ctx.beginPath();
+            ctx.moveTo(x0, groundLineY);
+            ctx.lineTo(x0 + fw * 0.32, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.68, groundLineY - fh * 0.84);
+            ctx.lineTo(x0 + fw, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = rockDark;
+            ctx.beginPath();
+            ctx.moveTo(x0 + fw * 0.52, groundLineY - fh * 0.90);
+            ctx.lineTo(x0 + fw * 0.68, groundLineY - fh * 0.84);
+            ctx.lineTo(x0 + fw, groundLineY);
+            ctx.lineTo(x0 + fw * 0.56, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = saltCap;
+            ctx.fillRect(Math.round(x0 + fw * 0.12), groundLineY - 5, Math.round(fw * 0.58), 5);
+          }
+        }
+      }
+
+      // Línea base continua sólida apoyada en groundLineY = 448
+      ctx.fillStyle = baseStrip;
+      ctx.fillRect(0, groundLineY - 4, w, 4);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // GÉISERES DEL TATIO (DESIERTO DE ATACAMA, CHILE — ZONA 2: ch_atacama_tatio)
+    // Mañana altiplánica continua y cohesiva con vapor orgánico en canvas offscreen
+    // =========================================================================
+
+    static _getTatioSteamSprites() {
+      if (SpriteBank._TATIO_STEAM_CACHE) return SpriteBank._TATIO_STEAM_CACHE;
+      if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+        return null;
+      }
+      const recipes = SpriteBank._TATIO_STEAM_RECIPES;
+      const cache = [];
+      for (let v = 0; v < recipes.length; v++) {
+        const cvs = document.createElement('canvas');
+        cvs.width = 128;
+        cvs.height = 128;
+        const c = cvs.getContext && cvs.getContext('2d');
+        if (!c) return null;
+        const lobes = recipes[v];
+        for (let i = 0; i < lobes.length; i++) {
+          const lb = lobes[i];
+          const lx = lb[0];
+          const ly = lb[1];
+          const lr = lb[2];
+          const tone = lb[3]; // 0=sombra fría azul-gris, 1=cuerpo neutro, 2=borde cálido soleado
+          const peakA = lb[4];
+          const g = c.createRadialGradient(lx, ly, 1, lx, ly, lr);
+          if (tone === 0) {
+            g.addColorStop(0.0, `rgba(176, 194, 214, ${peakA.toFixed(3)})`);
+            g.addColorStop(0.46, `rgba(186, 202, 220, ${(peakA * 0.42).toFixed(3)})`);
+            g.addColorStop(1.0, 'rgba(186, 202, 220, 0)');
+          } else if (tone === 2) {
+            g.addColorStop(0.0, `rgba(255, 251, 240, ${peakA.toFixed(3)})`);
+            g.addColorStop(0.44, `rgba(252, 248, 236, ${(peakA * 0.45).toFixed(3)})`);
+            g.addColorStop(1.0, 'rgba(252, 248, 236, 0)');
+          } else {
+            g.addColorStop(0.0, `rgba(236, 242, 248, ${peakA.toFixed(3)})`);
+            g.addColorStop(0.48, `rgba(228, 236, 244, ${(peakA * 0.40).toFixed(3)})`);
+            g.addColorStop(1.0, 'rgba(228, 236, 244, 0)');
+          }
+          c.fillStyle = g;
+          c.fillRect(0, 0, 128, 128);
+        }
+        cache.push(cvs);
+      }
+      SpriteBank._TATIO_STEAM_CACHE = cache;
+      return cache;
+    }
+
+    // Columna de vapor orgánico continuo (0 allocaciones/frame, volutas offscreen difuminadas con curva campana)
+    static drawTatioOrganicPlumeHD(ctx, baseX, baseY, maxH, baseSize, windDrift, phase, time = 0, alphaScale = 1.0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const aScale = Number.isFinite(alphaScale) ? alphaScale : 1.0;
+      const sprites = SpriteBank._getTatioSteamSprites();
+      const slots = SpriteBank._TATIO_PLUME_SLOTS;
+
+      ctx.save();
+
+      // Base de neblina rasante suave naciendo en la boca del géiser (sin borde duro)
+      const mistR = baseSize * 0.85;
+      const mistGrad = ctx.createRadialGradient(baseX, baseY - 2, 2, baseX, baseY - 2, mistR);
+      mistGrad.addColorStop(0.0, `rgba(246, 249, 252, ${(0.26 * aScale).toFixed(3)})`);
+      mistGrad.addColorStop(0.52, `rgba(220, 230, 240, ${(0.10 * aScale).toFixed(3)})`);
+      mistGrad.addColorStop(1.0, 'rgba(220, 230, 240, 0)');
+      ctx.fillStyle = mistGrad;
+      ctx.fillRect(baseX - mistR, baseY - mistR * 0.65, mistR * 2, mistR * 1.15);
+
+      // Volutas pre-renderizadas ascendiendo con turbulencia sinusoidal, deriva de viento y curva campana (0 -> pico -> 0)
+      for (let i = 0; i < slots.length; i++) {
+        const sl = slots[i];
+        const raw = (t * (0.145 * sl[1]) + sl[0] + phase * 0.137) % 1;
+        const u = raw < 0 ? raw + 1 : raw;
+        const bell = Math.sin(u * Math.PI);
+        const alpha = bell * bell * 0.44 * aScale;
+        if (alpha < 0.012) continue;
+
+        const sway = Math.sin(t * 0.88 + u * 4.1 + phase + sl[0] * 6.283) * (4 + u * 16) * sl[2];
+        const px = baseX + windDrift * (u * u) * sl[6] + sway;
+        const py = baseY - u * maxH;
+        const sz = baseSize * (0.44 + u * 1.12) * sl[3];
+        const half = sz * 0.5;
+
+        if (sprites && sprites.length > 0) {
+          const sp = sprites[(sl[4] + (Math.floor(phase * 3) & 3)) % sprites.length];
+          const rot = phase * 0.6 + t * 0.11 * sl[5] + u * 0.65 * sl[5];
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.68, alpha);
+          ctx.translate(px, py);
+          ctx.rotate(rot);
+          ctx.drawImage(sp, -half, -half * 0.92, sz, sz * 0.92);
+          ctx.restore();
+        } else {
+          // Fallback suave con gradiente radial en entorno headless Node VM (cero círculos planos)
+          const r = half;
+          const fg = ctx.createRadialGradient(px + r * 0.16, py - r * 0.14, 1, px, py, r);
+          fg.addColorStop(0.0, `rgba(255, 251, 242, ${(alpha * 0.82).toFixed(3)})`);
+          fg.addColorStop(0.48, `rgba(218, 228, 240, ${(alpha * 0.36).toFixed(3)})`);
+          fg.addColorStop(1.0, 'rgba(200, 214, 230, 0)');
+          ctx.fillStyle = fg;
+          ctx.fillRect(px - r, py - r, sz, sz);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    static drawTatioSkyHD(ctx, cameraX, w, h, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const stops = SpriteBank._TATIO_SKY_STOPS;
+
+      // Interpolación ultra suave y continua (smoothstep) bajo una sola mañana altiplánica coherente
+      const s = p * p * (3 - 2 * p);
+      let s0 = stops[0];
+      let s1 = stops[stops.length - 1];
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (s >= stops[i].p && s <= stops[i + 1].p) {
+          s0 = stops[i];
+          s1 = stops[i + 1];
+          break;
+        }
+      }
+      const span = Math.max(0.0001, s1.p - s0.p);
+      const localT = (s - s0.p) / span;
+      const smoothT = localT * localT * (3 - 2 * localT);
+
+      ctx.save();
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.min(h, 456));
+      skyGrad.addColorStop(0.0, SpriteBank._lerpHexColor(s0.top, s1.top, smoothT));
+      skyGrad.addColorStop(0.56, SpriteBank._lerpHexColor(s0.mid, s1.mid, smoothT));
+      skyGrad.addColorStop(1.0, SpriteBank._lerpHexColor(s0.hor, s1.hor, smoothT));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Resplandor perla-dorado rasante continuo a la derecha (se entibia suavemente sin saltos)
+      const sunX = w * (0.84 + s * 0.06);
+      const sunY = 178 - s * 34;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 390);
+      sunGrad.addColorStop(0.0, `rgba(255, 250, 236, ${(0.28 + s * 0.14).toFixed(3)})`);
+      sunGrad.addColorStop(0.38, `rgba(252, 236, 204, ${(0.14 + s * 0.08).toFixed(3)})`);
+      sunGrad.addColorStop(0.76, 'rgba(216, 230, 246, 0.04)');
+      sunGrad.addColorStop(1.0, 'rgba(186, 214, 242, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(w * 0.25, 0, w * 0.75, 420);
+
+      // Bruma perlada sutil sobre la línea de horizonte (integra la cordillera sin cortes bruscos)
+      const horMist = ctx.createLinearGradient(0, 200, 0, 358);
+      horMist.addColorStop(0.0, 'rgba(232, 238, 246, 0)');
+      horMist.addColorStop(0.62, `rgba(236, 240, 245, ${(0.20 - s * 0.06).toFixed(3)})`);
+      horMist.addColorStop(1.0, `rgba(244, 242, 236, ${(0.28 - s * 0.08).toFixed(3)})`);
+      ctx.fillStyle = horMist;
+      ctx.fillRect(0, 200, w, 158);
+
+      // Nubes altiplánicas largas, tenues y fibrosas (presentes de forma continua y delicada)
+      const clouds = SpriteBank._TATIO_CLOUDS;
+      const cPeriod = 1480;
+      const cDrift = (cam * 0.045 + t * 2.4) % cPeriod;
+      const cloudMul = 0.78 - s * 0.22;
+      for (let i = 0; i < clouds.length; i++) {
+        const cl = clouds[i];
+        const cx = ((cl[0] - cDrift) % cPeriod + cPeriod) % cPeriod - 220;
+        if (cx + cl[2] < -40 || cx - cl[2] > w + 40) continue;
+        const cg = ctx.createRadialGradient(cx - cl[2] * 0.12, cl[1] - cl[3] * 0.22, 6, cx, cl[1], cl[2]);
+        cg.addColorStop(0.0, `rgba(250, 252, 255, ${(cl[4] * cloudMul).toFixed(3)})`);
+        cg.addColorStop(0.55, `rgba(222, 230, 240, ${(cl[4] * 0.45 * cloudMul).toFixed(3)})`);
+        cg.addColorStop(1.0, 'rgba(210, 222, 236, 0)');
+        ctx.save();
+        ctx.translate(cx, cl[1]);
+        ctx.scale(1, cl[3] / cl[2]);
+        ctx.fillStyle = cg;
+        ctx.fillRect(-cl[2], -cl[2], cl[2] * 2, cl[2] * 2);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // Capa 1: Cordillera andina orgánica multi-plano + valle geotérmico continuo sin costuras
+    static drawTatioCordilleraHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const s = p * p * (3 - 2 * p);
+
+      // Paleta continua interpolada suavemente (cero saltos bruscos al desplazarse cameraX)
+      const farCol = SpriteBank._lerpHexColor([96, 114, 142], [86, 112, 152], s);
+      const midLitCol = SpriteBank._lerpHexColor([92, 84, 86], [116, 94, 80], s);
+      const midShadeCol = SpriteBank._lerpHexColor([54, 52, 62], [68, 56, 54], s);
+      const snowCol = SpriteBank._lerpHexColor([228, 234, 242], [248, 250, 252], s);
+      const snowShadeCol = SpriteBank._lerpHexColor([176, 190, 208], [202, 214, 230], s);
+      const footCol = SpriteBank._lerpHexColor([78, 70, 62], [104, 88, 66], s);
+      const pajaCol = SpriteBank._lerpHexColor([118, 102, 66], [148, 124, 72], s);
+      const floorTopCol = SpriteBank._lerpHexColor([94, 86, 80], [116, 102, 88], s);
+      const floorMidCol = SpriteBank._lerpHexColor([66, 61, 58], [84, 74, 65], s);
+      const floorBotCol = SpriteBank._lerpHexColor([44, 41, 42], [56, 49, 44], s);
+
+      ctx.save();
+
+      // --- PLANO 1A: Crestas lejanas suavizadas con bruma andina (parallax 0.045) ---
+      const farPeriod = 1440;
+      const farOffset = -((cam * 0.045) % farPeriod);
+      const farBaseY = groundLineY - 108;
+      const farPts = SpriteBank._TATIO_FAR_RIDGE_PTS;
+      ctx.fillStyle = farCol;
+      for (let rx = farOffset - farPeriod; rx < w + farPeriod; rx += farPeriod) {
+        ctx.beginPath();
+        ctx.moveTo(rx, groundLineY);
+        ctx.lineTo(rx + farPts[0][0], farBaseY - farPts[0][1]);
+        for (let i = 1; i < farPts.length; i++) {
+          const prev = farPts[i - 1];
+          const cur = farPts[i];
+          const midX = (prev[0] + cur[0]) * 0.5;
+          const midY = (prev[1] + cur[1]) * 0.5;
+          ctx.quadraticCurveTo(rx + prev[0], farBaseY - prev[1], rx + midX, farBaseY - midY);
+        }
+        ctx.lineTo(rx + farPeriod, farBaseY - farPts[0][1]);
+        ctx.lineTo(rx + farPeriod, groundLineY);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // --- PLANO 1B: Cordillera volcánica principal con relieve, quebradas, vetas y nieve natural (parallax 0.085) ---
+      const midPeriod = 1360;
+      const midOffset = -((cam * 0.085) % midPeriod);
+      const midBaseY = groundLineY - 94;
+      const peaks = SpriteBank._TATIO_CORDILLERA_PEAKS;
+      const shades = SpriteBank._TATIO_CORDILLERA_SHADES;
+      const veins = SpriteBank._TATIO_MINERAL_VEINS;
+      const snowTongues = SpriteBank._TATIO_SNOW_TONGUES;
+
+      for (let rx = midOffset - midPeriod; rx < w + midPeriod; rx += midPeriod) {
+        // Silueta orgánica con crestas volcánicas detalladas
+        ctx.fillStyle = midLitCol;
+        ctx.beginPath();
+        ctx.moveTo(rx, groundLineY);
+        for (let i = 0; i < peaks.length; i++) {
+          ctx.lineTo(rx + peaks[i][0], midBaseY - peaks[i][1]);
+        }
+        ctx.lineTo(rx + midPeriod, groundLineY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Estratos minerales sutiles (ocres, terracotas y vetas sulfurosas integrados a la ladera)
+        for (let v = 0; v < veins.length; v++) {
+          const vn = veins[v];
+          ctx.fillStyle = vn[0];
+          ctx.beginPath();
+          ctx.moveTo(rx + vn[1], midBaseY - vn[2]);
+          ctx.lineTo(rx + vn[3], midBaseY - vn[4]);
+          ctx.lineTo(rx + vn[5], midBaseY - vn[6]);
+          ctx.lineTo(rx + vn[7], midBaseY - vn[8]);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Quebradas y caras en sombra volcánica (profundidad real 16-bit)
+        ctx.fillStyle = midShadeCol;
+        for (let sh = 0; sh < shades.length; sh++) {
+          const sd = shades[sh];
+          ctx.beginPath();
+          ctx.moveTo(rx + sd[0], midBaseY - sd[1]);
+          ctx.lineTo(rx + sd[2], midBaseY - sd[3]);
+          ctx.lineTo(rx + sd[4], midBaseY - sd[5]);
+          ctx.lineTo(rx + sd[6], midBaseY - sd[7]);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Manchas y lenguas orgánicas de nieve siguiendo grietas y cumbres (NUNCA triángulos planos)
+        for (let sn = 0; sn < snowTongues.length; sn++) {
+          const st = snowTongues[sn];
+          ctx.fillStyle = st[0] === 0 ? snowCol : snowShadeCol;
+          ctx.beginPath();
+          ctx.moveTo(rx + st[1], midBaseY - st[2]);
+          for (let k = 3; k < st.length; k += 2) {
+            ctx.lineTo(rx + st[k], midBaseY - st[k + 1]);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // --- PLANO 1C: Lomadas de transición con paja brava (parallax 0.16) ---
+      const footPeriod = 1280;
+      const footOffset = -((cam * 0.16) % footPeriod);
+      const footBaseY = groundLineY - 78;
+      for (let fx = footOffset - footPeriod; fx < w + footPeriod; fx += footPeriod) {
+        ctx.fillStyle = footCol;
+        ctx.beginPath();
+        ctx.moveTo(fx, groundLineY);
+        ctx.lineTo(fx, footBaseY - 12);
+        ctx.quadraticCurveTo(fx + 220, footBaseY - 34, fx + 440, footBaseY - 16);
+        ctx.quadraticCurveTo(fx + 690, footBaseY - 38, fx + 940, footBaseY - 18);
+        ctx.quadraticCurveTo(fx + 1120, footBaseY - 28, fx + footPeriod, footBaseY - 12);
+        ctx.lineTo(fx + footPeriod, groundLineY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Manchas suaves de pastizal amarillo-ocre (paja brava) sobre las lomadas
+        ctx.fillStyle = pajaCol;
+        ctx.beginPath();
+        ctx.ellipse(fx + 290, footBaseY - 10, 148, 9, -0.02, 0, Math.PI * 2);
+        ctx.ellipse(fx + 760, footBaseY - 12, 182, 10, 0.02, 0, Math.PI * 2);
+        ctx.ellipse(fx + 1110, footBaseY - 9, 118, 8, -0.01, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // --- SUELO GEOTÉRMICO CONTINUO SIN COSTURAS (evita franjas grises duras y cortes entre tramos) ---
+      const floorY = groundLineY - 82;
+      const basinGrad = ctx.createLinearGradient(0, floorY, 0, groundLineY);
+      basinGrad.addColorStop(0.0, floorTopCol);
+      basinGrad.addColorStop(0.46, floorMidCol);
+      basinGrad.addColorStop(1.0, floorBotCol);
+      ctx.fillStyle = basinGrad;
+      ctx.fillRect(0, floorY, w, groundLineY - floorY);
+
+      // Costras orgánicas de sal/sílice y grava volcánica integradas al terreno continuo (parallax 0.42)
+      const patchPeriod = 1240;
+      const patchOffset = -((cam * 0.42) % patchPeriod);
+      const patches = SpriteBank._TATIO_BASIN_PATCHES;
+      for (let px0 = patchOffset - patchPeriod; px0 < w + patchPeriod; px0 += patchPeriod) {
+        for (let i = 0; i < patches.length; i++) {
+          const pt = patches[i];
+          const px = px0 + pt[0];
+          if (px + pt[2] < -20 || px - pt[2] > w + 20) continue;
+          ctx.fillStyle = pt[4];
+          ctx.beginPath();
+          ctx.ellipse(px, groundLineY - pt[1], pt[2], pt[3], pt[5], 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // Tramo 1 (Inicio) — Campo Geotérmico al Alba y Senderos de Piedras (ref. 1.jpg)
+    static drawTatioDawnFieldHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Espejos de agua poco profundos integrados suavemente sobre el valle continuo (ref. 1.jpg)
+      const pGrad1 = ctx.createRadialGradient(-164, -36, 12, -164, -36, 184);
+      pGrad1.addColorStop(0.0, 'rgba(226, 234, 244, 0.42)');
+      pGrad1.addColorStop(0.65, 'rgba(186, 200, 218, 0.24)');
+      pGrad1.addColorStop(1.0, 'rgba(154, 170, 192, 0)');
+      ctx.fillStyle = pGrad1;
+      ctx.beginPath();
+      ctx.ellipse(-164, -36, 184, 24, -0.02, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pGrad2 = ctx.createRadialGradient(204, -34, 10, 204, -34, 152);
+      pGrad2.addColorStop(0.0, 'rgba(218, 228, 240, 0.34)');
+      pGrad2.addColorStop(0.7, 'rgba(176, 192, 210, 0.18)');
+      pGrad2.addColorStop(1.0, 'rgba(154, 170, 192, 0)');
+      ctx.fillStyle = pGrad2;
+      ctx.beginPath();
+      ctx.ellipse(204, -34, 152, 18, 0.02, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Costra mineral orgánica bordeando los charcos (100% opaca)
+      ctx.fillStyle = '#8b857e';
+      ctx.beginPath();
+      ctx.ellipse(-280, -56, 74, 6, -0.02, 0, Math.PI * 2);
+      ctx.ellipse(158, -58, 92, 7, 0.01, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Senderos serpenteantes demarcados por hileras de rocas volcánicas oscuras (100% opacas)
+      const stones = SpriteBank._TATIO_T1_STONES;
+      for (let i = 0; i < stones.length; i++) {
+        const st = stones[i];
+        ctx.fillStyle = '#201e24';
+        ctx.beginPath();
+        ctx.ellipse(st[0], st[1], st[2], st[3], 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#524e58';
+        ctx.fillRect(Math.round(st[0] - st[2] * 0.45), Math.round(st[1] - st[3] * 0.55), Math.max(2, Math.round(st[2] * 0.7)), 2);
+      }
+
+      // Columnas orgánicas de vapor (volutas difuminadas en canvas offscreen) + bocas minerales
+      const plumes = SpriteBank._TATIO_T1_PLUMES;
+      for (let i = 0; i < plumes.length; i++) {
+        const pl = plumes[i];
+        // Cono/boca mineral sólida
+        ctx.fillStyle = '#47434b';
+        ctx.beginPath();
+        ctx.moveTo(pl[0] - 20, -60);
+        ctx.lineTo(pl[0] - 8, -72);
+        ctx.lineTo(pl[0] + 9, -71);
+        ctx.lineTo(pl[0] + 22, -60);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#736d74';
+        ctx.beginPath();
+        ctx.moveTo(pl[0] - 8, -72);
+        ctx.lineTo(pl[0] + 3, -71);
+        ctx.lineTo(pl[0] - 2, -62);
+        ctx.lineTo(pl[0] - 14, -62);
+        ctx.closePath();
+        ctx.fill();
+
+        SpriteBank.drawTatioOrganicPlumeHD(ctx, pl[0], -68, pl[1], pl[2] * 1.9, 18 + (i % 3) * 8, pl[3], t, 0.86);
+      }
+
+      ctx.restore();
+    }
+
+    // Tramo 2 — Columnas Gigantes de Vapor a Contraluz (ref. 4.jpg)
+    static drawTatioBacklitPlumesHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Macizo del Cerro Tatio integrado suavemente al horizonte con relieve y luz rasante (ref. 4.jpg)
+      ctx.fillStyle = '#46444e';
+      ctx.beginPath();
+      ctx.moveTo(-420, -82);
+      ctx.quadraticCurveTo(-300, -148, -198, -214);
+      ctx.quadraticCurveTo(-104, -264, -36, -274);
+      ctx.quadraticCurveTo(44, -272, 134, -238);
+      ctx.quadraticCurveTo(234, -184, 344, -142);
+      ctx.quadraticCurveTo(400, -112, 430, -82);
+      ctx.closePath();
+      ctx.fill();
+
+      // Quebrada en sombra suave en la cara izquierda del macizo
+      ctx.fillStyle = '#33323b';
+      ctx.beginPath();
+      ctx.moveTo(-36, -274);
+      ctx.quadraticCurveTo(-84, -210, -146, -158);
+      ctx.lineTo(-260, -82);
+      ctx.lineTo(-420, -82);
+      ctx.quadraticCurveTo(-300, -148, -198, -214);
+      ctx.quadraticCurveTo(-104, -264, -36, -274);
+      ctx.closePath();
+      ctx.fill();
+
+      // Brillo rasante cálido del sol naciente en la ladera derecha
+      const rimGrad = ctx.createLinearGradient(80, -240, 390, -100);
+      rimGrad.addColorStop(0.0, 'rgba(255, 236, 200, 0)');
+      rimGrad.addColorStop(0.65, 'rgba(255, 238, 204, 0.14)');
+      rimGrad.addColorStop(1.0, 'rgba(255, 244, 218, 0.26)');
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.moveTo(44, -268);
+      ctx.quadraticCurveTo(156, -226, 270, -168);
+      ctx.quadraticCurveTo(364, -124, 430, -82);
+      ctx.lineTo(140, -82);
+      ctx.closePath();
+      ctx.fill();
+
+      // Brillos húmedos y suaves sobre la costra geotérmica a contraluz
+      const sheenGrad = ctx.createRadialGradient(0, -44, 18, 0, -44, 340);
+      sheenGrad.addColorStop(0.0, 'rgba(242, 238, 228, 0.24)');
+      sheenGrad.addColorStop(0.6, 'rgba(226, 222, 212, 0.10)');
+      sheenGrad.addColorStop(1.0, 'rgba(226, 222, 212, 0)');
+      ctx.fillStyle = sheenGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -44, 340, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Enormes columnas de vapor blanco luminoso orgánico (volutas difuminadas, cero anillos)
+      const plumes = SpriteBank._TATIO_T2_PLUMES;
+      for (let i = 0; i < plumes.length; i++) {
+        const pl = plumes[i];
+        SpriteBank.drawTatioOrganicPlumeHD(ctx, pl[0], -70, pl[1], pl[2] * 2.05, pl[3] * 62, pl[4], t, 0.98);
+      }
+
+      ctx.restore();
+    }
+
+    // Tramo 3 — Fumarola Gigante, Grava Volcánica y Paja Brava (ref. 3.jpg)
+    static drawTatioGiantFumaroleHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Franja orgánica de pastizal amarillo-ocre (paja brava) integrada al borde del valle (ref. 3.jpg)
+      ctx.fillStyle = '#9c8246';
+      ctx.beginPath();
+      ctx.ellipse(140, -80, 260, 14, -0.01, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#bca058';
+      for (let g = 0; g < 12; g++) {
+        const gx = -70 + g * 38;
+        ctx.fillRect(gx, -84 + (g % 3) * 4, 18, 3);
+      }
+
+      // Poza hirviente a la izquierda rodeada de costra mineral blanca orgánica (100% opaca)
+      ctx.fillStyle = '#d4d0c8';
+      ctx.beginPath();
+      ctx.ellipse(-268, -50, 128, 22, -0.03, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ecebe6';
+      ctx.beginPath();
+      ctx.ellipse(-276, -52, 92, 14, -0.02, 0, Math.PI * 2);
+      ctx.fill();
+      // Agua gris-turquesa hirviente
+      ctx.fillStyle = '#536e7a';
+      ctx.beginPath();
+      ctx.ellipse(-306, -45, 52, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Burbujeo suave animado en la boca de la poza
+      const boilPulse = 0.5 + 0.5 * Math.sin(t * 6.2);
+      ctx.fillStyle = '#e8f1f5';
+      ctx.beginPath();
+      ctx.ellipse(-314, -49 - boilPulse * 4, 14, 5 + boilPulse * 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hilera curva de piedras volcánicas oscuras delimitando la costra blanca (100% opacas)
+      for (let s = 0; s < 7; s++) {
+        const sx = -168 + s * 10;
+        const sy = -18 - s * 8;
+        ctx.fillStyle = '#262426';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 8, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#5c585a';
+        ctx.fillRect(sx - 4, sy - 3, 5, 2);
+      }
+
+      // Rocas volcánicas facetadas sobre la grava oscura (tabla estática, 100% sólidas)
+      const boulders = SpriteBank._TATIO_T3_BOULDERS;
+      for (let i = 0; i < boulders.length; i++) {
+        const b = boulders[i];
+        ctx.fillStyle = '#6f6a66';
+        ctx.beginPath();
+        ctx.moveTo(b[0] - b[2], b[1]);
+        ctx.lineTo(b[0] - b[2] * 0.52, b[1] - b[3]);
+        ctx.lineTo(b[0] + b[2] * 0.42, b[1] - b[3] * 0.9);
+        ctx.lineTo(b[0] + b[2], b[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#3d3938';
+        ctx.beginPath();
+        ctx.moveTo(b[0] + b[2] * 0.08, b[1] - b[3] * 0.92);
+        ctx.lineTo(b[0] + b[2], b[1]);
+        ctx.lineTo(b[0] + b[2] * 0.04, b[1]);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Gran masa orgánica de vapor ascendiendo de la poza izquierda + 2 fumarolas suaves a la derecha
+      SpriteBank.drawTatioOrganicPlumeHD(ctx, -304, -56, 224, 138, 54, 0.7, t, 0.96);
+      SpriteBank.drawTatioOrganicPlumeHD(ctx, 118, -64, 96, 62, 26, 2.3, t, 0.76);
+      SpriteBank.drawTatioOrganicPlumeHD(ctx, 244, -62, 86, 56, 22, 4.1, t, 0.72);
+
+      ctx.restore();
+    }
+
+    // Tramo 4 — Cuenca Geotérmica Amplia y Cerros Minerales (ref. 2.jpg)
+    static drawTatioMineralBasinHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Cordón orgánico de cerros minerales con manchas ocres, blancas/sulfurosas y marrones (ref. 2.jpg)
+      const hills = SpriteBank._TATIO_T4_HILLS;
+      for (let i = 0; i < hills.length; i++) {
+        const hl = hills[i];
+        ctx.fillStyle = hl[0];
+        ctx.beginPath();
+        ctx.moveTo(hl[1], -82);
+        ctx.quadraticCurveTo(hl[2], hl[3], (hl[2] + hl[4]) * 0.5, (hl[3] + hl[5]) * 0.5);
+        ctx.quadraticCurveTo(hl[4], hl[5], hl[6], -82);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Charcos someros de tonos ámbar/óxido reflejando la luz de la mañana (bordes suaves)
+      const poolG = ctx.createRadialGradient(-74, -32, 14, -74, -32, 194);
+      poolG.addColorStop(0.0, 'rgba(216, 226, 238, 0.44)');
+      poolG.addColorStop(0.65, 'rgba(188, 200, 214, 0.24)');
+      poolG.addColorStop(1.0, 'rgba(176, 186, 198, 0)');
+      ctx.fillStyle = poolG;
+      ctx.beginPath();
+      ctx.ellipse(-74, -32, 194, 20, -0.01, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orilla mineral oxidada ámbar-terracota (100% sólida)
+      ctx.fillStyle = '#ad683a';
+      ctx.beginPath();
+      ctx.ellipse(-154, -14, 118, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c9824c';
+      ctx.beginPath();
+      ctx.ellipse(-148, -16, 78, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Muro bajo de piedra de la poza termal natural a media distancia (ref. 2.jpg)
+      ctx.fillStyle = '#b69e7a';
+      ctx.fillRect(198, -72, 148, 15);
+      ctx.fillStyle = '#877052';
+      for (let b = 0; b < 9; b++) {
+        ctx.fillRect(204 + b * 16, -70, 12, 5);
+        ctx.fillRect(209 + b * 15, -63, 11, 5);
+      }
+      // Vapor orgánico suave sobre la piscina termal
+      SpriteBank.drawTatioOrganicPlumeHD(ctx, 272, -72, 74, 72, 22, 1.9, t, 0.68);
+
+      // Sendero recto flanqueado por piedras oscuras y postes naranjas (100% opacos)
+      ctx.fillStyle = '#cfc4b2';
+      ctx.beginPath();
+      ctx.moveTo(-400, -34);
+      ctx.lineTo(132, -62);
+      ctx.lineTo(146, -54);
+      ctx.lineTo(-346, -18);
+      ctx.closePath();
+      ctx.fill();
+      for (let s = 0; s < 14; s++) {
+        const f = s / 13;
+        const sx = -384 + f * 498;
+        const sy = -34 - f * 26;
+        ctx.fillStyle = '#332f2e';
+        ctx.fillRect(Math.round(sx), Math.round(sy), 6, 4);
+        ctx.fillRect(Math.round(sx + 16), Math.round(sy + 14 - f * 8), 7, 4);
+      }
+      ctx.fillStyle = '#dc5a28';
+      ctx.fillRect(102, -72, 3, 14);
+      ctx.fillRect(109, -72, 3, 14);
+      ctx.fillRect(116, -71, 3, 13);
+
+      ctx.restore();
+    }
+
+    // Tramo 5 — Poza Termal Turquesa y Terrazas de Sílice Naranja (ref. 5.jpg)
+    static drawTatioTurquoisePoolHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Laguna termal turquesa-esmeralda integrada suavemente sobre el valle (ref. 5.jpg)
+      const poolGrad = ctx.createLinearGradient(-370, -68, -10, -8);
+      poolGrad.addColorStop(0.0, '#0d5e66');
+      poolGrad.addColorStop(0.5, '#148c8a');
+      poolGrad.addColorStop(1.0, '#1aa89c');
+      ctx.fillStyle = poolGrad;
+      ctx.beginPath();
+      ctx.ellipse(-196, -34, 198, 29, -0.02, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ondas suaves cristalinas sobre el agua termal
+      const rippleShift = Math.sin(t * 2.1) * 7;
+      ctx.fillStyle = 'rgba(153, 246, 228, 0.30)';
+      ctx.fillRect(-320 + rippleShift, -43, 88, 3);
+      ctx.fillRect(-218 - rippleShift * 0.7, -30, 114, 3);
+      ctx.fillRect(-296 + rippleShift * 0.5, -20, 76, 3);
+
+      // Terrazas orgánicas de costra mineral en naranja óxido, terracota y sílice blanca (100% opacas)
+      ctx.fillStyle = '#be5224';
+      ctx.beginPath();
+      ctx.ellipse(158, -32, 232, 34, 0.01, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#db7840';
+      ctx.beginPath();
+      ctx.ellipse(144, -36, 168, 22, 0.02, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#efeae0';
+      ctx.beginPath();
+      ctx.ellipse(122, -40, 108, 12, 0.02, 0, Math.PI * 2);
+      ctx.ellipse(276, -52, 98, 13, -0.02, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bloque rocoso central estriado (firma visual de 5.jpg, 100% opaco)
+      ctx.fillStyle = '#d66933';
+      ctx.beginPath();
+      ctx.moveTo(-102, -54);
+      ctx.lineTo(-70, -80);
+      ctx.lineTo(90, -78);
+      ctx.lineTo(120, -54);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ede6dc';
+      ctx.beginPath();
+      ctx.moveTo(-92, -60);
+      ctx.lineTo(-64, -78);
+      ctx.lineTo(80, -76);
+      ctx.lineTo(100, -60);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#9c6e46';
+      ctx.beginPath();
+      ctx.moveTo(-44, -76);
+      ctx.lineTo(-24, -134);
+      ctx.lineTo(6, -154);
+      ctx.lineTo(48, -152);
+      ctx.lineTo(82, -120);
+      ctx.lineTo(94, -76);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#5e3c24';
+      ctx.beginPath();
+      ctx.moveTo(-22, -130); ctx.lineTo(28, -144); ctx.lineTo(14, -116); ctx.lineTo(-32, -102);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#d9d3ca';
+      ctx.beginPath();
+      ctx.moveTo(14, -116); ctx.lineTo(72, -124); ctx.lineTo(86, -80); ctx.lineTo(22, -80);
+      ctx.closePath();
+      ctx.fill();
+
+      // Chorro burbujeante blanco junto al bloque central
+      const splash = 0.5 + 0.5 * Math.sin(t * 7.0);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(172, -62 - splash * 5, 20, 6 + splash * 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Vapor orgánico suave elevándose sobre la laguna turquesa y la poza derecha
+      SpriteBank.drawTatioOrganicPlumeHD(ctx, -116, -54, 96, 82, 24, 1.2, t, 0.72);
+      SpriteBank.drawTatioOrganicPlumeHD(ctx, 212, -60, 118, 92, 30, 3.4, t, 0.78);
+
+      ctx.restore();
+    }
+
+    // Tramo 6 (Cierre épico hacia la meta) — Erupción de Géiser con Chorro Brillante (ref. 6.jpg)
+    static drawTatioGeyserEruptionHD(ctx, cx, groundY, time = 0, scale = 1) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Charco reflectante cálido integrado suavemente al terreno continuo (ref. 6.jpg)
+      const refG = ctx.createRadialGradient(84, -32, 16, 84, -32, 240);
+      refG.addColorStop(0.0, 'rgba(248, 228, 208, 0.42)');
+      refG.addColorStop(0.65, 'rgba(218, 190, 166, 0.20)');
+      refG.addColorStop(1.0, 'rgba(180, 148, 124, 0)');
+      ctx.fillStyle = refG;
+      ctx.beginPath();
+      ctx.ellipse(84, -32, 240, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hilera de piedras oscuras cruzando el plano medio (100% opacas)
+      for (let s = 0; s < 14; s++) {
+        const sx = -360 + s * 52 + (s % 2) * 8;
+        ctx.fillStyle = '#241f1e';
+        ctx.beginPath();
+        ctx.ellipse(sx, -64, 8, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Vapor cálido orgánico a contraluz acompañando la erupción (cero círculos planos)
+      SpriteBank.drawTatioOrganicPlumeHD(ctx, 148, -58, 154, 114, 42, 2.7, t, 0.88);
+      SpriteBank.drawTatioOrganicPlumeHD(ctx, -96, -54, 178, 102, 34, 0.5, t, 0.78);
+
+      // Cono/cráter mineral gris-blanco en plena actividad (100% opaco)
+      ctx.fillStyle = '#8b8886';
+      ctx.beginPath();
+      ctx.moveTo(-202, -10);
+      ctx.lineTo(-158, -46);
+      ctx.lineTo(-110, -52);
+      ctx.lineTo(-68, -66);
+      ctx.lineTo(-20, -54);
+      ctx.lineTo(12, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#c8c4be';
+      ctx.beginPath();
+      ctx.moveTo(-144, -42);
+      ctx.lineTo(-110, -52);
+      ctx.lineTo(-68, -66);
+      ctx.lineTo(-44, -54);
+      ctx.lineTo(-92, -32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#524e4c';
+      ctx.beginPath();
+      ctx.moveTo(-68, -66);
+      ctx.lineTo(-20, -54);
+      ctx.lineTo(12, -10);
+      ctx.lineTo(-42, -10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Chorro animado de agua hirviendo y lluvia de gotas centelleantes a contraluz
+      const pulse = 0.74 + 0.26 * Math.sin(t * 3.5);
+      const jetH = 192 * pulse;
+      const jetX = -112;
+
+      const jetGrad = ctx.createLinearGradient(jetX, -48 - jetH, jetX, -44);
+      jetGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+      jetGrad.addColorStop(0.32, 'rgba(255, 250, 244, 0.34)');
+      jetGrad.addColorStop(0.84, 'rgba(248, 250, 252, 0.54)');
+      jetGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.70)');
+      ctx.fillStyle = jetGrad;
+      ctx.beginPath();
+      ctx.moveTo(jetX - 22, -44);
+      ctx.quadraticCurveTo(jetX - 34, -44 - jetH * 0.55, jetX - 9, -48 - jetH);
+      ctx.quadraticCurveTo(jetX + 12, -48 - jetH, jetX + 34, -44 - jetH * 0.5);
+      ctx.lineTo(jetX + 22, -44);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gotas centelleantes a contraluz (tabla estática, 0 allocaciones/frame)
+      const drops = SpriteBank._TATIO_T6_DROPLETS;
+      for (let i = 0; i < drops.length; i++) {
+        const d = drops[i];
+        const cycle = ((t * d[2] + d[3]) % 1);
+        const arcY = -48 - (4 * cycle * (1 - cycle)) * jetH * d[1];
+        const dx = jetX + d[0] * (0.35 + cycle * 1.15);
+        const spark = 0.45 + 0.55 * Math.sin(t * 9 + i);
+        ctx.fillStyle = `rgba(255, 252, 242, ${(spark * (1 - cycle * 0.45)).toFixed(3)})`;
+        ctx.fillRect(Math.round(dx), Math.round(arcY), d[4], d[4]);
+      }
+
+      ctx.restore();
+    }
+
+    // Capa 3: Detalle geotérmico cercano — 100% OPACO (globalAlpha === 1, sin rgba semitransparente)
+    // Interpolación continua sin saltos bruscos de paleta al avanzar cameraX
+    static drawTatioForegroundHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const s = p * p * (3 - 2 * p);
+
+      // Paleta 100% sólida con transición continua e imperceptible (cero umbrales bruscos)
+      const stoneDark = SpriteBank._lerpHexColor([38, 36, 44], [48, 39, 35], s);
+      const stoneLit = SpriteBank._lerpHexColor([76, 73, 84], [94, 79, 70], s);
+      const crustOchre = SpriteBank._lerpHexColor([128, 92, 64], [176, 94, 48], s);
+      const crustWhite = SpriteBank._lerpHexColor([206, 204, 210], [234, 228, 218], s);
+      const grassMain = SpriteBank._lerpHexColor([126, 106, 60], [154, 126, 64], s);
+      const grassTip = SpriteBank._lerpHexColor([168, 142, 78], [198, 166, 86], s);
+      const baseStrip = SpriteBank._lerpHexColor([38, 35, 42], [54, 42, 36], s);
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+
+      const features = SpriteBank._TATIO_FG_FEATURES;
+      const period = 1320;
+      const scroll = -((cam * 0.82) % period);
+
+      for (let fx = scroll - period; fx < w + period; fx += period) {
+        for (let i = 0; i < features.length; i++) {
+          const ft = features[i];
+          const x0 = fx + ft[0];
+          const fw = ft[1];
+          const fh = ft[2];
+          if (x0 + fw < -20 || x0 > w + 20) continue;
+
+          if (ft[3] === 0) {
+            // Hilera orgánica de piedras volcánicas oscuras demarcando el sendero seguro
+            const count = 6;
+            const step = fw / count;
+            for (let k = 0; k < count; k++) {
+              const sx = x0 + k * step + step * 0.5;
+              const sr = 6 + (k % 3) * 2;
+              const sh = 5 + (k % 2) * 2;
+              ctx.fillStyle = stoneDark;
+              ctx.beginPath();
+              ctx.ellipse(sx, groundLineY - sh + 1, sr, sh, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = stoneLit;
+              ctx.fillRect(Math.round(sx - sr * 0.45), Math.round(groundLineY - sh * 1.45), Math.max(3, Math.round(sr * 0.7)), 2);
+            }
+          } else if (ft[3] === 1) {
+            // Borde de costra mineral ocre/terracota con cresta de sílice blanca
+            ctx.fillStyle = crustOchre;
+            ctx.beginPath();
+            ctx.moveTo(x0, groundLineY);
+            ctx.lineTo(x0 + fw * 0.18, groundLineY - fh * 0.82);
+            ctx.lineTo(x0 + fw * 0.54, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.84, groundLineY - fh * 0.72);
+            ctx.lineTo(x0 + fw, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = crustWhite;
+            ctx.beginPath();
+            ctx.moveTo(x0 + fw * 0.16, groundLineY - fh * 0.62);
+            ctx.lineTo(x0 + fw * 0.24, groundLineY - fh * 0.84);
+            ctx.lineTo(x0 + fw * 0.54, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.78, groundLineY - fh * 0.76);
+            ctx.lineTo(x0 + fw * 0.66, groundLineY - fh * 0.58);
+            ctx.closePath();
+            ctx.fill();
+          } else if (ft[3] === 2) {
+            // Roca volcánica oscura facetada 16-bit
+            ctx.fillStyle = stoneLit;
+            ctx.beginPath();
+            ctx.moveTo(x0, groundLineY);
+            ctx.lineTo(x0 + fw * 0.26, groundLineY - fh * 0.86);
+            ctx.lineTo(x0 + fw * 0.58, groundLineY - fh);
+            ctx.lineTo(x0 + fw, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = stoneDark;
+            ctx.beginPath();
+            ctx.moveTo(x0 + fw * 0.52, groundLineY - fh * 0.96);
+            ctx.lineTo(x0 + fw * 0.58, groundLineY - fh);
+            ctx.lineTo(x0 + fw, groundLineY);
+            ctx.lineTo(x0 + fw * 0.48, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            // Mata baja de paja brava (pastizal altiplánico 100% opaco)
+            ctx.fillStyle = grassMain;
+            ctx.beginPath();
+            ctx.moveTo(x0 + fw * 0.12, groundLineY);
+            ctx.lineTo(x0, groundLineY - fh * 0.78);
+            ctx.lineTo(x0 + fw * 0.28, groundLineY - fh * 0.44);
+            ctx.lineTo(x0 + fw * 0.46, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.64, groundLineY - fh * 0.48);
+            ctx.lineTo(x0 + fw, groundLineY - fh * 0.82);
+            ctx.lineTo(x0 + fw * 0.86, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = grassTip;
+            ctx.fillRect(Math.round(x0 + fw * 0.36), Math.round(groundLineY - fh + 2), 4, 6);
+            ctx.fillRect(Math.round(x0 + fw * 0.76), Math.round(groundLineY - fh * 0.72), 4, 5);
+          }
+        }
+      }
+
+      // Línea base continua sólida apoyada en groundLineY = 448
+      ctx.fillStyle = baseStrip;
+      ctx.fillRect(0, groundLineY - 4, w, 4);
+
+      ctx.restore();
+    }
+
+
+    // =========================================================================
+    // PLAYA ANAKENA (RAPA NUI / ISLA DE PASCUA, CHILE — ZONA 3: ch_pascua_anakena)
+    // Costa polinésica continua: día tropical luminoso -> ocaso dorado (7 fotos)
+    // Renderer dedicado: BackgroundRenderer.drawPascuaAnakenaPlaya (src/levels.js)
+    // =========================================================================
+
+    // Paleta día -> ocaso con smoothstep (0.75..1.0) cuantizada en 64 pasos: las cadenas rgb()
+    // solo se recomponen cuando cambia el paso (cero allocaciones por frame en régimen estable).
+    static _anakenaPalette(progress) {
+      const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const lin = Math.max(0, Math.min(1, (p - 0.75) / 0.25));
+      const k = lin * lin * (3 - 2 * lin);
+      const step = Math.round(k * 64);
+      SpriteBank._ANAKENA_K = k;
+      if (step === SpriteBank._ANAKENA_STEP) return SpriteBank._ANAKENA_PAL;
+      const def = SpriteBank._ANAKENA_PAL_DEF;
+      const pal = SpriteBank._ANAKENA_PAL;
+      const kq = step / 64;
+      for (const key in def) {
+        pal[key] = SpriteBank._lerpHexColor(def[key][0], def[key][1], kq);
+      }
+      SpriteBank._ANAKENA_STEP = step;
+      return pal;
+    }
+
+    // Gradientes cacheados por (ctx, paso de paleta): se recrean solo al cambiar la paleta.
+    static _anakenaGrads(ctx, pal) {
+      const c = SpriteBank._ANAKENA_GRADS;
+      const step = SpriteBank._ANAKENA_STEP;
+      if (c.ctx === ctx && c.step === step && c.sky) return c;
+      const hy = SpriteBank._ANAKENA_HORIZON_Y;
+      const shoreY = SpriteBank._ANAKENA_SHORE_Y;
+      const sky = ctx.createLinearGradient(0, 0, 0, hy);
+      sky.addColorStop(0.0, pal.skyTop);
+      sky.addColorStop(0.55, pal.skyMid);
+      sky.addColorStop(1.0, pal.skyHor);
+      const sea = ctx.createLinearGradient(0, hy, 0, shoreY);
+      sea.addColorStop(0.0, pal.seaDeep);
+      sea.addColorStop(0.5, pal.seaMid);
+      sea.addColorStop(1.0, pal.seaTurq);
+      c.sky = sky;
+      c.sea = sea;
+      if (c.ctx !== ctx || !c.glow) {
+        const glow = ctx.createRadialGradient(480, hy, 8, 480, hy, 520);
+        glow.addColorStop(0.0, 'rgba(255,222,160,0.92)');
+        glow.addColorStop(0.35, 'rgba(255,196,142,0.42)');
+        glow.addColorStop(1.0, 'rgba(255,170,140,0)');
+        c.glow = glow;
+      }
+      c.ctx = ctx;
+      c.step = step;
+      return c;
+    }
+
+    // Capa 0: cielo oceánico de Rapa Nui con cúmulos blancos; entibia a durazno/lavanda en 0.75–1.00
+    static drawAnakenaSkyHD(ctx, cameraX, w, h, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const pal = SpriteBank._anakenaPalette(progress);
+      const k = SpriteBank._ANAKENA_K;
+      const hy = SpriteBank._ANAKENA_HORIZON_Y;
+      const g = SpriteBank._anakenaGrads(ctx, pal);
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = g.sky;
+      ctx.fillRect(0, 0, w, hy);
+      ctx.fillStyle = pal.skyHor;
+      ctx.fillRect(0, hy, w, Math.max(0, h - hy));
+
+      // Resplandor dorado bajo en el horizonte (solo con el ocaso, se funde con smoothstep)
+      if (k > 0.004) {
+        ctx.globalAlpha = Math.min(1, k * 0.9);
+        ctx.fillStyle = g.glow;
+        ctx.fillRect(0, 0, w, hy + 2);
+        ctx.globalAlpha = 1;
+      }
+
+      // Cúmulos voluminosos que derivan muy lento (parallax 0.03 + deriva temporal)
+      const clouds = SpriteBank._ANAKENA_CLOUDS;
+      const shapes = SpriteBank._ANAKENA_PUFFS;
+      const period = 1480;
+      const drift = (cam * 0.03 + t * 1.5) % period;
+      for (let i = 0; i < clouds.length; i++) {
+        const cl = clouds[i];
+        const sc = cl[2];
+        const cx = ((cl[0] - drift) % period + period) % period - 260;
+        if (cx + 130 * sc < 0 || cx - 130 * sc > w) continue;
+        const puffs = shapes[cl[3]];
+        ctx.globalAlpha = 1 - 0.3 * k;
+        ctx.fillStyle = pal.cloudShade;
+        ctx.beginPath();
+        for (let j = 0; j < puffs.length; j++) {
+          const pf = puffs[j];
+          const px = cx + pf[0] * sc;
+          const py = cl[1] + (pf[1] + 5) * sc;
+          ctx.moveTo(px + pf[2] * sc, py);
+          ctx.arc(px, py, pf[2] * sc, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.fillStyle = pal.cloudLit;
+        ctx.beginPath();
+        for (let j = 0; j < puffs.length; j++) {
+          const pf = puffs[j];
+          const px = cx + pf[0] * sc - 1.5 * sc;
+          const py = cl[1] + pf[1] * sc;
+          ctx.moveTo(px + pf[2] * sc * 0.93, py);
+          ctx.arc(px, py, pf[2] * sc * 0.93, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    // Silueta orgánica suavizada (puntos [x, alto]) con parches de curva cuadrática; teselable por periodo
+    static _anaRidge(ctx, pts, ox, baseY, fill) {
+      const n = pts.length;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(ox + pts[0][0], baseY);
+      ctx.lineTo(ox + pts[0][0], baseY - pts[0][1]);
+      for (let i = 1; i < n; i++) {
+        const px = ox + pts[i - 1][0];
+        const py = baseY - pts[i - 1][1];
+        const nx = ox + pts[i][0];
+        const ny = baseY - pts[i][1];
+        ctx.quadraticCurveTo(px, py, (px + nx) * 0.5, (py + ny) * 0.5);
+      }
+      ctx.lineTo(ox + pts[n - 1][0], baseY - pts[n - 1][1]);
+      ctx.lineTo(ox + pts[n - 1][0], baseY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Capa 1: océano degradado, espuma animada, cabos volcánicos oscuros y cerros verdes redondeados
+    static drawAnakenaOceanCapesHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const pal = SpriteBank._anakenaPalette(progress);
+      const hy = SpriteBank._ANAKENA_HORIZON_Y;
+      const shoreY = SpriteBank._ANAKENA_SHORE_Y;
+      const g = SpriteBank._anakenaGrads(ctx, pal);
+      const tile = 1600;
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+
+      // Mar: azul profundo -> turquesa esmeralda hacia la orilla
+      ctx.fillStyle = g.sea;
+      ctx.fillRect(0, hy, w, shoreY - hy);
+
+      // Cerros verdes redondeados lejanos (parallax 0.06) y cabos volcánicos oscuros (parallax 0.10)
+      const hillOff = -((cam * 0.06) % tile);
+      const capeOff = -((cam * 0.10) % tile);
+      for (let ox = hillOff; ox < w; ox += tile) {
+        if (ox + tile < 0) continue;
+        SpriteBank._anaRidge(ctx, SpriteBank._ANAKENA_HILL_PTS, ox, hy + 3, pal.hillFar);
+      }
+      for (let ox = capeOff; ox < w; ox += tile) {
+        if (ox + tile < 0) continue;
+        SpriteBank._anaRidge(ctx, SpriteBank._ANAKENA_CAPE_PTS, ox, hy + 6, pal.capeDark);
+        // Cresta iluminada fina del basalto
+        ctx.fillStyle = pal.capeLit;
+        const pts = SpriteBank._ANAKENA_CAPE_PTS;
+        for (let i = 2; i < pts.length - 1; i += 2) {
+          const px = ox + pts[i][0];
+          if (px < -30 || px > w + 30) continue;
+          ctx.fillRect(Math.round(px - 8), Math.round(hy + 6 - pts[i][1]), 16, 2);
+        }
+      }
+
+      // Línea de horizonte nítida
+      ctx.fillStyle = pal.seaDeep;
+      ctx.fillRect(0, hy, w, 1);
+
+      // Olas suaves: dashes de espuma fina en 10 filas con perspectiva (más anchas cerca de la orilla)
+      const waves = SpriteBank._ANAKENA_WAVE_ROWS;
+      ctx.fillStyle = pal.seaFoam;
+      for (let r = 0; r < waves.length; r++) {
+        const row = waves[r];
+        const sp = row[1];
+        const off = (t * row[2] + cam * row[3]) % sp;
+        ctx.globalAlpha = row[4];
+        for (let x = -off - sp; x < w + sp; x += sp) {
+          const wy = row[0] + Math.sin(t * 1.3 + x * 0.021 + r) * 1.2;
+          ctx.fillRect(Math.round(x + (r % 3) * 7), Math.round(wy), row[5], r > 5 ? 2 : 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Orilla: arena húmeda rosada-blanca + lavado de espuma animado
+      ctx.fillStyle = pal.sandWet;
+      ctx.fillRect(0, shoreY - 2, w, 10);
+      ctx.fillStyle = pal.sandLight;
+      ctx.fillRect(0, shoreY + 8, w, 18);
+      ctx.fillStyle = pal.sandMid;
+      ctx.fillRect(0, shoreY + 26, w, groundLineY - shoreY - 26);
+      ctx.fillStyle = pal.seaFoam;
+      const washOff = (cam * 0.1) % 58;
+      for (let x = -washOff - 58, i = 0; x < w + 58; x += 58, i++) {
+        const wy = shoreY - 4 + Math.sin(t * 1.1 + i * 1.7) * 2;
+        ctx.fillRect(Math.round(x), Math.round(wy), 34, 2);
+        ctx.fillRect(Math.round(x + 12), Math.round(wy + 2), 20, 1);
+      }
+
+      ctx.restore();
+    }
+
+    // ---- Primitivas orgánicas de escenografía (coordenadas locales: y = 0 es la línea base) ----
+    static _anaMound(ctx, x, w, hgt, fill, shade) {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.bezierCurveTo(x + w * 0.18, -hgt * 0.92, x + w * 0.4, -hgt * 1.1, x + w * 0.56, -hgt * 0.86);
+      ctx.bezierCurveTo(x + w * 0.74, -hgt * 0.6, x + w * 0.88, -hgt * 0.2, x + w, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.56, -hgt * 0.86);
+      ctx.bezierCurveTo(x + w * 0.74, -hgt * 0.6, x + w * 0.88, -hgt * 0.2, x + w, 0);
+      ctx.lineTo(x + w * 0.62, 0);
+      ctx.bezierCurveTo(x + w * 0.66, -hgt * 0.3, x + w * 0.62, -hgt * 0.6, x + w * 0.56, -hgt * 0.86);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    static _anaGrass(ctx, x, y, rw, rh, pal) {
+      ctx.fillStyle = pal.grass;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rw, rh, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.grassTip;
+      const n = Math.max(2, Math.round(rw / 7));
+      for (let i = 0; i < n; i++) {
+        const gx = x - rw * 0.7 + (i / n) * rw * 1.4;
+        ctx.fillRect(Math.round(gx), Math.round(y - rh * 0.55 - (i % 2) * 2), 2, Math.max(2, Math.round(rh * 0.9)));
+      }
+    }
+
+    static _anaRock(ctx, x, y, rw, rh, pal) {
+      ctx.fillStyle = pal.rock;
+      ctx.beginPath();
+      ctx.moveTo(x - rw, y);
+      ctx.bezierCurveTo(x - rw * 1.04, y - rh * 1.15, x - rw * 0.2, y - rh * 1.55, x + rw * 0.45, y - rh * 1.2);
+      ctx.bezierCurveTo(x + rw * 0.95, y - rh * 0.9, x + rw * 1.02, y - rh * 0.3, x + rw, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.rockLit;
+      ctx.beginPath();
+      ctx.ellipse(x - rw * 0.28, y - rh * 0.82, Math.max(1.5, rw * 0.38), Math.max(1, rh * 0.2), -0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    static _anaCanopy(ctx, x, y, r, pal) {
+      ctx.fillStyle = pal.leafDark;
+      ctx.beginPath();
+      ctx.arc(x - r * 0.5, y + r * 0.1, r * 0.72, 0, Math.PI * 2);
+      ctx.moveTo(x + r * 1.15, y + r * 0.1);
+      ctx.arc(x + r * 0.5, y + r * 0.1, r * 0.76, 0, Math.PI * 2);
+      ctx.moveTo(x + r, y - r * 0.2);
+      ctx.arc(x, y - r * 0.2, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.leaf;
+      ctx.beginPath();
+      ctx.arc(x - r * 0.18, y - r * 0.36, r * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Palmera cocotera delgada y curva con frondas animadas por brisa
+    static _anaPalm(ctx, x, baseY, h, lean, t, seed, pal) {
+      const cx = x + lean * h * 0.3;
+      const cy = baseY - h;
+      const bx = x + lean * h * 0.04;
+      const by = baseY - h * 0.55;
+      ctx.fillStyle = pal.trunk;
+      ctx.beginPath();
+      ctx.moveTo(x - 3, baseY);
+      ctx.quadraticCurveTo(bx - 2.5, by, cx - 1.6, cy);
+      ctx.lineTo(cx + 1.6, cy);
+      ctx.quadraticCurveTo(bx + 2.5, by, x + 3, baseY);
+      ctx.closePath();
+      ctx.fill();
+      const fr = SpriteBank._ANAKENA_FRONDS;
+      ctx.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass === 0 ? pal.leafDark : pal.leaf;
+        ctx.lineWidth = pass === 0 ? 3.4 : 1.9;
+        ctx.beginPath();
+        for (let i = 0; i < fr.length; i++) {
+          const f = fr[i];
+          const len = f[1] * (h / 120) + 14;
+          const sw = Math.sin(t * 1.3 + seed + i * 0.8) * 1.6;
+          const tx = cx + Math.cos(f[0]) * len + sw;
+          const ty = cy + Math.sin(f[0]) * len * 0.5 + f[2] * (h / 120);
+          ctx.moveTo(cx, cy);
+          ctx.quadraticCurveTo(cx + Math.cos(f[0]) * len * 0.55, cy + Math.sin(f[0]) * len * 0.55 - len * 0.3 - pass, tx, ty - pass);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = pal.trunk;
+      ctx.fillRect(Math.round(cx - 2), Math.round(cy), 4, 4);
+    }
+
+    // Moái tallado en toba ocre-grisácea; kind 0 = erosionado bajo, 1 = completo sin pukao, 2 = con pukao rojo
+    static _anaMoai(ctx, x, baseY, mh, mw, kind, pal) {
+      const hw = mw * 0.5;
+      ctx.fillStyle = pal.moai;
+      ctx.beginPath();
+      ctx.moveTo(x - hw, baseY);
+      ctx.lineTo(x - hw * 0.92, baseY - mh * 0.56);
+      ctx.lineTo(x - hw * 0.78, baseY - mh * 0.64);
+      if (kind === 0) {
+        ctx.quadraticCurveTo(x - hw * 0.8, baseY - mh * 1.02, x - hw * 0.1, baseY - mh);
+        ctx.quadraticCurveTo(x + hw * 0.72, baseY - mh * 0.98, x + hw * 0.78, baseY - mh * 0.64);
+      } else {
+        ctx.lineTo(x - hw * 0.72, baseY - mh);
+        ctx.lineTo(x + hw * 0.72, baseY - mh);
+        ctx.lineTo(x + hw * 0.78, baseY - mh * 0.64);
+      }
+      ctx.lineTo(x + hw * 0.92, baseY - mh * 0.56);
+      ctx.lineTo(x + hw, baseY);
+      ctx.closePath();
+      ctx.fill();
+      // Flanco derecho en sombra y borde izquierdo iluminado
+      ctx.fillStyle = pal.moaiShade;
+      ctx.beginPath();
+      ctx.moveTo(x + hw * 0.34, baseY);
+      ctx.lineTo(x + hw * 0.4, baseY - mh * 0.96);
+      ctx.lineTo(x + hw * 0.72, baseY - mh * 0.98);
+      ctx.lineTo(x + hw * 0.78, baseY - mh * 0.64);
+      ctx.lineTo(x + hw * 0.92, baseY - mh * 0.56);
+      ctx.lineTo(x + hw, baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.moaiLit;
+      ctx.fillRect(Math.round(x - hw * 0.7), Math.round(baseY - mh * 0.96), 2, Math.round(mh * 0.34));
+      if (kind === 0) {
+        // Relieve apenas insinuado por la erosión
+        ctx.fillStyle = pal.moaiShade;
+        ctx.fillRect(Math.round(x - hw * 0.4), Math.round(baseY - mh * 0.72), Math.round(hw * 0.8), 2);
+        return;
+      }
+      // Rostro: arco superciliar, cuencas, nariz larga, boca fina, brazos y manos sobre el vientre
+      ctx.fillStyle = pal.moaiShade;
+      ctx.fillRect(Math.round(x - hw * 0.64), Math.round(baseY - mh * 0.88), Math.round(hw * 1.28), Math.max(2, Math.round(mh * 0.045)));
+      ctx.fillStyle = pal.rock;
+      ctx.fillRect(Math.round(x - hw * 0.46), Math.round(baseY - mh * 0.83), Math.max(2, Math.round(hw * 0.3)), Math.max(2, Math.round(mh * 0.05)));
+      ctx.fillRect(Math.round(x + hw * 0.16), Math.round(baseY - mh * 0.83), Math.max(2, Math.round(hw * 0.3)), Math.max(2, Math.round(mh * 0.05)));
+      ctx.fillStyle = pal.moaiLit;
+      ctx.fillRect(Math.round(x - 2), Math.round(baseY - mh * 0.84), 3, Math.round(mh * 0.19));
+      ctx.fillStyle = pal.moaiShade;
+      ctx.fillRect(Math.round(x + 1), Math.round(baseY - mh * 0.84), 2, Math.round(mh * 0.19));
+      ctx.fillStyle = pal.rock;
+      ctx.fillRect(Math.round(x - hw * 0.3), Math.round(baseY - mh * 0.63), Math.round(hw * 0.6), 2);
+      ctx.fillStyle = pal.moaiShade;
+      ctx.fillRect(Math.round(x - hw * 0.84), Math.round(baseY - mh * 0.56), 2, Math.round(mh * 0.28));
+      ctx.fillRect(Math.round(x + hw * 0.82), Math.round(baseY - mh * 0.56), 2, Math.round(mh * 0.28));
+      ctx.fillRect(Math.round(x - hw * 0.3), Math.round(baseY - mh * 0.3), Math.round(hw * 0.6), 3);
+      if (kind === 2) {
+        const ph = Math.max(8, mh * 0.2);
+        ctx.fillStyle = pal.pukao;
+        ctx.fillRect(Math.round(x - hw * 0.84), Math.round(baseY - mh - ph + 2), Math.round(hw * 1.68), Math.round(ph));
+        ctx.fillStyle = pal.pukaoLit;
+        ctx.beginPath();
+        ctx.ellipse(x, baseY - mh - ph + 2, hw * 0.84, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(Math.round(x - hw * 0.84), Math.round(baseY - mh - ph + 3), 3, Math.round(ph - 2));
+        ctx.fillStyle = pal.moaiShade;
+        ctx.fillRect(Math.round(x + hw * 0.5), Math.round(baseY - mh - ph + 4), Math.round(hw * 0.34), Math.round(ph - 3));
+        ctx.fillStyle = pal.pukao;
+        ctx.fillRect(Math.round(x - 4), Math.round(baseY - mh - ph - 3), 8, 5);
+      }
+    }
+
+    // Muro del ahu: bloques de piedra volcánica oscura ajustados en hiladas con juntas desfasadas
+    static _anaAhuWall(ctx, x0, x1, topY, rows, pal) {
+      const rh = Math.max(8, (-topY) / rows);
+      ctx.fillStyle = pal.ahu;
+      ctx.fillRect(Math.round(x0), Math.round(topY), Math.round(x1 - x0), Math.round(-topY));
+      ctx.fillStyle = pal.rock;
+      for (let r = 0; r < rows; r++) {
+        const y = topY + r * rh;
+        ctx.fillRect(Math.round(x0), Math.round(y + rh - 1), Math.round(x1 - x0), 1);
+        for (let x = x0 + 12 + (r % 2) * 11; x < x1 - 4; x += 22 + ((r * 3 + (x | 0)) % 3) * 3) {
+          ctx.fillRect(Math.round(x), Math.round(y), 1, Math.round(rh));
+        }
+      }
+      ctx.fillStyle = pal.ahuLit;
+      ctx.fillRect(Math.round(x0), Math.round(topY), Math.round(x1 - x0), 3);
+    }
+
+    // Tramo 1 (Inicio): Dunas verdes, palmeras gemelas y mirador de la punta (ref. 1_3.jpg)
+    static drawAnakenaDunasPalmerasHD(ctx, cx, groundY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._anakenaPalette(progress);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+      const sy = SpriteBank._ANAKENA_SHORE_Y - groundY; // línea de orilla local (negativa)
+
+      // Ladera arbolada de la punta (derecha) con cerro verde redondeado
+      ctx.fillStyle = pal.hillGreen;
+      ctx.beginPath();
+      ctx.moveTo(80, sy + 6);
+      ctx.bezierCurveTo(180, sy - 14, 280, sy - 52, 400, sy - 70);
+      ctx.bezierCurveTo(450, sy - 78, 500, sy - 40, 540, sy + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.hillDark;
+      ctx.beginPath();
+      ctx.moveTo(300, sy - 40);
+      ctx.bezierCurveTo(360, sy - 62, 430, sy - 76, 480, sy - 54);
+      ctx.bezierCurveTo(510, sy - 40, 530, sy - 14, 540, sy + 6);
+      ctx.lineTo(330, sy + 6);
+      ctx.closePath();
+      ctx.fill();
+      const cn = SpriteBank._ANAKENA_T1_CANOPIES;
+      for (let i = 0; i < cn.length; i++) {
+        SpriteBank._anaCanopy(ctx, cn[i][0], sy + cn[i][1], cn[i][2], pal);
+      }
+      SpriteBank._anaPalm(ctx, 396, sy - 40, 46, -0.2, t, 1.1, pal);
+
+      // Lengüeta de roca volcánica negra con pasto y kiosco de madera
+      ctx.fillStyle = pal.rock;
+      ctx.beginPath();
+      ctx.moveTo(10, sy + 7);
+      ctx.bezierCurveTo(24, sy - 6, 70, sy - 12, 120, sy - 10);
+      ctx.bezierCurveTo(200, sy - 12, 250, sy - 4, 270, sy + 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.rockLit;
+      ctx.fillRect(40, sy - 8, 34, 2);
+      ctx.fillRect(150, sy - 10, 40, 2);
+      ctx.fillStyle = pal.grass;
+      ctx.beginPath();
+      ctx.moveTo(86, sy - 9);
+      ctx.bezierCurveTo(130, sy - 20, 200, sy - 18, 262, sy - 4);
+      ctx.lineTo(262, sy - 8);
+      ctx.bezierCurveTo(210, sy - 22, 130, sy - 26, 86, sy - 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.wood;
+      ctx.fillRect(168, sy - 24, 2, 14);
+      ctx.fillRect(184, sy - 24, 2, 14);
+      ctx.fillRect(166, sy - 26, 22, 3);
+      ctx.beginPath();
+      ctx.moveTo(163, sy - 26);
+      ctx.lineTo(177, sy - 38);
+      ctx.lineTo(191, sy - 26);
+      ctx.closePath();
+      ctx.fillStyle = pal.trunk;
+      ctx.fill();
+
+      // Lomas de arena dorada con parches de pasto verde intenso
+      SpriteBank._anaMound(ctx, -250, 330, 52, pal.sandLight, pal.sandMid);
+      SpriteBank._anaMound(ctx, 30, 380, 34, pal.sandMid, pal.sandShade);
+      SpriteBank._anaMound(ctx, 260, 260, 46, pal.sandLight, pal.sandMid);
+      const gp = SpriteBank._ANAKENA_T1_GRASS;
+      for (let i = 0; i < gp.length; i++) {
+        SpriteBank._anaGrass(ctx, gp[i][0], gp[i][1], gp[i][2], gp[i][3], pal);
+      }
+      SpriteBank._anaRock(ctx, -92, -2, 26, 12, pal);
+      SpriteBank._anaRock(ctx, 120, -6, 10, 5, pal);
+
+      // Dos palmeras cocoteras altas, delgadas y ligeramente curvas a la izquierda
+      SpriteBank._anaPalm(ctx, -352, -6, 152, -0.2, t, 0.4, pal);
+      SpriteBank._anaPalm(ctx, -290, -4, 124, 0.16, t, 1.9, pal);
+      ctx.restore();
+    }
+
+    // Tramo 2: Orilla coralina y rompiente turquesa (ref. 2_3.jpg)
+    static drawAnakenaOrillaCoralinaHD(ctx, cx, groundY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._anakenaPalette(progress);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+      const sy = SpriteBank._ANAKENA_SHORE_Y - groundY;
+
+      // Costa volcánica baja con hilera de árboles verdes sobre la ladera opuesta (extremos afinados)
+      ctx.fillStyle = pal.hillGreen;
+      ctx.beginPath();
+      ctx.moveTo(-440, sy - 20);
+      ctx.bezierCurveTo(-330, sy - 62, 330, sy - 56, 440, sy - 20);
+      ctx.closePath();
+      ctx.fill();
+      const tr = SpriteBank._ANAKENA_T2_TREES;
+      for (let i = 0; i < tr.length; i++) {
+        SpriteBank._anaCanopy(ctx, tr[i][0], sy - tr[i][1], tr[i][2], pal);
+      }
+      ctx.fillStyle = pal.rock;
+      ctx.beginPath();
+      ctx.moveTo(-440, sy - 8);
+      ctx.bezierCurveTo(-300, sy - 30, 300, sy - 30, 440, sy - 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Agua turquesa cristalina ante la costa
+      ctx.fillStyle = pal.seaTurq;
+      ctx.beginPath();
+      ctx.moveTo(-440, sy - 6);
+      ctx.bezierCurveTo(-280, sy - 26, 280, sy - 26, 440, sy - 6);
+      ctx.bezierCurveTo(280, sy + 8, -280, sy + 8, -440, sy - 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Líneas de espuma blanca rompiendo, animadas
+      ctx.fillStyle = pal.seaFoam;
+      for (let r = 0; r < 4; r++) {
+        const yy = sy - 12 + r * 4;
+        for (let i = 0; i < 9; i++) {
+          const fx = -300 + i * 68 + ((r * 31) % 40) + Math.sin(t * 0.9 + i + r) * 5;
+          ctx.fillRect(Math.round(fx), Math.round(yy + Math.sin(t * 1.4 + i * 1.3) * 1.2), 28 + r * 6, r > 1 ? 2 : 1);
+        }
+      }
+
+      // Arena húmeda blanco-rosada
+      ctx.fillStyle = pal.sandWet;
+      ctx.beginPath();
+      ctx.moveTo(-440, sy + 2);
+      ctx.bezierCurveTo(-280, sy - 8, 280, sy - 8, 440, sy + 2);
+      ctx.bezierCurveTo(280, sy + 22, -280, sy + 22, -440, sy + 2);
+      ctx.closePath();
+      ctx.fill();
+      SpriteBank._anaMound(ctx, -380, 240, 22, pal.sandLight, pal.sandMid);
+      SpriteBank._anaMound(ctx, 180, 260, 26, pal.sandLight, pal.sandMid);
+      SpriteBank._anaRock(ctx, -240, sy + 18, 14, 6, pal);
+      SpriteBank._anaRock(ctx, 300, sy + 20, 10, 5, pal);
+      ctx.restore();
+    }
+
+    // Tramo 3: Bahía en media luna y cerro verde de Anakena (ref. 4_3.jpg)
+    static drawAnakenaBahiaMediaLunaHD(ctx, cx, groundY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._anakenaPalette(progress);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+      const sy = SpriteBank._ANAKENA_SHORE_Y - groundY;
+
+      // Gran colina redondeada verde-oliva a la derecha
+      ctx.fillStyle = pal.hillOlive;
+      ctx.beginPath();
+      ctx.moveTo(-60, sy + 4);
+      ctx.bezierCurveTo(60, sy - 20, 160, sy - 110, 300, sy - 138);
+      ctx.bezierCurveTo(380, sy - 150, 470, sy - 110, 540, sy + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.hillDark;
+      ctx.beginPath();
+      ctx.moveTo(280, sy - 136);
+      ctx.bezierCurveTo(380, sy - 148, 470, sy - 108, 540, sy + 4);
+      ctx.lineTo(330, sy + 4);
+      ctx.bezierCurveTo(350, sy - 60, 330, sy - 110, 280, sy - 136);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.hillGreen;
+      ctx.beginPath();
+      ctx.moveTo(-60, sy + 4);
+      ctx.bezierCurveTo(10, sy - 10, 80, sy - 40, 150, sy - 52);
+      ctx.bezierCurveTo(240, sy - 40, 380, sy - 20, 540, sy + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Palmar frondoso recostado al pie de la colina
+      const pm = SpriteBank._ANAKENA_T3_PALMS;
+      for (let i = 0; i < pm.length; i++) {
+        SpriteBank._anaPalm(ctx, pm[i][0], sy + pm[i][1], pm[i][2], pm[i][3], t, i * 0.9, pal);
+      }
+
+      // Media luna de agua turquesa con borde de espuma
+      ctx.fillStyle = pal.seaTurq;
+      ctx.beginPath();
+      ctx.moveTo(-450, sy - 14);
+      ctx.bezierCurveTo(-300, sy - 16, -100, sy - 6, -40, sy + 10);
+      ctx.bezierCurveTo(-110, sy + 30, -300, sy + 30, -450, sy + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.seaFoam;
+      for (let i = 0; i < 7; i++) {
+        ctx.fillRect(Math.round(-400 + i * 52 + Math.sin(t + i) * 4), Math.round(sy + 20 - Math.min(i, 5) * 1.5), 30, 2);
+      }
+      // Curva icónica de arena clara
+      ctx.fillStyle = pal.sandLight;
+      ctx.beginPath();
+      ctx.moveTo(-450, sy + 14);
+      ctx.bezierCurveTo(-300, sy + 30, -110, sy + 30, -40, sy + 10);
+      ctx.bezierCurveTo(60, sy + 2, 250, sy + 2, 470, sy + 10);
+      ctx.lineTo(470, sy + 26);
+      ctx.lineTo(-450, sy + 26);
+      ctx.closePath();
+      ctx.fill();
+      SpriteBank._anaMound(ctx, 120, 330, 30, pal.sandLight, pal.sandMid);
+      // Piedras volcánicas oscuras salpicadas
+      const rk = SpriteBank._ANAKENA_T3_ROCKS;
+      for (let i = 0; i < rk.length; i++) {
+        SpriteBank._anaRock(ctx, rk[i][0], rk[i][1], rk[i][2], rk[i][3], pal);
+      }
+      ctx.restore();
+    }
+
+    // Tramo 4 (Clímax): Ahu Nau Nau con 7 moáis (4 con pukao, 1 sin pukao, 2 erosionados) (refs. 3_3, 5_3, 6_3)
+    static drawAnakenaAhuNauNauHD(ctx, cx, groundY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._anakenaPalette(progress);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+
+      // Colina verde suave de respaldo
+      ctx.fillStyle = pal.hillGreen;
+      ctx.beginPath();
+      ctx.moveTo(-470, -4);
+      ctx.bezierCurveTo(-330, -72, -150, -150, 20, -152);
+      ctx.bezierCurveTo(220, -150, 380, -80, 470, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.hillOlive;
+      ctx.beginPath();
+      ctx.moveTo(-300, -50);
+      ctx.bezierCurveTo(-180, -118, -40, -142, 80, -130);
+      ctx.bezierCurveTo(-30, -118, -170, -90, -300, -50);
+      ctx.closePath();
+      ctx.fill();
+
+      // Palmares a ambos lados, detrás del ahu
+      const pm = SpriteBank._ANAKENA_T4_PALMS;
+      for (let i = 0; i < pm.length; i++) {
+        SpriteBank._anaPalm(ctx, pm[i][0], -6, pm[i][1], pm[i][2], t, i * 1.3, pal);
+      }
+
+      // Plataforma ceremonial de bloques oscuros con alas más bajas
+      SpriteBank._anaAhuWall(ctx, -270, -212, -22, 2, pal);
+      SpriteBank._anaAhuWall(ctx, -212, 176, -36, 3, pal);
+      SpriteBank._anaAhuWall(ctx, 176, 330, -20, 2, pal);
+
+      // Hilera de 7 moáis: 2 erosionados, 1 sin pukao, 4 con pukao rojo
+      const mo = SpriteBank._ANAKENA_T4_MOAI;
+      for (let i = 0; i < mo.length; i++) {
+        SpriteBank._anaMoai(ctx, mo[i][0], -36, mo[i][1], mo[i][2], mo[i][3], pal);
+      }
+
+      // Dunas de arena blanca, cantos rodados (poro) y matas costeras
+      SpriteBank._anaMound(ctx, -470, 250, 30, pal.sandLight, pal.sandMid);
+      SpriteBank._anaMound(ctx, 220, 260, 34, pal.sandLight, pal.sandMid);
+      const po = SpriteBank._ANAKENA_T4_PORO;
+      for (let i = 0; i < po.length; i++) {
+        SpriteBank._anaRock(ctx, po[i][0], po[i][1], po[i][2], po[i][3], pal);
+      }
+      SpriteBank._anaGrass(ctx, -150, -4, 22, 6, pal);
+      SpriteBank._anaGrass(ctx, 260, -3, 26, 6, pal);
+      ctx.restore();
+    }
+
+    // Tramo 5 (Cierre): ocaso dorado sobre la bahía, enmarcada por dos cabos volcánicos (ref. 7_2.jpg)
+    static drawAnakenaOcasoBahiaHD(ctx, cx, groundY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._anakenaPalette(progress);
+      const k = SpriteBank._ANAKENA_K;
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.translate(cx, groundY);
+      ctx.scale(scale, scale);
+      const sy = SpriteBank._ANAKENA_SHORE_Y - groundY;
+
+      // Reflejo dorado y durazno del horizonte sobre el mar calmo (centelleo animado)
+      ctx.fillStyle = pal.glow;
+      const gl = SpriteBank._ANAKENA_T5_GLINTS;
+      ctx.globalAlpha = 0.25 + 0.6 * k;
+      for (let i = 0; i < gl.length; i++) {
+        const g = gl[i];
+        const sh = Math.sin(t * 1.6 + g[3]) * 3;
+        ctx.fillRect(Math.round(g[0] + sh), Math.round(sy + g[1]), g[2], 1);
+      }
+      ctx.globalAlpha = 1;
+
+      // Cabo volcánico izquierdo (masa oscura con silueta redondeada)
+      ctx.fillStyle = pal.capeDark;
+      ctx.beginPath();
+      ctx.moveTo(-560, sy + 18);
+      ctx.bezierCurveTo(-520, sy - 70, -450, sy - 100, -380, sy - 98);
+      ctx.bezierCurveTo(-330, sy - 96, -300, sy - 80, -270, sy - 62);
+      ctx.bezierCurveTo(-210, sy - 34, -150, sy - 18, -100, sy - 6);
+      ctx.bezierCurveTo(-140, sy + 4, -200, sy + 12, -260, sy + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.capeLit;
+      ctx.fillRect(-420, sy - 100, 70, 2);
+      ctx.fillRect(-300, sy - 74, 40, 2);
+      // Cabo derecho bajo con plataforma y mirador
+      ctx.fillStyle = pal.capeDark;
+      ctx.beginPath();
+      ctx.moveTo(560, sy + 18);
+      ctx.bezierCurveTo(520, sy - 24, 440, sy - 40, 390, sy - 34);
+      ctx.bezierCurveTo(350, sy - 30, 320, sy - 22, 290, sy - 14);
+      ctx.bezierCurveTo(260, sy - 6, 240, sy + 2, 232, sy + 10);
+      ctx.bezierCurveTo(280, sy + 16, 360, sy + 18, 400, sy + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.ahu;
+      ctx.fillRect(300, sy - 30, 90, 8);
+      ctx.fillStyle = pal.wood;
+      ctx.fillRect(364, sy - 44, 2, 14);
+      ctx.fillRect(376, sy - 44, 2, 14);
+      ctx.fillRect(362, sy - 46, 18, 2);
+
+      // Espuma de rompiente al pie de ambos cabos
+      ctx.fillStyle = pal.seaFoam;
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(Math.round(-420 + i * 50 + Math.sin(t * 1.2 + i) * 4), sy + 14, 30, 2);
+        ctx.fillRect(Math.round(250 + i * 36 + Math.sin(t * 1.2 + i * 1.4) * 4), sy + 14, 24, 2);
+      }
+
+      // Dunas en penumbra cálida con rocas negras
+      SpriteBank._anaMound(ctx, -470, 380, 26, pal.sandMid, pal.sandShade);
+      SpriteBank._anaMound(ctx, -60, 340, 22, pal.sandLight, pal.sandMid);
+      SpriteBank._anaMound(ctx, 260, 220, 30, pal.sandMid, pal.sandShade);
+      const rk = SpriteBank._ANAKENA_T5_ROCKS;
+      for (let i = 0; i < rk.length; i++) {
+        SpriteBank._anaRock(ctx, rk[i][0], rk[i][1], rk[i][2], rk[i][3], pal);
+      }
+      ctx.restore();
+    }
+
+    // Capa 3: detalle costero cercano 100% OPACO (globalAlpha === 1, sin rgba): dunas, matas, poro y bases de palmera
+    static drawAnakenaForegroundHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const pal = SpriteBank._anakenaPalette(progress);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      const features = SpriteBank._ANAKENA_FG_FEATURES;
+      const period = 1320;
+      const scroll = -((cam * 0.82) % period);
+      for (let fx = scroll - period; fx < w + period; fx += period) {
+        for (let i = 0; i < features.length; i++) {
+          const ft = features[i];
+          const x0 = fx + ft[0];
+          const fw = ft[1];
+          const fh = ft[2];
+          if (x0 + fw < -20 || x0 > w + 20) continue;
+          if (ft[3] === 0) {
+            // Duna suave de arena clara con tope de pasto
+            ctx.save();
+            ctx.translate(x0, groundLineY);
+            SpriteBank._anaMound(ctx, 0, fw, fh, pal.sandLight, pal.sandMid);
+            ctx.fillStyle = pal.grassTip;
+            ctx.fillRect(Math.round(fw * 0.42), Math.round(-fh * 1.0), 2, 4);
+            ctx.fillRect(Math.round(fw * 0.5), Math.round(-fh * 0.98), 2, 5);
+            ctx.restore();
+          } else if (ft[3] === 1) {
+            // Mata baja de vegetación costera
+            ctx.fillStyle = pal.bush;
+            ctx.beginPath();
+            ctx.ellipse(x0 + fw * 0.5, groundLineY - fh * 0.4, fw * 0.5, fh * 0.6, 0, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = pal.grass;
+            ctx.fillRect(Math.round(x0 + fw * 0.2), Math.round(groundLineY - fh * 0.8), 3, 3);
+            ctx.fillRect(Math.round(x0 + fw * 0.62), Math.round(groundLineY - fh * 0.9), 3, 3);
+          } else if (ft[3] === 2) {
+            // Roca volcánica redondeada (poro)
+            SpriteBank._anaRock(ctx, x0 + fw * 0.5, groundLineY, fw * 0.5, fh * 0.7, pal);
+          } else {
+            // Base de palmera: tronco corto apoyado en la línea base, bajo y delgado
+            ctx.fillStyle = pal.trunk;
+            ctx.beginPath();
+            ctx.moveTo(x0, groundLineY);
+            ctx.quadraticCurveTo(x0 + fw * 0.2, groundLineY - fh * 0.5, x0 + fw * 0.3, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.7, groundLineY - fh);
+            ctx.quadraticCurveTo(x0 + fw * 0.85, groundLineY - fh * 0.5, x0 + fw, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = pal.sandShade;
+            ctx.fillRect(Math.round(x0 - 3), Math.round(groundLineY - 3), Math.round(fw + 6), 3);
+          }
+        }
+      }
+      // Línea base continua sólida apoyada en groundLineY = 448
+      ctx.fillStyle = pal.sandShade;
+      ctx.fillRect(0, groundLineY - 4, w, 4);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // BONUS FRENÉTICO CHILE: TORRES DEL PAINE (PATAGONIA AUSTRAL — ch_bonus_paine)
+    // Escenografía procedural 16-bit basada en 7 referencias fotográficas reales:
+    // - Capa 0: Cielo patagónico azul limpio + lenticulares (0.00-0.65) -> dorado / alpenglow (0.65-1.00)
+    // - Capa 1: Cordillera Patagónica continua con valles glaciares (parallax lento)
+    // - Capa 2: 6 tramos monumentales secuenciales (Guanacos, Lago Sarmiento + Paine Grande,
+    //           Glaciar Grey + Lengas, Cuernos + Lago Pehoé, Reflejo Dorado, Base Las Torres Alpenglow)
+    // - Capa 3: Detalle cercano 100% opaco (granito, matas bajas de estepa, perfil costero)
+    // =========================================================================
+
+    static _painePalette(progress) {
+      const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+      const lin = Math.max(0, Math.min(1, (p - 0.65) / 0.35));
+      const k = lin * lin * (3 - 2 * lin);
+      const step = Math.round(k * 64);
+      SpriteBank._PAINE_K = k;
+      if (step === SpriteBank._PAINE_STEP) return SpriteBank._PAINE_PAL;
+      const def = SpriteBank._PAINE_PAL_DEF;
+      const pal = SpriteBank._PAINE_PAL;
+      const kq = step / 64;
+      for (const key in def) {
+        pal[key] = SpriteBank._lerpHexColor(def[key][0], def[key][1], kq);
+      }
+      SpriteBank._PAINE_STEP = step;
+      return pal;
+    }
+
+    static _paineGrads(ctx, pal) {
+      const c = SpriteBank._PAINE_GRADS;
+      const step = SpriteBank._PAINE_STEP;
+      if (c.ctx === ctx && c.step === step && c.sky) return c;
+      const hy = SpriteBank._PAINE_HORIZON_Y;
+
+      const sky = ctx.createLinearGradient(0, 0, 0, hy);
+      sky.addColorStop(0.0, pal.skyTop);
+      sky.addColorStop(0.56, pal.skyMid);
+      sky.addColorStop(1.0, pal.skyHor);
+      c.sky = sky;
+
+      const lakeSarmiento = ctx.createLinearGradient(0, 344, 0, 444);
+      lakeSarmiento.addColorStop(0.0, pal.sarmDeep);
+      lakeSarmiento.addColorStop(0.55, pal.sarmMid);
+      lakeSarmiento.addColorStop(1.0, pal.sarmTurq);
+      c.lakeSarmiento = lakeSarmiento;
+
+      const lakeGrey = ctx.createLinearGradient(0, 326, 0, 446);
+      lakeGrey.addColorStop(0.0, pal.greyWaterTop);
+      lakeGrey.addColorStop(0.6, pal.greyWaterMid);
+      lakeGrey.addColorStop(1.0, pal.greyWaterDeep);
+      c.lakeGrey = lakeGrey;
+
+      const lakePehoe = ctx.createLinearGradient(0, 344, 0, 448);
+      lakePehoe.addColorStop(0.0, pal.pehoeTop);
+      lakePehoe.addColorStop(0.55, pal.pehoeMid);
+      lakePehoe.addColorStop(1.0, pal.pehoeDeep);
+      c.lakePehoe = lakePehoe;
+
+      const lakeGold = ctx.createLinearGradient(0, 320, 0, 448);
+      lakeGold.addColorStop(0.0, pal.goldLakeTop);
+      lakeGold.addColorStop(0.52, pal.goldLakeMid);
+      lakeGold.addColorStop(1.0, pal.goldLakeDeep);
+      c.lakeGold = lakeGold;
+
+      const glacierIce = ctx.createLinearGradient(0, 210, 0, 360);
+      glacierIce.addColorStop(0.0, pal.iceTop);
+      glacierIce.addColorStop(0.55, pal.iceMid);
+      glacierIce.addColorStop(1.0, pal.iceDeep);
+      c.glacierIce = glacierIce;
+
+      const chasm = ctx.createLinearGradient(0, 460, 0, 540);
+      chasm.addColorStop(0.0, pal.shoreBase);
+      chasm.addColorStop(0.55, pal.graniteShadow);
+      chasm.addColorStop(1.0, '#121824');
+      c.chasm = chasm;
+
+      if (c.ctx !== ctx || !c.glow) {
+        const glow = ctx.createRadialGradient(720, hy - 14, 10, 720, hy - 14, 460);
+        glow.addColorStop(0.0, 'rgba(255,204,132,0.88)');
+        glow.addColorStop(0.42, 'rgba(249,146,84,0.38)');
+        glow.addColorStop(1.0, 'rgba(217,119,144,0)');
+        c.glow = glow;
+      }
+
+      c.ctx = ctx;
+      c.step = step;
+      return c;
+    }
+
+    // Polígono alpino orgánico con múltiples vértices (cero triángulos geométricos brutos)
+    static _painePoly(ctx, pts, ox, baseY, sx, sy, fill) {
+      const n = pts.length;
+      if (n < 3) return;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(ox + pts[0][0] * sx, baseY + pts[0][1] * sy);
+      for (let i = 1; i < n; i++) {
+        ctx.lineTo(ox + pts[i][0] * sx, baseY + pts[i][1] * sy);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Silueta orgánica suavizada con curvas cuadráticas (colinas de estepa, laderas, morrenas)
+    static _paineCurveRidge(ctx, pts, ox, baseY, sx, sy, fill) {
+      const n = pts.length;
+      if (n < 2) return;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(ox + pts[0][0] * sx, baseY);
+      ctx.lineTo(ox + pts[0][0] * sx, baseY - pts[0][1] * sy);
+      for (let i = 1; i < n; i++) {
+        const px = ox + pts[i - 1][0] * sx;
+        const py = baseY - pts[i - 1][1] * sy;
+        const nx = ox + pts[i][0] * sx;
+        const ny = baseY - pts[i][1] * sy;
+        ctx.quadraticCurveTo(px, py, (px + nx) * 0.5, (py + ny) * 0.5);
+      }
+      ctx.lineTo(ox + pts[n - 1][0] * sx, baseY - pts[n - 1][1] * sy);
+      ctx.lineTo(ox + pts[n - 1][0] * sx, baseY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Bloque facetado de granito gris patagónico (100% opaco)
+    static _paineGraniteBoulder(ctx, bx, by, rx, ry, pal) {
+      ctx.fillStyle = pal.graniteMid;
+      ctx.beginPath();
+      ctx.moveTo(bx - rx, by);
+      ctx.lineTo(bx - rx * 0.84, by - ry * 0.68);
+      ctx.lineTo(bx - rx * 0.34, by - ry * 1.02);
+      ctx.lineTo(bx + rx * 0.28, by - ry * 0.96);
+      ctx.lineTo(bx + rx * 0.86, by - ry * 0.52);
+      ctx.lineTo(bx + rx, by);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cara soleada izquierda-superior
+      ctx.fillStyle = pal.graniteLight;
+      ctx.beginPath();
+      ctx.moveTo(bx - rx * 0.84, by - ry * 0.68);
+      ctx.lineTo(bx - rx * 0.34, by - ry * 1.02);
+      ctx.lineTo(bx + rx * 0.14, by - ry * 0.86);
+      ctx.lineTo(bx - rx * 0.12, by - ry * 0.32);
+      ctx.lineTo(bx - rx * 0.66, by - ry * 0.20);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cara en sombra derecha
+      ctx.fillStyle = pal.graniteShadow;
+      ctx.beginPath();
+      ctx.moveTo(bx + rx * 0.14, by - ry * 0.86);
+      ctx.lineTo(bx + rx * 0.28, by - ry * 0.96);
+      ctx.lineTo(bx + rx * 0.86, by - ry * 0.52);
+      ctx.lineTo(bx + rx, by);
+      ctx.lineTo(bx + rx * 0.18, by);
+      ctx.lineTo(bx - rx * 0.04, by - ry * 0.34);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Mata baja de estepa patagónica (coirón / neneo — 100% opaco)
+    static _paineSteppeBush(ctx, bx, by, bw, bh, pal) {
+      ctx.fillStyle = pal.steppeBushDark;
+      ctx.beginPath();
+      ctx.ellipse(bx + bw * 0.5, by - bh * 0.36, bw * 0.52, bh * 0.56, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.steppeBushMid;
+      ctx.beginPath();
+      ctx.ellipse(bx + bw * 0.44, by - bh * 0.46, bw * 0.38, bh * 0.46, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.steppeTip;
+      ctx.fillRect(Math.round(bx + bw * 0.22), Math.round(by - bh * 0.84), 3, 4);
+      ctx.fillRect(Math.round(bx + bw * 0.48), Math.round(by - bh * 0.96), 3, 5);
+      ctx.fillRect(Math.round(bx + bw * 0.68), Math.round(by - bh * 0.78), 3, 4);
+    }
+
+    // Copa orgánica de lenga / ñire austral (ref. 6_4.jpg)
+    static _paineLengaTree(ctx, tx, ty, h, sc, pal) {
+      const w = h * 0.52 * sc;
+      // Tronco oscuro
+      ctx.fillStyle = pal.lengaTrunk;
+      ctx.fillRect(Math.round(tx - 2.4 * sc), Math.round(ty - h * 0.36), Math.max(2, Math.round(4.8 * sc)), Math.round(h * 0.38));
+
+      // 4 pisos orgánicos asimétricos de follaje verde profundo
+      for (let tier = 0; tier < 4; tier++) {
+        const frac = tier / 3;
+        const cy = ty - h * (0.28 + frac * 0.64);
+        const tw = w * (1.06 - frac * 0.62);
+        const th = h * (0.24 - frac * 0.03);
+        ctx.fillStyle = pal.lengaDark;
+        ctx.beginPath();
+        ctx.moveTo(tx - tw, cy + th * 0.45);
+        ctx.quadraticCurveTo(tx - tw * 0.52, cy - th * 0.35, tx - tw * 0.14, cy - th * 0.78);
+        ctx.quadraticCurveTo(tx + tw * 0.05, cy - th, tx + tw * 0.26, cy - th * 0.55);
+        ctx.quadraticCurveTo(tx + tw * 0.72, cy - th * 0.22, tx + tw * 0.96, cy + th * 0.42);
+        ctx.quadraticCurveTo(tx, cy + th * 0.62, tx - tw, cy + th * 0.45);
+        ctx.closePath();
+        ctx.fill();
+
+        // Acento iluminado izquierdo-superior
+        ctx.fillStyle = tier >= 2 ? pal.lengaLit : pal.lengaMid;
+        ctx.beginPath();
+        ctx.ellipse(tx - tw * 0.22, cy - th * 0.14, Math.max(3, tw * 0.44), Math.max(2, th * 0.36), -0.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Árbol seco plateado patagónico (ref. 2_4.jpg)
+    static _paineSilverSnag(ctx, tx, ty, h, lean, pal) {
+      ctx.strokeStyle = pal.silverWood;
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.quadraticCurveTo(tx + lean * 0.4, ty - h * 0.52, tx + lean, ty - h);
+      // Ramas secas retorcidas
+      ctx.moveTo(tx + lean * 0.45, ty - h * 0.55);
+      ctx.lineTo(tx + lean * 0.45 - 6, ty - h * 0.78);
+      ctx.moveTo(tx + lean * 0.65, ty - h * 0.68);
+      ctx.lineTo(tx + lean * 0.65 + 7, ty - h * 0.90);
+      ctx.moveTo(tx + lean * 0.82, ty - h * 0.84);
+      ctx.lineTo(tx + lean * 0.82 - 4, ty - h * 1.02);
+      ctx.stroke();
+    }
+
+    // Guanaco estilizado 16-bit (ref. 5_4.jpg): pose 0 pastando, 1 alerta, 2 centinela en cresta
+    static _paineGuanaco(ctx, gx, gy, sc, facing, pose, time, pal) {
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.scale(facing * sc, sc);
+
+      if (pose === 2) {
+        // Centinela asomando cuello y cabeza sobre la loma
+        ctx.strokeStyle = pal.guanacoCoat;
+        ctx.lineWidth = 3.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 2);
+        ctx.quadraticCurveTo(1, -9, 2, -17);
+        ctx.stroke();
+        ctx.fillStyle = pal.guanacoFace;
+        ctx.beginPath();
+        ctx.ellipse(4.5, -18, 4.2, 2.5, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(0.5, -24, 1.5, 5);
+        ctx.fillRect(2.8, -23.5, 1.5, 4.5);
+        ctx.restore();
+        return;
+      }
+
+      // Patas finas y pezuñas oscuras (4 patas claras con interior crema)
+      ctx.strokeStyle = pal.guanacoBelly;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-9, -12); ctx.lineTo(-10, 0);
+      ctx.moveTo(-5, -11); ctx.lineTo(-4, 0);
+      ctx.moveTo(6, -12);  ctx.lineTo(7, 0);
+      ctx.moveTo(9, -11);  ctx.lineTo(11, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = pal.guanacoFace;
+      ctx.fillRect(-11, -1.5, 2.4, 2);
+      ctx.fillRect(-5, -1.5, 2.4, 2);
+      ctx.fillRect(6, -1.5, 2.4, 2);
+      ctx.fillRect(10, -1.5, 2.4, 2);
+
+      // Cuerpo castaño-canela dorsal + vientre y pecho blanco-crema
+      ctx.fillStyle = pal.guanacoCoat;
+      ctx.beginPath();
+      ctx.ellipse(0, -17, 13.5, 6.8, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = pal.guanacoCoatLit;
+      ctx.beginPath();
+      ctx.ellipse(-1, -20, 10.5, 3.2, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = pal.guanacoBelly;
+      ctx.beginPath();
+      ctx.ellipse(1, -13.2, 10.5, 3.4, 0.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cola corta arqueada
+      ctx.strokeStyle = pal.guanacoCoat;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-12.5, -17.5);
+      ctx.quadraticCurveTo(-16, -16, -15, -11.5);
+      ctx.stroke();
+
+      // Cuello largo y cabeza según pose (pastando vs alerta)
+      const grazeBob = pose === 0 ? Math.sin(time * 2.1 + gx * 0.13) * 1.4 : 0;
+      const hx = pose === 0 ? 22 : 17;
+      const hy = pose === 0 ? -4 + grazeBob : -30;
+
+      ctx.strokeStyle = pal.guanacoCoat;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(10, -18);
+      if (pose === 0) {
+        ctx.quadraticCurveTo(17, -15, hx, hy);
+      } else {
+        ctx.quadraticCurveTo(14, -24, hx, hy);
+      }
+      ctx.stroke();
+
+      // Franja blanca frontal del cuello
+      ctx.strokeStyle = pal.guanacoBelly;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(10.5, -15.5);
+      if (pose === 0) {
+        ctx.quadraticCurveTo(15.5, -12, hx - 1.5, hy + 1);
+      } else {
+        ctx.quadraticCurveTo(15.5, -22, hx + 0.8, hy + 2);
+      }
+      ctx.stroke();
+
+      // Cabeza gris-parda con hocico fino y orejas erguidas
+      ctx.fillStyle = pal.guanacoFace;
+      ctx.beginPath();
+      ctx.ellipse(hx + (pose === 0 ? 1.5 : 2.8), hy + (pose === 0 ? 1.8 : -0.6), 4.4, 2.6, pose === 0 ? 0.55 : 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.guanacoCoat;
+      if (pose === 0) {
+        ctx.fillRect(hx - 1.8, hy - 4.4, 1.4, 4.4);
+        ctx.fillRect(hx + 0.2, hy - 3.8, 1.4, 4.0);
+      } else {
+        ctx.fillRect(hx - 0.8, hy - 6.6, 1.5, 5.2);
+        ctx.fillRect(hx + 1.5, hy - 6.0, 1.5, 4.8);
+      }
+      ctx.restore();
+    }
+
+    // Capa 0: Cielo patagónico con transición suave (día azul limpio 0.00-0.65 -> dorado / alpenglow 0.65-1.00)
+    static drawPaineSkyHD(ctx, cameraX, w, h, time = 0, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const pal = SpriteBank._painePalette(progress);
+      const k = SpriteBank._PAINE_K;
+      const hy = SpriteBank._PAINE_HORIZON_Y;
+      const g = SpriteBank._paineGrads(ctx, pal);
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = g.sky;
+      ctx.fillRect(0, 0, w, hy);
+      ctx.fillStyle = pal.skyHor;
+      ctx.fillRect(0, hy, w, Math.max(0, h - hy));
+
+      // Resplandor cálido de tarde / alpenglow (emerge suavemente desde progress 0.65)
+      if (k > 0.004) {
+        ctx.globalAlpha = Math.min(1, k * 0.86);
+        ctx.fillStyle = g.glow;
+        ctx.fillRect(0, 0, w, hy + 18);
+        ctx.globalAlpha = 1;
+      }
+
+      // Nubes blancas cúmulo patagónicas (parallax 0.03)
+      const clouds = SpriteBank._PAINE_CLOUDS;
+      const puffs = SpriteBank._PAINE_CLOUD_PUFFS;
+      const cPeriod = 1500;
+      const cDrift = (cam * 0.03 + t * 1.4) % cPeriod;
+      for (let i = 0; i < clouds.length; i++) {
+        const cl = clouds[i];
+        const sc = cl[2];
+        const cx = ((cl[0] - cDrift) % cPeriod + cPeriod) % cPeriod - 220;
+        if (cx + 120 * sc < 0 || cx - 120 * sc > w) continue;
+        const shape = puffs[cl[3]];
+        ctx.globalAlpha = 0.92 - 0.16 * k;
+        ctx.fillStyle = pal.cloudShade;
+        ctx.beginPath();
+        for (let j = 0; j < shape.length; j++) {
+          const pf = shape[j];
+          const px = cx + pf[0] * sc;
+          const py = cl[1] + (pf[1] + 4) * sc;
+          ctx.moveTo(px + pf[2] * sc, py);
+          ctx.arc(px, py, pf[2] * sc, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.fillStyle = pal.cloudLit;
+        ctx.beginPath();
+        for (let j = 0; j < shape.length; j++) {
+          const pf = shape[j];
+          const px = cx + pf[0] * sc - 1.5 * sc;
+          const py = cl[1] + pf[1] * sc;
+          ctx.moveTo(px + pf[2] * sc * 0.92, py);
+          ctx.arc(px, py, pf[2] * sc * 0.92, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+
+      // Nubes lenticulares patagónicas esculpidas por el viento austral (parallax 0.045)
+      const lents = SpriteBank._PAINE_LENTICULARS;
+      const lPeriod = 1600;
+      const lDrift = (cam * 0.045 + t * 2.2) % lPeriod;
+      for (let i = 0; i < lents.length; i++) {
+        const ln = lents[i];
+        const lx = ((ln[0] - lDrift) % lPeriod + lPeriod) % lPeriod - 240;
+        const rx = ln[2];
+        const ry = ln[3];
+        if (lx + rx + 20 < 0 || lx - rx - 20 > w) continue;
+        ctx.globalAlpha = 0.84;
+        // Capa inferior sombreada del lente
+        ctx.fillStyle = pal.lentShade;
+        ctx.beginPath();
+        ctx.ellipse(lx, ln[1] + 4, rx, ry * 0.92, -0.03, 0, Math.PI * 2);
+        ctx.fill();
+        // Lente principal aerodinámico
+        ctx.fillStyle = pal.lentMid;
+        ctx.beginPath();
+        ctx.ellipse(lx - 4, ln[1], rx * 0.94, ry * 0.78, -0.02, 0, Math.PI * 2);
+        ctx.fill();
+        // Cresta superior luminosa (blanca de día -> dorada/cobre al atardecer)
+        ctx.fillStyle = pal.lentLit;
+        ctx.beginPath();
+        ctx.ellipse(lx - 8, ln[1] - ry * 0.34, rx * 0.68, ry * 0.42, -0.02, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    // Capa 1: Cordillera Patagónica continua con picos nevados y valles glaciares (parallax muy lento)
+    static drawPaineCordilleraHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const pal = SpriteBank._painePalette(progress);
+      const tile = 1600;
+      const baseFar = 342;
+      const baseMid = 390;
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+
+      // Cadena alpina lejana nevada (parallax 0.07)
+      const farOff = -((cam * 0.07) % tile);
+      for (let ox = farOff; ox < w; ox += tile) {
+        if (ox + tile < 0) continue;
+        SpriteBank._painePoly(ctx, SpriteBank._PAINE_FAR_CORDILLERA, ox, baseFar, 1, 1, pal.cordilleraFar);
+        // Neveros altos suaves sobre las crestas lejanas
+        const snows = SpriteBank._PAINE_FAR_SNOWS;
+        for (let s = 0; s < snows.length; s++) {
+          SpriteBank._painePoly(ctx, snows[s], ox, baseFar, 1, 1, pal.snowFar);
+        }
+      }
+
+      // Valles glaciares neblinosos entre cadenas
+      ctx.fillStyle = pal.valleyMist;
+      ctx.fillRect(0, 316, w, groundLineY - 316);
+
+      // Cadena media de contrafuertes patagónicos y lomas glaciares (parallax 0.14)
+      const midOff = -((cam * 0.14) % tile);
+      for (let ox = midOff; ox < w; ox += tile) {
+        if (ox + tile < 0) continue;
+        SpriteBank._painePoly(ctx, SpriteBank._PAINE_MID_CORDILLERA, ox, baseMid, 1, 1, pal.cordilleraMid);
+        // Lenguas de nieve en los valles altos
+        const mSnows = SpriteBank._PAINE_MID_SNOWS;
+        for (let s = 0; s < mSnows.length; s++) {
+          SpriteBank._painePoly(ctx, mSnows[s], ox, baseMid, 1, 1, pal.snowMid);
+        }
+      }
+
+      // Llanura patagónica continua de base debajo de los valles
+      ctx.fillStyle = pal.steppeBase;
+      ctx.fillRect(0, 384, w, Math.max(0, groundLineY - 384));
+
+      ctx.restore();
+    }
+
+    // Tramo 1 — Estepa y Manada de Guanacos (ref. 5_4.jpg)
+    static drawPaineEstepaGuanacosHD(ctx, x, groundLineY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._painePalette(progress);
+      ctx.save();
+      ctx.translate(x, groundLineY);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = 1;
+
+      // Murallas rocosas escarpadas nevadas al fondo (ref. 5_4.jpg)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T1_WALL_DARK, 0, -64, 1, 1, pal.wallShadow);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T1_WALL_LIT, 0, -64, 1, 1, pal.wallMid);
+      const chutes = SpriteBank._PAINE_T1_SNOW_CHUTES;
+      for (let i = 0; i < chutes.length; i++) {
+        SpriteBank._painePoly(ctx, chutes[i], 0, -64, 1, 1, pal.snowBright);
+      }
+
+      // Lomas de estepa verde-parda suavemente onduladas
+      SpriteBank._paineCurveRidge(ctx, SpriteBank._PAINE_T1_HILL_BACK, 0, 0, 1, 1, pal.steppeHillDark);
+      SpriteBank._paineCurveRidge(ctx, SpriteBank._PAINE_T1_HILL_FRONT, 0, 0, 1, 1, pal.steppeHillLit);
+
+      // Arbustos bajos de estepa y rocas sobre la ladera
+      const bushes = SpriteBank._PAINE_T1_BUSHES;
+      for (let i = 0; i < bushes.length; i++) {
+        const b = bushes[i];
+        SpriteBank._paineSteppeBush(ctx, b[0], b[1], b[2], b[3], pal);
+      }
+      SpriteBank._paineGraniteBoulder(ctx, -172, -62, 16, 12, pal);
+      SpriteBank._paineGraniteBoulder(ctx, 214, -46, 14, 10, pal);
+
+      // Manada estilizada de guanacos pastando frente a la muralla nevada
+      const herd = SpriteBank._PAINE_T1_GUANACOS;
+      for (let i = 0; i < herd.length; i++) {
+        const g = herd[i];
+        SpriteBank._paineGuanaco(ctx, g[0], g[1], g[2], g[3], g[4], t, pal);
+      }
+
+      ctx.restore();
+    }
+
+    // Tramo 2 — Lago Sarmiento, Paine Grande y Tres Torres (ref. 7_3.jpg)
+    static drawPaineLagoSarmientoHD(ctx, x, groundLineY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._painePalette(progress);
+      const g = SpriteBank._paineGrads(ctx, pal);
+      ctx.save();
+      ctx.translate(x, groundLineY);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = 1;
+
+      // Nube lenticular dramática coronando el macizo (ref. 7_3.jpg)
+      ctx.fillStyle = pal.lentShade;
+      ctx.beginPath();
+      ctx.ellipse(-28, -264, 178, 22, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.lentLit;
+      ctx.beginPath();
+      ctx.ellipse(-42, -271, 134, 13, -0.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Paine Grande monumental nevado (izquierda-centro)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T2_PAINE_GRANDE, 0, -104, 1, 1, pal.massifDeep);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T2_PAINE_GLACIER, 0, -104, 1, 1, pal.snowBright);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T2_PAINE_SHADE, 0, -104, 1, 1, pal.massifMid);
+
+      // Tres Torres verticales de granito y Monte Almirante Nieto a la derecha
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T2_TOWERS_BASE, 0, -104, 1, 1, pal.graniteMid);
+      const t2Lit = SpriteBank._PAINE_T2_TOWERS_LIT;
+      for (let i = 0; i < t2Lit.length; i++) {
+        SpriteBank._painePoly(ctx, t2Lit[i], 0, -104, 1, 1, pal.graniteLight);
+      }
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T2_TOWERS_SNOW, 0, -104, 1, 1, pal.snowMid);
+
+      // Lomas pardo-oscuras de precordillera frente al macizo
+      SpriteBank._paineCurveRidge(ctx, SpriteBank._PAINE_T2_FOOTHILLS, 0, -86, 1, 1, pal.foothillBrown);
+
+      // Espejo de agua azul-turquesa del Lago Sarmiento
+      ctx.save();
+      ctx.translate(0, -groundLineY);
+      ctx.fillStyle = g.lakeSarmiento;
+      ctx.beginPath();
+      ctx.moveTo(-318, 356);
+      ctx.quadraticCurveTo(0, 344, 318, 358);
+      ctx.lineTo(318, 444);
+      ctx.lineTo(-318, 444);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Costa blanca-crema de estromatolitos / piedra clara cruzando la bahía (ref. 7_3.jpg)
+      ctx.fillStyle = pal.steppeHillDark;
+      ctx.beginPath();
+      ctx.moveTo(-308, -74);
+      ctx.quadraticCurveTo(-40, -82, 312, -92);
+      ctx.lineTo(312, -52);
+      ctx.quadraticCurveTo(20, -56, -308, -62);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = pal.sarmShoreStone;
+      ctx.beginPath();
+      ctx.moveTo(-312, -62);
+      ctx.quadraticCurveTo(10, -56, 312, -50);
+      ctx.lineTo(312, -41);
+      ctx.quadraticCurveTo(10, -47, -312, -52);
+      ctx.closePath();
+      ctx.fill();
+
+      // Destellos horizontales sobre el Lago Sarmiento en primer plano
+      ctx.fillStyle = pal.waterGlint;
+      const ripples = SpriteBank._PAINE_T2_RIPPLES;
+      for (let i = 0; i < ripples.length; i++) {
+        const rp = ripples[i];
+        const drift = Math.sin(t * 2.0 + i * 1.1) * 5;
+        ctx.fillRect(Math.round(rp[0] + drift), rp[1], rp[2], 2);
+      }
+
+      // Franja baja de matorral costero oscuro
+      SpriteBank._paineCurveRidge(ctx, SpriteBank._PAINE_T2_SHORE_BUSH, 0, 0, 1, 1, pal.steppeBushDark);
+      ctx.restore();
+    }
+
+    // Tramo 3 — Glaciar Grey y Bosque de Lengas (ref. 6_4.jpg)
+    static drawPaineGlaciarGreyHD(ctx, x, groundLineY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._painePalette(progress);
+      const g = SpriteBank._paineGrads(ctx, pal);
+      ctx.save();
+      ctx.translate(x, groundLineY);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = 1;
+
+      // Laderas montañosas azul-gris encajonando el valle glaciar (izquierda y derecha)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T3_SLOPE_RIGHT, 0, -68, 1, 1, pal.wallMid);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T3_SLOPE_RIGHT_DARK, 0, -68, 1, 1, pal.wallShadow);
+
+      // Gran lengua de hielo blanco-celeste agrietada del Glaciar Grey bajando desde arriba-izquierda
+      ctx.save();
+      ctx.translate(0, -groundLineY);
+      ctx.fillStyle = g.glacierIce;
+      const tongue = SpriteBank._PAINE_T3_GLACIER_TONGUE;
+      ctx.beginPath();
+      ctx.moveTo(tongue[0][0], tongue[0][1]);
+      for (let i = 1; i < tongue.length; i++) {
+        ctx.lineTo(tongue[i][0], tongue[i][1]);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Grietas y seracs azul-celeste sobre la superficie del glaciar
+      ctx.fillStyle = pal.iceCrevasse;
+      const crevs = SpriteBank._PAINE_T3_CREVASSES;
+      for (let i = 0; i < crevs.length; i++) {
+        const cr = crevs[i];
+        ctx.beginPath();
+        ctx.moveTo(cr[0], cr[1]);
+        ctx.lineTo(cr[0] + cr[2], cr[1] + cr[3]);
+        ctx.lineTo(cr[0] + cr[2] - 5, cr[1] + cr[3] + 4);
+        ctx.lineTo(cr[0] - 4, cr[1] + 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Frente vertical de desprendimiento del glaciar (pared celeste luminosa)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T3_CALVING_WALL, 0, -104, 1, 1, pal.iceCliff);
+
+      // Espolón rocoso izquierdo delante del glaciar
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T3_SLOPE_LEFT, 0, -56, 1, 1, pal.massifDeep);
+
+      // Lago Grey gris-glacial lechoso con témpanos flotantes
+      ctx.save();
+      ctx.translate(0, -groundLineY);
+      ctx.fillStyle = g.lakeGrey;
+      ctx.beginPath();
+      ctx.moveTo(-220, 344);
+      ctx.lineTo(290, 344);
+      ctx.lineTo(290, 444);
+      ctx.lineTo(-220, 444);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Témpanos de hielo flotando en Lago Grey (ref. 6_4.jpg)
+      const bergs = SpriteBank._PAINE_T3_ICEBERGS;
+      for (let i = 0; i < bergs.length; i++) {
+        const b = bergs[i];
+        const bob = Math.sin(t * 1.4 + i * 2.1) * 1.4;
+        const bx = b[0];
+        const by = b[1] + bob;
+        const bw = b[2];
+        const bh = b[3];
+        // Reflejo bajo línea de flotación
+        ctx.fillStyle = pal.iceCrevasse;
+        ctx.fillRect(Math.round(bx - bw * 0.44), Math.round(by + 1), Math.round(bw * 0.88), 3);
+        // Cuerpo blanco-celeste esculpido del témpano
+        ctx.fillStyle = pal.iceTop;
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.5, by);
+        ctx.lineTo(bx - bw * 0.34, by - bh * 0.86);
+        ctx.lineTo(bx - bw * 0.06, by - bh);
+        ctx.lineTo(bx + bw * 0.22, by - bh * 0.62);
+        ctx.lineTo(bx + bw * 0.5, by);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = pal.iceMid;
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.06, by - bh);
+        ctx.lineTo(bx + bw * 0.22, by - bh * 0.62);
+        ctx.lineTo(bx + bw * 0.5, by);
+        ctx.lineTo(bx + bw * 0.02, by);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Ladera oscura derecha enmarcando el lago
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T3_RIGHT_FRAME, 0, 0, 1, 1, pal.foothillDark);
+
+      // Bosque de lengas y ñires verde oscuro en primer plano inferior (ref. 6_4.jpg)
+      const trees = SpriteBank._PAINE_T3_LENGAS;
+      for (let i = 0; i < trees.length; i++) {
+        const tr = trees[i];
+        SpriteBank._paineLengaTree(ctx, tr[0], tr[1], tr[2], tr[3], pal);
+      }
+
+      ctx.restore();
+    }
+
+    // Tramo 4 — Los Cuernos del Paine y Lago Pehoé (ref. 2_4.jpg)
+    static drawPaineCuernosPehoeHD(ctx, x, groundLineY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._painePalette(progress);
+      const g = SpriteBank._paineGrads(ctx, pal);
+      ctx.save();
+      ctx.translate(x, groundLineY);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = 1;
+
+      // Nube blanca abrazando el cuerno central (ref. 2_4.jpg)
+      ctx.fillStyle = pal.cloudLit;
+      ctx.beginPath();
+      ctx.arc(-58, -238, 22, 0, Math.PI * 2);
+      ctx.arc(-28, -252, 30, 0, Math.PI * 2);
+      ctx.arc(8, -248, 26, 0, Math.PI * 2);
+      ctx.arc(38, -236, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Base maciza de los Cuernos del Paine (laderas oscuras sedimentarias)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T4_BASE_MASSIF, 0, -96, 1, 1, pal.massifDeep);
+      // Cuerpos verticales de GRANITO CLARO (inconfundible contraste bicromático)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T4_GRANITE_LEFT, 0, -96, 1, 1, pal.cuernoGranite);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T4_GRANITE_RIGHT, 0, -96, 1, 1, pal.cuernoGraniteLit);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T4_GRANITE_FAR, 0, -96, 1, 1, pal.cuernoGranite);
+      // CRESTAS NEGRAS / METAMÓRFICAS oscuras coronando el granito claro
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T4_HORN_CAP_1, 0, -96, 1, 1, pal.hornBlack);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T4_HORN_CAP_2, 0, -96, 1, 1, pal.hornBlack);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T4_HORN_CAP_3, 0, -96, 1, 1, pal.hornBlack);
+      // Ventisqueros blancos en los collados entre los cuernos
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T4_SNOW_COL, 0, -96, 1, 1, pal.snowBright);
+
+      // Laderas verdes patagónicas soleadas izquierda y derecha
+      SpriteBank._paineCurveRidge(ctx, SpriteBank._PAINE_T4_HILL_LEFT, 0, -78, 1, 1, pal.pehoeHillGreen);
+      SpriteBank._paineCurveRidge(ctx, SpriteBank._PAINE_T4_HILL_RIGHT, 0, 0, 1, 1, pal.pehoeHillLit);
+
+      // Lago Pehoé turquesa luminoso a la izquierda-centro
+      ctx.save();
+      ctx.translate(0, -groundLineY);
+      ctx.fillStyle = g.lakePehoe;
+      ctx.beginPath();
+      ctx.moveTo(-318, 366);
+      ctx.quadraticCurveTo(-20, 362, 134, 376);
+      ctx.quadraticCurveTo(166, 404, 118, 444);
+      ctx.lineTo(-318, 444);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Olas finas brillantes en Lago Pehoé
+      ctx.fillStyle = pal.waterGlint;
+      const ripples = SpriteBank._PAINE_T4_RIPPLES;
+      for (let i = 0; i < ripples.length; i++) {
+        const rp = ripples[i];
+        const drift = Math.sin(t * 2.2 + i * 1.3) * 4;
+        ctx.fillRect(Math.round(rp[0] + drift), rp[1], rp[2], 1.8);
+      }
+
+      // Sendero de tierra clara serpenteando por la ladera derecha (ref. 2_4.jpg)
+      ctx.strokeStyle = pal.trailSand;
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(222, -2);
+      ctx.quadraticCurveTo(176, -24, 212, -46);
+      ctx.quadraticCurveTo(256, -64, 286, -78);
+      ctx.stroke();
+
+      // Árboles secos plateados (lengas blanqueadas características de Pehoé)
+      const snags = SpriteBank._PAINE_T4_SNAGS;
+      for (let i = 0; i < snags.length; i++) {
+        const sn = snags[i];
+        SpriteBank._paineSilverSnag(ctx, sn[0], sn[1], sn[2], sn[3], pal);
+      }
+
+      // Matorrales costeros verdes bordeando la curva del lago
+      SpriteBank._paineSteppeBush(ctx, -38, -2, 64, 24, pal);
+      SpriteBank._paineSteppeBush(ctx, 26, -2, 74, 28, pal);
+      SpriteBank._paineSteppeBush(ctx, 138, -12, 46, 18, pal);
+      ctx.restore();
+    }
+
+    // Tramo 5 — Reflejo Dorado en Pehoé (ref. 4_4.jpg)
+    static drawPaineReflejoPehoeHD(ctx, x, groundLineY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._painePalette(progress);
+      const g = SpriteBank._paineGrads(ctx, pal);
+      ctx.save();
+      ctx.translate(x, groundLineY);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = 1;
+
+      // Nubes suaves doradas abrazando las crestas
+      ctx.fillStyle = pal.lentLit;
+      ctx.beginPath();
+      ctx.ellipse(-62, -216, 86, 15, -0.04, 0, Math.PI * 2);
+      ctx.ellipse(98, -214, 92, 16, 0.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Macizo dorado-cobrizo de los Cuernos y Paine Grande reflejado en el lago (ref. 4_4.jpg)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T5_MASSIF_BASE, 0, -122, 1, 1, pal.goldRockShade);
+      const t5Gold = SpriteBank._PAINE_T5_GOLD_FACES;
+      for (let i = 0; i < t5Gold.length; i++) {
+        SpriteBank._painePoly(ctx, t5Gold[i], 0, -122, 1, 1, pal.goldRockLit);
+      }
+      const t5Horns = SpriteBank._PAINE_T5_HORN_CAPS;
+      for (let i = 0; i < t5Horns.length; i++) {
+        SpriteBank._painePoly(ctx, t5Horns[i], 0, -122, 1, 1, pal.hornBlack);
+      }
+      const t5Snows = SpriteBank._PAINE_T5_SNOW_BANDS;
+      for (let i = 0; i < t5Snows.length; i++) {
+        SpriteBank._painePoly(ctx, t5Snows[i], 0, -122, 1, 1, pal.goldSnow);
+      }
+
+      // Espejo calmo de Lago Pehoé ocupando la mitad inferior
+      ctx.save();
+      ctx.translate(0, -groundLineY);
+      ctx.fillStyle = g.lakeGold;
+      ctx.fillRect(-318, 326, 636, 122);
+      ctx.restore();
+
+      // Reflejos dorados y cobrizos invertidos sobre el agua serena
+      const refs = SpriteBank._PAINE_T5_REFLECTIONS;
+      for (let i = 0; i < refs.length; i++) {
+        const rf = refs[i];
+        const sway = Math.sin(t * 1.7 + i * 0.9) * 3.2;
+        ctx.fillStyle = rf[4] === 1 ? pal.goldReflect : pal.slateReflect;
+        ctx.fillRect(Math.round(rf[0] + sway), rf[1], rf[2], rf[3]);
+      }
+
+      // Onditas suaves horizontales rompiendo el reflejo dorado
+      ctx.fillStyle = pal.goldRipple;
+      const glints = SpriteBank._PAINE_T5_GLINTS;
+      for (let i = 0; i < glints.length; i++) {
+        const gl = glints[i];
+        const dx = Math.sin(t * 1.9 + i * 1.4) * 5;
+        ctx.fillRect(Math.round(gl[0] + dx), gl[1], gl[2], 1.6);
+      }
+
+      // Islotes boscosos oscuros flanqueando izquierda y derecha (ref. 4_4.jpg)
+      SpriteBank._paineCurveRidge(ctx, SpriteBank._PAINE_T5_ISLET_LEFT, 0, -68, 1, 1, pal.isletDark);
+      SpriteBank._paineCurveRidge(ctx, SpriteBank._PAINE_T5_ISLET_RIGHT, 0, -48, 1, 1, pal.isletDark);
+      SpriteBank._paineLengaTree(ctx, -238, -74, 30, 0.72, pal);
+      SpriteBank._paineLengaTree(ctx, -198, -72, 26, 0.65, pal);
+      SpriteBank._paineLengaTree(ctx, 168, -56, 32, 0.75, pal);
+      SpriteBank._paineLengaTree(ctx, 212, -62, 38, 0.85, pal);
+      SpriteBank._paineLengaTree(ctx, 256, -66, 34, 0.80, pal);
+      ctx.restore();
+    }
+
+    // Tramo 6 (Cierre hacia la mega bandera) — Base Las Torres y Alpenglow (refs. 1_4.jpg + 3_4.jpg)
+    static drawPaineBaseTorresAlpenglowHD(ctx, x, groundLineY, time = 0, scale = 1, progress = 0) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const pal = SpriteBank._painePalette(progress);
+      const g = SpriteBank._paineGrads(ctx, pal);
+      ctx.save();
+      ctx.translate(x, groundLineY);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = 1;
+
+      // Resplandor cálido detrás de las Tres Torres al alpenglow
+      const pulse = 0.78 + 0.22 * Math.sin(t * 1.6);
+      ctx.save();
+      ctx.globalAlpha = 0.24 * pulse;
+      ctx.fillStyle = pal.alpenglowFire;
+      ctx.beginPath();
+      ctx.ellipse(-6, -220, 152, 82, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // LAS TRES TORRES VERTICALES (Torre Sur, Torre Central, Torre Norte) — base granítica fría
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_TORRE_SUR, 0, -106, 1, 1, pal.towerShade);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_TORRE_CENTRAL, 0, -106, 1, 1, pal.towerMid);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_TORRE_NORTE, 0, -106, 1, 1, pal.towerShade);
+
+      // CUMBRES ENCENDIDAS EN NARANJA-ROJO FUEGO ALPENGLOW (ref. 3_4.jpg)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_ALPEN_SUR, 0, -106, 1, 1, pal.alpenglowFire);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_ALPEN_SUR_HOT, 0, -106, 1, 1, pal.alpenglowGold);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_ALPEN_CENTRAL, 0, -106, 1, 1, pal.alpenglowFire);
+      const t6CHot = SpriteBank._PAINE_T6_ALPEN_CENTRAL_HOT;
+      for (let i = 0; i < t6CHot.length; i++) {
+        SpriteBank._painePoly(ctx, t6CHot[i], 0, -106, 1, 1, pal.alpenglowGold);
+      }
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_ALPEN_NORTE, 0, -106, 1, 1, pal.alpenglowFire);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_ALPEN_NORTE_HOT, 0, -106, 1, 1, pal.alpenglowGold);
+
+      // Nevero glaciar colgante en el circo al pie de las Tres Torres (ref. 1_4.jpg)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_CIRQUE_SNOW, 0, -96, 1, 1, pal.snowBright);
+
+      // Flancos rocosos del anfiteatro: talud nevado izquierdo + farellón metamórfico oscuro derecho (ref. 1_4.jpg)
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_LEFT_TALUS, 0, -48, 1, 1, pal.talusGrey);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_LEFT_SNOW, 0, -48, 1, 1, pal.snowMid);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_RIGHT_CLIFF, 0, -42, 1, 1, pal.cliffDark);
+      SpriteBank._painePoly(ctx, SpriteBank._PAINE_T6_RIGHT_SCREE, 0, -42, 1, 1, pal.talusGrey);
+
+      // Laguna glaciar turquesa lechosa de Base Las Torres (ref. 1_4.jpg)
+      ctx.save();
+      ctx.translate(0, -groundLineY);
+      ctx.fillStyle = g.lakePehoe;
+      ctx.beginPath();
+      ctx.moveTo(-188, 368);
+      ctx.quadraticCurveTo(-24, 360, 142, 372);
+      ctx.quadraticCurveTo(166, 408, 118, 434);
+      ctx.lineTo(-172, 434);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Destello suave en la laguna glaciar
+      ctx.fillStyle = pal.waterGlint;
+      ctx.fillRect(-108 + Math.round(Math.sin(t * 1.8) * 3), -66, 44, 2);
+      ctx.fillRect(-26 + Math.round(Math.cos(t * 1.5) * 3), -54, 58, 2);
+      ctx.fillRect(48 + Math.round(Math.sin(t * 2.1) * 3), -62, 34, 2);
+
+      // Morrenas de grandes bloques de granito gris rodeando la laguna (ref. 1_4.jpg)
+      const moraine = SpriteBank._PAINE_T6_MORAINE;
+      for (let i = 0; i < moraine.length; i++) {
+        const mb = moraine[i];
+        SpriteBank._paineGraniteBoulder(ctx, mb[0], mb[1], mb[2], mb[3], pal);
+      }
+
+      ctx.restore();
+    }
+
+    // Capa 3: Detalle cercano 100% OPACO (globalAlpha === 1, sin rgba): granito, matas de estepa y perfil costero
+    static drawPaineForegroundHD(ctx, cameraX, w, groundLineY, time = 0, progress = 0) {
+      if (!ctx) return;
+      const cam = Number.isFinite(cameraX) ? cameraX : 0;
+      const pal = SpriteBank._painePalette(progress);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      const features = SpriteBank._PAINE_FG_FEATURES;
+      const period = 1320;
+      const scroll = -((cam * 0.82) % period);
+
+      for (let fx = scroll - period; fx < w + period; fx += period) {
+        for (let i = 0; i < features.length; i++) {
+          const ft = features[i];
+          const x0 = fx + ft[0];
+          const fw = ft[1];
+          const fh = ft[2];
+          if (x0 + fw < -24 || x0 > w + 24) continue;
+          if (ft[3] === 0) {
+            // Bloque angular de granito patagónico apoyado en la línea base
+            SpriteBank._paineGraniteBoulder(ctx, x0 + fw * 0.5, groundLineY, fw * 0.5, fh, pal);
+          } else if (ft[3] === 1) {
+            // Mata baja de estepa patagónica (coirón / neneo)
+            SpriteBank._paineSteppeBush(ctx, x0, groundLineY, fw, fh, pal);
+          } else if (ft[3] === 2) {
+            // Perfil rocoso costero / morrena baja continua
+            ctx.fillStyle = pal.shoreMid;
+            ctx.beginPath();
+            ctx.moveTo(x0, groundLineY);
+            ctx.quadraticCurveTo(x0 + fw * 0.28, groundLineY - fh * 0.95, x0 + fw * 0.52, groundLineY - fh * 0.78);
+            ctx.quadraticCurveTo(x0 + fw * 0.78, groundLineY - fh * 0.62, x0 + fw, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = pal.graniteLight;
+            ctx.fillRect(Math.round(x0 + fw * 0.22), Math.round(groundLineY - fh * 0.78), Math.round(fw * 0.24), 2);
+          } else {
+            // Tocón corto de lenga seca plateada apoyado en la línea base
+            ctx.fillStyle = pal.silverWood;
+            ctx.beginPath();
+            ctx.moveTo(x0 + fw * 0.12, groundLineY);
+            ctx.lineTo(x0 + fw * 0.28, groundLineY - fh);
+            ctx.lineTo(x0 + fw * 0.62, groundLineY - fh * 0.86);
+            ctx.lineTo(x0 + fw * 0.86, groundLineY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = pal.graniteShadow;
+            ctx.fillRect(Math.round(x0 - 2), Math.round(groundLineY - 3), Math.round(fw + 4), 3);
+          }
+        }
+      }
+
+      // Perfil costero sólido continuo apoyado en groundLineY = 448
+      ctx.fillStyle = pal.shoreBase;
+      ctx.fillRect(0, groundLineY - 4, w, 4);
+      ctx.restore();
+    }
   }
+
+  // Tablas estáticas precomputadas para Costanera Center y Cordillera de los Andes (0 allocaciones/frame)
+  SpriteBank._COSTANERA_STARS = (function () {
+    const out = [];
+    const cols = ['#ffffff', '#dbeafe', '#fef3c7', '#bae6fd', '#e0f2fe'];
+    for (let i = 0; i < 78; i++) {
+      const x = (i * 197 + (i % 7) * 43) % 1440;
+      const y = 10 + ((i * 53 + (i % 5) * 19) % 232);
+      const sz = i % 9 === 0 ? 2 : (i % 3 === 0 ? 1.5 : 1);
+      const spd = 1.1 + (i % 6) * 0.35;
+      const minVis = (i % 10) * 0.08;
+      const ph = i * 1.37;
+      const bright = i % 7 === 0 ? 1.0 : 0.72;
+      out.push([x, y, sz, spd, minVis, ph, bright, cols[i % cols.length]]);
+    }
+    return out;
+  })();
+
+  SpriteBank._COSTANERA_CLOUDS = [
+    [130, 82, 148, 16],
+    [450, 62, 182, 18],
+    [820, 96, 164, 15],
+    [1160, 70, 174, 17]
+  ];
+
+  SpriteBank._COSTANERA_FAR_ANDES = [
+    [0, 312], [115, 266], [235, 234], [355, 262], [490, 210], [625, 246],
+    [765, 202], [910, 242], [1055, 198], [1195, 236], [1335, 214], [1470, 258], [1600, 312]
+  ];
+
+  SpriteBank._COSTANERA_MID_ANDES = [
+    [0, 368], [150, 312], [320, 286], [510, 326], [710, 282], [930, 316],
+    [1140, 290], [1310, 324], [1440, 368]
+  ];
+
+  SpriteBank._COSTANERA_FAR_LIGHTS = (function () {
+    const out = [];
+    const cols = ['#fbbf24', '#fde047', '#f97316', '#f8fafc', '#ef4444'];
+    for (let i = 0; i < 64; i++) {
+      out.push([(i * 73 + (i % 5) * 11) % 1120, 10 + ((i * 19) % 44), 2 + (i % 3), cols[i % cols.length]]);
+    }
+    return out;
+  })();
+
+  SpriteBank._COSTANERA_T1_CITY_LIGHTS = (function () {
+    const out = [];
+    const cols = ['#fbbf24', '#fde68a', '#f97316', '#f8fafc', '#ef4444', '#38bdf8'];
+    for (let i = 0; i < 128; i++) {
+      const x = -388 + ((i * 61 + (i % 7) * 19) % 776);
+      const y = -134 + ((i * 23 + (i % 5) * 11) % 122);
+      const w = 2 + (i % 4);
+      const h = (i % 6 === 0) ? 2.5 : 1.6;
+      const col = cols[i % cols.length];
+      const a = 0.36 + (i % 4) * 0.12;
+      out.push([x, y, w, h, col, a]);
+    }
+    return out;
+  })();
+
+  SpriteBank._COSTANERA_T1_BRIDGES = [
+    [194, -124, 58, 5],
+    [164, -98, 62, 5.5],
+    [130, -68, 72, 6],
+    [88, -32, 86, 7]
+  ];
+
+  SpriteBank._COSTANERA_T1_TOWERS = [
+    [-354, 48, 178, '#111827', '#0b101b', 'flat'],
+    [-296, 56, 224, '#162033', '#0d1526', 'bevel'],
+    [-228, 44, 152, '#1e293b', '#0f172a', 'flat'],
+    [-174, 52, 248, '#131d2f', '#0a111d', 'spire'],
+    [-108, 62, 206, '#182438', '#0e1624', 'stepped'],
+    [-34, 58, 286, '#15233a', '#0b1424', 'crown'],
+    [38, 46, 168, '#1e293b', '#0f172a', 'flat'],
+    [252, 50, 188, '#162033', '#0d1526', 'stepped'],
+    [314, 58, 218, '#111827', '#0a0f1a', 'bevel']
+  ];
+
+  SpriteBank._COSTANERA_T2_BEAMS = [
+    [-12, -310, -2.56, 0.08, 0.42, 470, 34, 34, 211, 238, 0.13],
+    [-10, -220, -2.74, 0.07, 0.36, 460, 28, 56, 189, 248, 0.11],
+    [-8, -140, -2.90, 0.06, 0.48, 440, 24, 163, 230, 53, 0.09],
+    [14, -320, -0.58, 0.08, 0.39, 470, 34, 59, 130, 246, 0.13],
+    [16, -245, -0.78, 0.09, 0.44, 450, 30, 217, 70, 239, 0.12],
+    [12, -360, -1.18, 0.06, 0.32, 340, 24, 129, 140, 248, 0.10]
+  ];
+
+  SpriteBank._COSTANERA_T2_SIDE_TOWERS = [
+    [-346, 46, 138, 1],
+    [-286, 36, 174, 0],
+    [-214, 48, 118, 1],
+    [-156, 62, 98, 0]
+  ];
+
+  SpriteBank._COSTANERA_T2_ORBS = [
+    [-22, -318, 28, 34, 211, 238, 1.1, 0.2],
+    [24, -276, 30, 250, 204, 21, 1.3, 1.4],
+    [-26, -214, 32, 74, 222, 128, 1.0, 2.3],
+    [28, -172, 34, 232, 121, 249, 1.2, 3.1],
+    [-32, -124, 34, 56, 189, 248, 0.9, 4.2],
+    [30, -96, 32, 251, 146, 60, 1.15, 5.0]
+  ];
+
+  SpriteBank._COSTANERA_T3_FACETS = [
+    ['rgba(78, 56, 88, 0.56)', -142, -384, -96, -312, -36, -348, -110, -264],
+    ['rgba(64, 44, 78, 0.54)', -244, -346, -198, -280, -142, -304, -220, -236],
+    ['rgba(88, 64, 96, 0.48)', 48, -322, 94, -254, 148, -334, 62, -226],
+    ['rgba(58, 42, 72, 0.58)', 246, -312, 302, -242, 352, -342, 266, -214],
+    ['rgba(44, 30, 56, 0.62)', -348, -288, -278, -224, -210, -258, -322, -194]
+  ];
+
+  SpriteBank._COSTANERA_T3_AMBER_LIGHTS = (function () {
+    const out = [];
+    const cols = ['#fbbf24', '#f59e0b', '#fde047', '#fb923c', '#fffbeb', '#ef4444'];
+    for (let i = 0; i < 168; i++) {
+      const x = -416 + ((i * 59 + (i % 9) * 13) % 832);
+      // En el lado derecho las luces suben un poco más hacia el valle abierto
+      const maxRise = x > 80 ? 104 : 78;
+      const y = -8 - ((i * 17 + (i % 7) * 9) % maxRise);
+      const w = (i % 7 === 0) ? 4.5 : (2 + (i % 3));
+      const h = (i % 5 === 0) ? 2.5 : 1.8;
+      const col = cols[i % cols.length];
+      const a = 0.44 + (i % 4) * 0.11;
+      out.push([x, y, w, h, col, a]);
+    }
+    return out;
+  })();
+
+  SpriteBank._COSTANERA_T3_BUILDINGS = [
+    [-340, 62, 42],
+    [-212, 48, 54],
+    [118, 66, 58],
+    [206, 58, 52],
+    [318, 72, 44]
+  ];
+
+  SpriteBank._COSTANERA_T4_FACETS = [
+    ['rgba(26, 40, 58, 0.68)', 14, -382, 54, -286, 116, -342, 34, -196],
+    ['rgba(34, 50, 70, 0.62)', -102, -366, -54, -262, 14, -296, -78, -182],
+    ['rgba(22, 34, 52, 0.72)', -226, -338, -172, -238, -102, -274, -196, -158],
+    ['rgba(30, 44, 64, 0.66)', 222, -356, 268, -252, 324, -374, 242, -188],
+    ['rgba(18, 30, 46, 0.70)', -342, -304, -276, -214, -226, -246, -310, -148],
+    ['rgba(210, 224, 238, 0.42)', 14, -382, -52, -316, -16, -300, 12, -334],
+    ['rgba(206, 222, 236, 0.38)', -102, -366, -166, -308, -124, -292, -96, -326],
+    ['rgba(202, 218, 234, 0.36)', 324, -374, 262, -312, 298, -298, 322, -332]
+  ];
+
+  SpriteBank._COSTANERA_T4_SNOW_SPECKS = (function () {
+    const out = [];
+    for (let i = 0; i < 58; i++) {
+      const x = -396 + ((i * 71 + (i % 5) * 19) % 792);
+      const y = -152 - ((i * 29 + (i % 7) * 13) % 180);
+      const w = 5 + (i % 8) * 2;
+      const h = 2 + (i % 3);
+      const col = i % 3 === 0 ? 'rgba(216, 230, 242, 0.34)' : 'rgba(28, 42, 60, 0.36)';
+      out.push([x, y, w, h, col]);
+    }
+    return out;
+  })();
+
+  SpriteBank._COSTANERA_T4_EDGE_LIGHTS = (function () {
+    const out = [];
+    const cols = ['#fde68a', '#f8fafc', '#fbbf24', '#e0f2fe', '#fb923c'];
+    for (let i = 0; i < 96; i++) {
+      const x = -410 + ((i * 53 + (i % 7) * 17) % 820);
+      const y = -12 - ((i * 13 + (i % 5) * 7) % 72);
+      const w = 2 + (i % 3);
+      const h = 1.8;
+      out.push([x, y, w, h, cols[i % cols.length], 0.42 + (i % 4) * 0.12]);
+    }
+    return out;
+  })();
+
+  SpriteBank._COSTANERA_T4_APARTMENTS = [
+    [-364, 78, 38, 0],
+    [-254, 92, 46, 1],
+    [-112, 118, 52, 0],
+    [42, 126, 48, 1],
+    [206, 98, 44, 0],
+    [328, 76, 36, 1]
+  ];
+
+  SpriteBank._COSTANERA_T5_MARIA = [
+    [-54, -56, 36, 28, -0.35, 'rgba(154, 144, 128, 0.44)'],
+    [-28, -14, 44, 34, 0.25, 'rgba(148, 138, 122, 0.46)'],
+    [28, -58, 30, 22, 0.4, 'rgba(158, 148, 132, 0.38)'],
+    [58, -10, 38, 28, -0.25, 'rgba(142, 132, 116, 0.44)'],
+    [-76, 24, 32, 24, 0.15, 'rgba(148, 138, 122, 0.42)'],
+    [8, 44, 46, 30, -0.1, 'rgba(156, 146, 130, 0.38)'],
+    [88, 34, 24, 18, 0.3, 'rgba(138, 128, 112, 0.44)'],
+    [-82, -74, 20, 14, -0.5, 'rgba(142, 132, 116, 0.48)']
+  ];
+
+  SpriteBank._COSTANERA_T5_CRATERS = [
+    [-14, -84, 7, 1],
+    [42, -92, 5, 0],
+    [-64, -22, 8, 1],
+    [16, -24, 6, 0],
+    [76, -42, 5, 1],
+    [-36, 56, 9, 1],
+    [54, 58, 6, 0],
+    [-96, -12, 5, 1]
+  ];
+
+  SpriteBank._COSTANERA_T5_TERRACOTTA = [
+    ['rgba(226, 136, 98, 0.72)', -336, -118, -264, -134, -252, -122, -318, -104],
+    ['rgba(218, 124, 88, 0.68)', -224, -144, -148, -158, -118, -140, -196, -128],
+    ['rgba(232, 146, 108, 0.66)', -344, -76, -248, -96, -278, -68, -366, -54],
+    ['rgba(208, 112, 78, 0.62)', -128, -132, -52, -138, -22, -112, -104, -116],
+    ['rgba(222, 130, 94, 0.68)', 96, -138, 166, -144, 198, -124, 128, -120],
+    ['rgba(212, 118, 82, 0.62)', 196, -116, 274, -92, 248, -78, 174, -100],
+    ['rgba(232, 144, 104, 0.58)', 276, -74, 344, -56, 326, -42, 256, -58],
+    ['rgba(198, 96, 66, 0.56)', -292, -34, -214, -54, -238, -24, -312, -14]
+  ];
+
+  SpriteBank._COSTANERA_T6_STARS = (function () {
+    const out = [];
+    for (let i = 0; i < 42; i++) {
+      const x = -410 + ((i * 89 + (i % 5) * 23) % 820);
+      const y = -268 - ((i * 29 + (i % 7) * 11) % 146);
+      const sz = i % 6 === 0 ? 2 : 1.3;
+      out.push([x, y, sz, i * 1.13]);
+    }
+    return out;
+  })();
+
+  SpriteBank._COSTANERA_T6_SNOW = [
+    // Lengua glaciar brillante izquierda bajo el pico secundario
+    ['rgba(218, 232, 240, 0.84)', -334, -116, -304, -84, -252, -62, -296, -58, -342, -92],
+    // Gran faja blanca glaciar continua a media ladera (firma visual de costanera center 7)
+    ['rgba(228, 238, 244, 0.88)', -232, -112, -158, -86, -42, -104, 114, -132, -206, -56],
+    ['rgba(236, 244, 248, 0.86)', -42, -104, 114, -132, 178, -102, 48, -74, -76, -72],
+    ['rgba(222, 234, 242, 0.84)', 166, -126, 278, -144, 304, -104, 194, -82, 152, -96],
+    // Manchas y aristas nevadas en las crestas altas oscuras
+    ['rgba(226, 238, 246, 0.80)', -162, -214, -130, -184, -156, -172, -196, -188],
+    ['rgba(216, 230, 240, 0.76)', -32, -228, -4, -194, -36, -182, -68, -198],
+    ['rgba(224, 236, 244, 0.80)', 96, -258, 128, -222, 86, -212, 54, -228],
+    ['rgba(228, 240, 248, 0.82)', 246, -284, 274, -242, 224, -226, 198, -248],
+    ['rgba(214, 228, 238, 0.76)', 382, -304, 412, -264, 362, -254, 344, -276],
+    ['rgba(208, 222, 234, 0.72)', 196, -176, 272, -204, 256, -184, 184, -162]
+  ];
+
+  // Tablas estáticas precomputadas para Plaza de Armas y La Moneda (Santiago Zona 1, 0 allocaciones/frame)
+  SpriteBank._PLAZA_MONEDA_CLOUDS = [
+    [140, 92, 134, 32, 1],
+    [470, 74, 168, 42, 1],
+    [840, 102, 146, 28, 0],
+    [1190, 80, 162, 36, 1]
+  ];
+
+  SpriteBank._PLAZA_MONEDA_PRECORDILLERA = [
+    [0, 272], [140, 236], [280, 212], [430, 232], [590, 198], [750, 224],
+    [920, 194], [1080, 222], [1250, 206], [1430, 238], [1600, 272]
+  ];
+
+  SpriteBank._PLAZA_MONEDA_SKYLINE = [
+    [16, 62, 174, 0],
+    [86, 52, 224, 1],
+    [148, 76, 152, 0],
+    [234, 58, 206, 2],
+    [304, 68, 164, 0],
+    [382, 54, 238, 1],
+    [448, 82, 146, 0],
+    [542, 60, 198, 2],
+    [614, 72, 168, 0],
+    [698, 56, 230, 1],
+    [766, 84, 154, 0],
+    [862, 62, 212, 2],
+    [936, 74, 162, 0],
+    [1022, 58, 226, 1],
+    [1092, 80, 156, 0],
+    [1184, 64, 192, 2],
+    [1258, 54, 160, 0]
+  ];
+
+  // Dos hileras simétricas de mástiles cívicos frente al Palacio de La Moneda (ref. plaza armas)
+  SpriteBank._PLAZA_MONEDA_MASTS = [
+    [-346, 176, 1, -24],
+    [-254, 214, 1, -18],
+    [-162, 258, 1, -10],
+    [162, 258, -1, -10],
+    [254, 214, -1, -18],
+    [346, 176, -1, -24]
+  ];
+
+  // Tablas estáticas precomputadas para Valle de la Luna (Desierto de Atacama, 0 allocaciones/frame)
+  SpriteBank._VALLE_LUNA_CIRRUS = [
+    [140, 74, 155, 8.5, 0.24, 14],
+    [360, 112, 185, 7.0, 0.20, -12],
+    [610, 66, 168, 9.0, 0.22, 16],
+    [880, 102, 198, 7.5, 0.22, -14],
+    [1120, 80, 150, 8.0, 0.19, 12]
+  ];
+
+  SpriteBank._VALLE_LUNA_MILKY_BLOBS = [
+    [0.06, 0.08, 112, 34, 0.56, 0],
+    [0.14, 0.16, 86, 28, 0.54, 1],
+    [0.21, 0.23, 124, 38, 0.56, 0],
+    [0.26, 0.27, 68, 16, 0.55, 3],
+    [0.33, 0.34, 98, 30, 0.54, 2],
+    [0.41, 0.42, 132, 40, 0.55, 0],
+    [0.46, 0.47, 74, 18, 0.56, 3],
+    [0.52, 0.54, 96, 32, 0.52, 1],
+    [0.60, 0.62, 138, 44, 0.50, 0],
+    [0.66, 0.68, 108, 38, 0.48, 1],
+    [0.72, 0.74, 122, 42, 0.46, 2],
+    [0.78, 0.80, 96, 34, 0.44, 1]
+  ];
+
+  SpriteBank._VALLE_LUNA_STARS = (function () {
+    const out = [];
+    const cols = ['#ffffff', '#dbeafe', '#fef3c7', '#fbcfe8', '#bae6fd'];
+    for (let i = 0; i < 96; i++) {
+      const nx = ((i * 73 + (i % 7) * 19) % 1000) / 1000;
+      const ny = ((i * 41 + (i % 11) * 13) % 940) / 1000;
+      const r = i % 11 === 0 ? 2.4 : i % 4 === 0 ? 1.8 : 1.2;
+      out.push([nx, ny, r, cols[i % cols.length], i * 0.91]);
+    }
+    return out;
+  })();
+
+  // [xOffset, width, height, kind: 0=duna lisa, 1=cresta de sal, 2=montículo rocoso salino]
+  SpriteBank._VALLE_LUNA_FG_FEATURES = [
+    [24, 188, 22, 0],
+    [238, 86, 32, 1],
+    [354, 118, 24, 2],
+    [504, 214, 26, 0],
+    [746, 94, 36, 1],
+    [872, 128, 22, 2],
+    [1030, 176, 24, 0],
+    [1224, 82, 30, 1]
+  ];
+
+  // Tablas estáticas precomputadas para Géiseres del Tatio (Desierto de Atacama Zona 2, 0 allocaciones/frame)
+  SpriteBank._TATIO_STEAM_CACHE = null;
+
+  // 3 variantes de volutas orgánicas de 128x128 ([cx, cy, r, tone: 0=sombra fría, 1=cuerpo, 2=borde soleado, peakAlpha])
+  // Todos los radios mueren en rgba(...,0) antes del borde del canvas (cero anillos ni bordes circulares duros)
+  SpriteBank._TATIO_STEAM_RECIPES = [
+    [
+      [52, 72, 44, 0, 0.22],
+      [64, 64, 48, 1, 0.25],
+      [48, 56, 36, 1, 0.20],
+      [78, 54, 40, 2, 0.26],
+      [68, 44, 34, 2, 0.22],
+      [74, 72, 34, 1, 0.18],
+      [58, 52, 30, 2, 0.18]
+    ],
+    [
+      [46, 68, 42, 0, 0.22],
+      [62, 62, 46, 1, 0.24],
+      [76, 68, 36, 1, 0.19],
+      [72, 48, 38, 2, 0.27],
+      [56, 46, 32, 1, 0.21],
+      [82, 58, 32, 2, 0.21],
+      [64, 76, 32, 0, 0.16]
+    ],
+    [
+      [56, 74, 42, 0, 0.21],
+      [66, 60, 48, 1, 0.25],
+      [44, 60, 34, 0, 0.19],
+      [76, 50, 38, 2, 0.26],
+      [62, 42, 32, 2, 0.22],
+      [80, 66, 34, 1, 0.18],
+      [54, 58, 30, 1, 0.18]
+    ]
+  ];
+
+  // [slotOffset, speedMul, swayMul, sizeMul, variantIdx, rotDir, driftMul]
+  SpriteBank._TATIO_PLUME_SLOTS = [
+    [0.00, 0.94, 0.85, 0.92, 0, 1, 0.90],
+    [0.10, 1.06, 1.10, 1.05, 1, -1, 1.05],
+    [0.20, 0.98, 0.92, 1.12, 2, 1, 0.96],
+    [0.30, 1.08, 1.15, 0.96, 0, -1, 1.10],
+    [0.40, 0.92, 0.88, 1.08, 1, 1, 0.92],
+    [0.50, 1.04, 1.02, 1.00, 2, -1, 1.04],
+    [0.60, 0.96, 1.12, 1.14, 0, 1, 0.98],
+    [0.70, 1.05, 0.90, 0.94, 1, -1, 1.06],
+    [0.80, 0.95, 1.05, 1.06, 2, 1, 0.94],
+    [0.90, 1.02, 0.95, 1.02, 0, -1, 1.02]
+  ];
+
+  // Una sola atmósfera coherente de mañana altiplánica despejada (transición sutil y continua)
+  SpriteBank._TATIO_SKY_STOPS = [
+    { p: 0.00, top: [52, 88, 144], mid: [116, 156, 204], hor: [224, 228, 232] },
+    { p: 0.50, top: [38, 86, 156], mid: [98, 150, 210], hor: [212, 224, 236] },
+    { p: 1.00, top: [26, 74, 152], mid: [78, 136, 206], hor: [192, 216, 238] }
+  ];
+
+  // [x, y, rx, ry, alpha, rot] nubes altiplánicas suaves y fibrosas
+  SpriteBank._TATIO_CLOUDS = [
+    [160, 74, 184, 24, 0.34, -0.03],
+    [520, 102, 216, 28, 0.36, 0.02],
+    [910, 68, 196, 22, 0.30, -0.02],
+    [1260, 96, 220, 26, 0.34, 0.02]
+  ];
+
+  // Plano 1A: Crestas andinas muy lejanas suavizadas
+  SpriteBank._TATIO_FAR_RIDGE_PTS = [
+    [0, 56], [160, 88], [320, 72], [490, 118], [660, 94], [840, 132],
+    [1020, 86], [1190, 114], [1340, 76], [1440, 56]
+  ];
+
+  // Plano 1B: Relieve volcánico orgánico detallado (23 vértices por período)
+  SpriteBank._TATIO_CORDILLERA_PEAKS = [
+    [0, 34], [58, 48], [118, 62], [174, 84], [218, 104], [256, 116], [292, 102], [336, 76],
+    [392, 60], [456, 68], [524, 78], [584, 96], [634, 122], [674, 136], [714, 128], [762, 98],
+    [822, 68], [892, 58], [964, 74], [1032, 96], [1088, 112], [1142, 90], [1214, 62], [1292, 46], [1360, 34]
+  ];
+
+  // Quebradas y caras en sombra volcánica de la cordillera principal
+  SpriteBank._TATIO_CORDILLERA_SHADES = [
+    [256, 116, 292, 102, 336, 76, 272, 34],
+    [674, 136, 714, 128, 762, 98, 696, 36],
+    [1088, 112, 1142, 90, 1214, 62, 1112, 34],
+    [118, 62, 174, 84, 194, 52, 140, 34],
+    [524, 78, 584, 96, 606, 58, 548, 36]
+  ];
+
+  // Estratos minerales ocres, terracotas y sulfurosos integrados suavemente en la cordillera
+  SpriteBank._TATIO_MINERAL_VEINS = [
+    ['rgba(196, 166, 124, 0.34)', 186, 86, 246, 110, 268, 78, 212, 54],
+    ['rgba(218, 206, 186, 0.30)', 276, 84, 320, 68, 342, 46, 294, 52],
+    ['rgba(188, 142, 96, 0.36)', 598, 96, 664, 128, 696, 82, 628, 56],
+    ['rgba(176, 124, 84, 0.32)', 704, 118, 756, 88, 784, 60, 722, 54],
+    ['rgba(206, 188, 158, 0.30)', 1018, 86, 1080, 106, 1108, 74, 1044, 52]
+  ];
+
+  // Lenguas y manchas irregulares de nieve natural siguiendo grietas y cumbres (tone: 0=luz, 1=sombra)
+  SpriteBank._TATIO_SNOW_TONGUES = [
+    [0, 218, 104, 244, 113, 256, 116, 266, 106, 250, 96, 236, 101, 226, 91, 210, 96],
+    [1, 256, 116, 276, 108, 286, 98, 268, 94, 260, 102],
+    [0, 634, 122, 658, 132, 674, 136, 692, 131, 676, 116, 664, 122, 652, 106, 638, 114, 622, 106],
+    [1, 674, 136, 704, 129, 724, 114, 706, 112, 694, 120, 682, 110],
+    [0, 1044, 98, 1076, 109, 1088, 112, 1104, 102, 1086, 94, 1072, 99, 1056, 89],
+    [1, 1088, 112, 1114, 100, 1126, 92, 1104, 92]
+  ];
+
+  // Parches orgánicos de costra mineral y sílice en el terreno geotérmico continuo ([x, yAboveGround, rx, ry, col, rot])
+  SpriteBank._TATIO_BASIN_PATCHES = [
+    [86, 54, 112, 9, 'rgba(206, 198, 186, 0.24)', -0.02],
+    [290, 32, 138, 11, 'rgba(156, 124, 94, 0.22)', 0.01],
+    [514, 60, 126, 8, 'rgba(218, 212, 202, 0.22)', -0.01],
+    [742, 26, 148, 12, 'rgba(138, 118, 96, 0.24)', 0.02],
+    [968, 52, 118, 9, 'rgba(210, 204, 194, 0.22)', -0.02],
+    [1146, 36, 124, 10, 'rgba(164, 132, 98, 0.20)', 0.01]
+  ];
+
+  // Piedras volcánicas serpenteantes del sendero al alba (Tramo 1, ref. 1.jpg)
+  SpriteBank._TATIO_T1_STONES = [
+    [-410, -56, 7, 4], [-374, -57, 8, 4], [-338, -58, 7, 4], [-302, -57, 8, 4],
+    [-264, -56, 7, 4], [-228, -58, 8, 4], [-190, -59, 7, 4], [-152, -58, 7, 4],
+    [-112, -56, 6, 4], [-74, -55, 6, 4],
+    [52, -8, 10, 6], [64, -18, 9, 5], [76, -29, 8, 5], [84, -40, 8, 5],
+    [98, -46, 8, 5], [126, -48, 8, 5], [156, -49, 8, 5], [188, -48, 8, 5],
+    [224, -47, 9, 5], [262, -45, 9, 5], [302, -44, 9, 5], [344, -43, 8, 5]
+  ];
+
+  // [x, maxHeight, baseWidth, phase] columnas verticales de vapor al alba (Tramo 1)
+  SpriteBank._TATIO_T1_PLUMES = [
+    [-312, 118, 28, 0.2],
+    [-204, 142, 34, 1.4],
+    [-46, 168, 42, 2.5],
+    [168, 248, 54, 0.8],
+    [328, 134, 30, 3.6]
+  ];
+
+  // [x, maxHeight, baseRadius, curlDir, phase] penachos gigantes a contraluz (Tramo 2, ref. 4.jpg)
+  SpriteBank._TATIO_T2_PLUMES = [
+    [-348, 116, 26, -0.3, 0.4],
+    [-112, 212, 46, -0.6, 1.1],
+    [24, 248, 52, -0.8, 2.2],
+    [186, 126, 28, 0.2, 3.0],
+    [346, 154, 34, 0.4, 1.7]
+  ];
+
+  // [x, y, rx, h] rocas volcánicas dispersas sobre la grava oscura (Tramo 3, ref. 3.jpg)
+  SpriteBank._TATIO_T3_BOULDERS = [
+    [-92, -58, 28, 22],
+    [42, -54, 18, 14],
+    [126, -34, 22, 16],
+    [214, -44, 28, 20],
+    [346, -32, 32, 22],
+    [14, -18, 20, 14]
+  ];
+
+  // [color, xLeft, xPeak1, yPeak1, xPeak2, yPeak2, xRight] cerros minerales multicolores (Tramo 4, ref. 2.jpg)
+  SpriteBank._TATIO_T4_HILLS = [
+    ['#6e5648', -450, -340, -172, -238, -162, -140],
+    ['#c9aa76', -260, -184, -188, -112, -166, -12],
+    ['#e4ddd0', -208, -168, -164, -126, -152, -74],
+    ['#b88856', -60, 48, -196, 138, -192, 256],
+    ['#d9b478', 24, 96, -184, 152, -162, 226],
+    ['#5d4a46', 210, 318, -168, 396, -164, 450]
+  ];
+
+  // [spreadX, heightScale, speed, phase, size] gotas centelleantes del géiser en erupción (Tramo 6, ref. 6.jpg)
+  SpriteBank._TATIO_T6_DROPLETS = (function () {
+    const out = [];
+    for (let i = 0; i < 44; i++) {
+      const spreadX = ((i * 37) % 110) - 55;
+      const heightScale = 0.52 + ((i * 19) % 56) / 100;
+      const speed = 0.72 + (i % 5) * 0.16;
+      const phase = (i * 0.173) % 1;
+      const size = i % 5 === 0 ? 3 : 2;
+      out.push([spreadX, heightScale, speed, phase, size]);
+    }
+    return out;
+  })();
+
+  // [xOffset, width, height, kind: 0=hilera piedras sendero, 1=costra mineral ocre/blanca, 2=roca volcánica, 3=paja brava]
+  SpriteBank._TATIO_FG_FEATURES = [
+    [22, 156, 18, 0],
+    [210, 114, 24, 1],
+    [356, 62, 22, 3],
+    [454, 88, 26, 2],
+    [576, 164, 18, 0],
+    [774, 122, 28, 1],
+    [930, 58, 20, 3],
+    [1024, 92, 24, 2],
+    [1146, 148, 18, 0]
+  ];
+
+
+  // Tablas estáticas precomputadas para Playa Anakena (Rapa Nui Zona 3, 0 allocaciones/frame)
+  SpriteBank._ANAKENA_HORIZON_Y = 266;
+  SpriteBank._ANAKENA_SHORE_Y = 390;
+  SpriteBank._ANAKENA_STEP = -1;
+  SpriteBank._ANAKENA_K = 0;
+  SpriteBank._ANAKENA_PAL = {};
+  SpriteBank._ANAKENA_GRADS = { ctx: null, step: -2, sky: null, sea: null, glow: null };
+
+  // [color de día, color de ocaso]: arena y nubes con luminancia contenida para legibilidad del gameplay
+  SpriteBank._ANAKENA_PAL_DEF = {
+    skyTop: [[30, 114, 200], [78, 116, 186]],
+    skyMid: [[86, 168, 230], [170, 150, 190]],
+    skyHor: [[196, 230, 246], [250, 196, 148]],
+    cloudLit: [[246, 249, 252], [250, 208, 188]],
+    cloudShade: [[184, 206, 226], [176, 150, 170]],
+    seaDeep: [[18, 70, 140], [40, 64, 104]],
+    seaMid: [[24, 150, 176], [84, 110, 132]],
+    seaTurq: [[70, 206, 190], [150, 170, 160]],
+    seaFoam: [[240, 250, 250], [244, 224, 200]],
+    glow: [[255, 255, 255], [255, 214, 150]],
+    capeDark: [[52, 56, 62], [30, 28, 36]],
+    capeLit: [[84, 88, 90], [56, 44, 50]],
+    hillFar: [[92, 146, 92], [84, 100, 92]],
+    hillGreen: [[112, 160, 66], [78, 96, 64]],
+    hillDark: [[64, 112, 56], [48, 66, 52]],
+    hillOlive: [[122, 128, 62], [88, 86, 60]],
+    sandLight: [[224, 204, 150], [198, 160, 132]],
+    sandMid: [[206, 182, 126], [170, 134, 112]],
+    sandShade: [[176, 148, 100], [128, 100, 88]],
+    sandWet: [[220, 194, 176], [188, 150, 130]],
+    rock: [[44, 40, 44], [28, 24, 30]],
+    rockLit: [[86, 78, 76], [62, 50, 50]],
+    trunk: [[124, 92, 62], [78, 56, 48]],
+    leaf: [[48, 132, 60], [40, 84, 60]],
+    leafDark: [[28, 92, 48], [26, 58, 44]],
+    grass: [[92, 170, 50], [76, 112, 54]],
+    grassTip: [[150, 205, 70], [118, 138, 70]],
+    bush: [[96, 138, 98], [70, 92, 78]],
+    moai: [[138, 116, 92], [92, 72, 66]],
+    moaiShade: [[92, 74, 60], [58, 44, 44]],
+    moaiLit: [[176, 150, 116], [128, 98, 86]],
+    pukao: [[176, 70, 54], [110, 52, 48]],
+    pukaoLit: [[214, 104, 76], [150, 78, 66]],
+    ahu: [[58, 52, 54], [36, 30, 36]],
+    ahuLit: [[94, 84, 80], [62, 50, 52]],
+    wood: [[150, 110, 70], [92, 66, 54]]
+  };
+
+  // [x, y, escala, forma de cúmulo]
+  SpriteBank._ANAKENA_CLOUDS = [
+    [80, 70, 1.1, 0], [380, 130, 0.8, 1], [690, 52, 1.3, 2], [980, 118, 0.9, 1],
+    [1250, 76, 1.2, 0], [170, 172, 0.6, 1], [820, 176, 0.7, 0]
+  ];
+  // Formas de cúmulo: [dx, dy, radio]
+  SpriteBank._ANAKENA_PUFFS = [
+    [[-70, 6, 26], [-38, -8, 34], [0, -18, 40], [40, -6, 34], [74, 6, 26], [0, 8, 38], [-34, 10, 30], [36, 10, 30]],
+    [[-44, 4, 22], [-8, -10, 30], [30, -2, 26], [58, 6, 20], [-10, 8, 28], [24, 10, 24]],
+    [[-90, 8, 22], [-58, -4, 28], [-20, -16, 34], [22, -20, 38], [62, -6, 30], [96, 6, 24], [0, 8, 40], [-44, 10, 30], [50, 10, 30]]
+  ];
+
+  // Perfiles orgánicos teselables (primer y último punto con la misma altura): [x, alto sobre horizonte]
+  SpriteBank._ANAKENA_CAPE_PTS = [
+    [0, 2], [140, 4], [250, 20], [340, 30], [430, 22], [520, 8], [640, 3], [820, 3],
+    [930, 12], [1040, 30], [1130, 36], [1230, 20], [1330, 6], [1460, 3], [1600, 2]
+  ];
+  SpriteBank._ANAKENA_HILL_PTS = [
+    [0, 6], [100, 22], [200, 40], [320, 48], [430, 34], [540, 16], [700, 8],
+    [900, 10], [1010, 26], [1120, 42], [1240, 50], [1350, 38], [1460, 18], [1600, 6]
+  ];
+
+  // Filas de oleaje: [y, espaciado, velocidad, parallax, alfa, largo]
+  SpriteBank._ANAKENA_WAVE_ROWS = [
+    [276, 52, 4, 0.10, 0.22, 10], [290, 58, 5, 0.11, 0.26, 12], [304, 64, 6, 0.12, 0.30, 14],
+    [318, 70, 7, 0.13, 0.34, 17], [331, 76, 8, 0.14, 0.38, 20], [343, 82, 9, 0.15, 0.44, 24],
+    [354, 88, 10, 0.16, 0.50, 28], [364, 94, 11, 0.17, 0.56, 32], [373, 100, 12, 0.18, 0.62, 36],
+    [381, 106, 13, 0.19, 0.68, 40]
+  ];
+
+  // Frondas de palmera: [ángulo (rad), largo, caída]
+  SpriteBank._ANAKENA_FRONDS = [
+    [-3.0, 34, 8], [-2.6, 40, 4], [-2.15, 38, 0], [-1.7, 30, -2],
+    [-1.3, 30, -2], [-0.95, 38, 0], [-0.55, 40, 4], [-0.15, 34, 8]
+  ];
+
+  // Tramo 1: [x, y desde la orilla, radio] de copas arboladas en la ladera
+  SpriteBank._ANAKENA_T1_CANOPIES = [
+    [250, -34, 9], [280, -44, 11], [312, -52, 12], [346, -60, 12], [384, -58, 14], [418, -52, 13], [446, -40, 11]
+  ];
+  // Tramo 1: parches de pasto [x, y, rx, ry]
+  SpriteBank._ANAKENA_T1_GRASS = [
+    [-280, -14, 46, 8], [-200, -26, 34, 6], [-110, -10, 40, 8], [-20, -6, 56, 9], [90, -12, 40, 7],
+    [190, -8, 48, 8], [300, -22, 34, 6], [372, -10, 36, 7]
+  ];
+  // Tramo 2: [x, altura sobre la orilla, radio]
+  SpriteBank._ANAKENA_T2_TREES = [
+    [-380, 31, 7], [-340, 34, 8], [-300, 38, 9], [-260, 41, 7], [-220, 44, 8], [-180, 46, 9], [-140, 47, 7], [-100, 49, 8], [-60, 50, 9], [-20, 50, 7], [20, 50, 8], [60, 50, 9], [100, 49, 7], [140, 47, 8], [180, 46, 9], [220, 44, 7], [260, 41, 8], [300, 38, 9], [340, 34, 7], [380, 31, 8]
+  ];
+  // Tramo 3: palmar [x, y desde la orilla, alto, inclinación]
+  SpriteBank._ANAKENA_T3_PALMS = [
+    [64, 6, 62, -0.2], [96, 2, 78, 0.18], [132, 4, 92, -0.12], [168, -2, 74, 0.25],
+    [206, -4, 66, -0.22], [244, -6, 80, 0.12]
+  ];
+  SpriteBank._ANAKENA_T3_ROCKS = [
+    [-380, 8, 12, 6], [-330, 22, 8, 4], [-250, 36, 10, 5], [-170, 30, 14, 6], [-90, 18, 8, 4],
+    [-20, 14, 10, 5], [30, 8, 12, 6], [90, 4, 8, 4], [190, 10, 10, 5], [280, 2, 14, 7], [360, 8, 8, 4], [420, 12, 10, 5]
+  ];
+  // Tramo 4: palmeras [x, alto, inclinación]
+  SpriteBank._ANAKENA_T4_PALMS = [
+    [-410, 100, -0.2], [-360, 118, 0.15], [-312, 92, -0.16], [-272, 108, 0.12],
+    [214, 104, -0.15], [252, 120, 0.18], [298, 96, -0.1], [346, 114, 0.14], [398, 100, -0.2]
+  ];
+  // Tramo 4: moáis [x, alto, ancho, tipo: 0 erosionado, 1 sin pukao, 2 con pukao]
+  SpriteBank._ANAKENA_T4_MOAI = [
+    [-196, 24, 24, 0], [-156, 36, 28, 0], [-104, 86, 40, 1],
+    [-44, 84, 40, 2], [16, 88, 42, 2], [76, 84, 40, 2], [136, 86, 40, 2]
+  ];
+  SpriteBank._ANAKENA_T4_PORO = [
+    [-250, 0, 14, 7], [-190, 2, 10, 5], [-120, 0, 12, 6], [-40, 3, 9, 4], [30, 1, 13, 6],
+    [110, 2, 10, 5], [190, 0, 14, 7], [300, 2, 11, 5], [380, 0, 13, 6]
+  ];
+  // Tramo 5: destellos [x, y desde la orilla, largo, fase] sobre la mar y rocas [x, y, rx, ry]
+  SpriteBank._ANAKENA_T5_GLINTS = [
+    [-90, -118, 26, 0.0], [-20, -122, 40, 1.1], [60, -118, 30, 2.2], [-60, -106, 52, 3.3],
+    [20, -102, 64, 4.4], [-120, -92, 40, 5.5], [-20, -90, 84, 0.7], [90, -88, 46, 1.8],
+    [-70, -76, 100, 2.9], [30, -72, 90, 4.0], [-30, -58, 120, 5.1], [60, -54, 70, 0.3],
+    [-50, -40, 110, 1.4], [20, -34, 96, 2.5], [-10, -24, 80, 3.6]
+  ];
+  SpriteBank._ANAKENA_T5_ROCKS = [
+    [-390, -4, 12, 6], [-300, -2, 8, 4], [-210, -6, 10, 5], [-120, 0, 14, 7], [-30, -4, 8, 4],
+    [60, -2, 11, 5], [150, -6, 9, 4], [230, 0, 13, 6], [330, -3, 10, 5], [420, -2, 12, 6]
+  ];
+  // Capa 3: [xOffset, ancho, alto, tipo: 0 duna, 1 mata, 2 roca poro, 3 base de palmera]
+  SpriteBank._ANAKENA_FG_FEATURES = [
+    [20, 150, 20, 0], [210, 38, 16, 1], [290, 26, 14, 2], [360, 14, 34, 3],
+    [450, 170, 22, 0], [680, 40, 15, 1], [760, 30, 16, 2], [840, 14, 30, 3],
+    [920, 150, 18, 0], [1110, 34, 14, 1], [1180, 28, 13, 2]
+  ];
+
+  // =========================================================================
+  // Tablas estáticas precomputadas para Torres del Paine (0 allocaciones/frame)
+  // =========================================================================
+  SpriteBank._PAINE_HORIZON_Y = 258;
+  SpriteBank._PAINE_STEP = -2;
+  SpriteBank._PAINE_K = 0;
+  SpriteBank._PAINE_PAL = {};
+  SpriteBank._PAINE_GRADS = {
+    ctx: null, step: -2, sky: null, glow: null,
+    lakeSarmiento: null, lakeGrey: null, lakePehoe: null, lakeGold: null,
+    glacierIce: null, chasm: null
+  };
+  // Paleta dual [día patagónico limpio (0.00-0.65), luz dorada / alpenglow austral (0.65-1.00)]
+  SpriteBank._PAINE_PAL_DEF = {
+    skyTop: [[27, 92, 168], [32, 54, 108]],
+    skyMid: [[92, 163, 222], [102, 124, 174]],
+    skyHor: [[198, 228, 247], [242, 180, 130]],
+    cloudLit: [[250, 252, 255], [255, 224, 186]],
+    cloudShade: [[182, 204, 224], [154, 144, 166]],
+    lentLit: [[246, 250, 255], [254, 212, 166]],
+    lentMid: [[204, 220, 236], [198, 162, 150]],
+    lentShade: [[134, 158, 184], [116, 102, 126]],
+    cordilleraFar: [[112, 144, 182], [94, 100, 134]],
+    cordilleraMid: [[74, 98, 130], [64, 68, 94]],
+    snowFar: [[234, 244, 252], [248, 226, 204]],
+    snowMid: [[224, 236, 248], [242, 216, 194]],
+    snowBright: [[244, 249, 255], [252, 236, 220]],
+    valleyMist: [[154, 182, 208], [136, 138, 162]],
+    steppeBase: [[104, 110, 74], [84, 78, 60]],
+    wallShadow: [[54, 68, 98], [46, 52, 76]],
+    wallMid: [[98, 114, 142], [96, 94, 112]],
+    steppeHillDark: [[86, 92, 56], [68, 66, 48]],
+    steppeHillLit: [[124, 128, 76], [106, 98, 64]],
+    steppeBushDark: [[52, 62, 38], [40, 44, 34]],
+    steppeBushMid: [[78, 90, 52], [64, 68, 44]],
+    steppeTip: [[154, 148, 86], [156, 128, 78]],
+    guanacoCoat: [[158, 100, 56], [150, 90, 52]],
+    guanacoCoatLit: [[194, 134, 82], [188, 122, 74]],
+    guanacoBelly: [[236, 229, 216], [234, 216, 198]],
+    guanacoFace: [[64, 62, 66], [52, 48, 54]],
+    massifDeep: [[58, 74, 108], [48, 56, 82]],
+    massifMid: [[108, 122, 146], [116, 106, 118]],
+    foothillBrown: [[76, 68, 66], [62, 52, 56]],
+    foothillDark: [[46, 50, 60], [34, 36, 46]],
+    sarmDeep: [[18, 106, 152], [24, 86, 128]],
+    sarmMid: [[24, 142, 178], [38, 118, 152]],
+    sarmTurq: [[46, 176, 198], [62, 144, 166]],
+    sarmShoreStone: [[212, 208, 200], [198, 182, 168]],
+    waterGlint: [[214, 242, 250], [248, 216, 178]],
+    iceTop: [[240, 250, 255], [246, 240, 242]],
+    iceMid: [[176, 224, 244], [176, 204, 228]],
+    iceDeep: [[112, 176, 210], [112, 148, 182]],
+    iceCrevasse: [[94, 144, 180], [88, 120, 156]],
+    iceCliff: [[196, 238, 252], [202, 226, 242]],
+    greyWaterTop: [[182, 190, 186], [164, 164, 164]],
+    greyWaterMid: [[160, 170, 168], [142, 144, 146]],
+    greyWaterDeep: [[132, 144, 144], [114, 118, 124]],
+    lengaDark: [[24, 48, 26], [18, 36, 24]],
+    lengaMid: [[44, 78, 34], [38, 62, 30]],
+    lengaLit: [[76, 114, 42], [72, 92, 40]],
+    lengaTrunk: [[48, 36, 28], [38, 28, 24]],
+    cuernoGranite: [[192, 188, 178], [204, 178, 154]],
+    cuernoGraniteLit: [[224, 218, 204], [234, 198, 164]],
+    hornBlack: [[34, 38, 52], [28, 30, 44]],
+    pehoeHillGreen: [[118, 134, 58], [94, 102, 52]],
+    pehoeHillLit: [[154, 158, 74], [134, 126, 66]],
+    pehoeTop: [[98, 188, 184], [88, 166, 168]],
+    pehoeMid: [[74, 166, 168], [66, 144, 150]],
+    pehoeDeep: [[54, 136, 144], [48, 116, 128]],
+    trailSand: [[202, 190, 166], [188, 166, 142]],
+    silverWood: [[212, 214, 210], [198, 190, 184]],
+    goldRockShade: [[82, 86, 104], [68, 68, 86]],
+    goldRockLit: [[218, 168, 112], [236, 162, 96]],
+    goldSnow: [[248, 238, 224], [252, 228, 202]],
+    goldLakeTop: [[126, 156, 166], [118, 134, 148]],
+    goldLakeMid: [[96, 132, 146], [92, 112, 130]],
+    goldLakeDeep: [[76, 110, 126], [70, 90, 110]],
+    goldReflect: [[214, 172, 122], [228, 164, 104]],
+    slateReflect: [[74, 98, 112], [68, 82, 100]],
+    goldRipple: [[236, 212, 174], [248, 206, 158]],
+    isletDark: [[30, 38, 28], [22, 28, 24]],
+    towerShade: [[74, 84, 100], [64, 72, 90]],
+    towerMid: [[118, 126, 138], [104, 110, 126]],
+    alpenglowFire: [[234, 114, 54], [244, 102, 42]],
+    alpenglowGold: [[252, 182, 96], [254, 168, 76]],
+    talusGrey: [[134, 126, 118], [118, 108, 104]],
+    cliffDark: [[48, 44, 44], [38, 34, 38]],
+    graniteLight: [[188, 184, 178], [186, 168, 156]],
+    graniteMid: [[142, 138, 136], [132, 120, 118]],
+    graniteShadow: [[72, 74, 82], [58, 56, 66]],
+    shoreMid: [[96, 98, 102], [82, 80, 86]],
+    shoreBase: [[74, 78, 84], [60, 60, 68]]
+  };
+
+  // Capa 0: nubes cúmulo [x, y, escala, índice de forma] y lenticulares [x, y, rx, ry]
+  SpriteBank._PAINE_CLOUDS = [
+    [90, 66, 1.05, 0], [420, 112, 0.82, 1], [760, 56, 1.18, 2], [1080, 104, 0.88, 1], [1340, 72, 1.02, 0]
+  ];
+  SpriteBank._PAINE_CLOUD_PUFFS = [
+    [[-64, 6, 22], [-30, -6, 28], [4, -14, 34], [40, -4, 28], [68, 6, 22], [2, 8, 32]],
+    [[-42, 4, 18], [-8, -8, 25], [26, -2, 22], [50, 6, 16], [4, 6, 22]],
+    [[-82, 6, 20], [-48, -4, 26], [-12, -14, 32], [26, -16, 34], [62, -4, 26], [88, 6, 20], [8, 8, 34]]
+  ];
+  SpriteBank._PAINE_LENTICULARS = [
+    [220, 88, 108, 14], [610, 74, 132, 16], [960, 96, 116, 14], [1320, 68, 142, 17]
+  ];
+
+  // Capa 1: Cordillera Patagónica continua teselable (periodo 1600, perfiles orgánicos multi-vértice)
+  SpriteBank._PAINE_FAR_CORDILLERA = [
+    [0, 0], [0, -56], [56, -86], [112, -118], [168, -104], [228, -148], [284, -124], [346, -164],
+    [408, -134], [472, -102], [536, -138], [596, -172], [656, -142], [724, -112], [790, -86],
+    [860, -128], [924, -162], [986, -136], [1048, -110], [1114, -154], [1178, -176], [1242, -146],
+    [1308, -118], [1374, -142], [1442, -106], [1518, -78], [1600, -56], [1600, 0]
+  ];
+  SpriteBank._PAINE_FAR_SNOWS = [
+    [[188, -118], [228, -148], [264, -126], [244, -110], [218, -122]],
+    [[308, -134], [346, -164], [388, -138], [362, -122], [336, -136]],
+    [[558, -144], [596, -172], [636, -146], [612, -128], [584, -142]],
+    [[886, -138], [924, -162], [966, -140], [942, -124], [912, -136]],
+    [[1136, -148], [1178, -176], [1222, -150], [1196, -130], [1166, -144]]
+  ];
+  SpriteBank._PAINE_MID_CORDILLERA = [
+    [0, 0], [0, -48], [84, -76], [168, -102], [254, -82], [344, -114], [438, -88], [528, -64],
+    [624, -96], [718, -118], [812, -84], [912, -62], [1008, -98], [1106, -120], [1204, -86],
+    [1302, -72], [1402, -94], [1504, -68], [1600, -48], [1600, 0]
+  ];
+  SpriteBank._PAINE_MID_SNOWS = [
+    [[302, -94], [344, -114], [386, -96], [358, -84]],
+    [[678, -102], [718, -118], [762, -96], [734, -86]],
+    [[1064, -104], [1106, -120], [1152, -98], [1124, -88]]
+  ];
+
+  // Tramo 1 — Estepa y Manada de Guanacos (ref. 5_4.jpg)
+  SpriteBank._PAINE_T1_WALL_DARK = [
+    [-316, 20], [-286, -42], [-248, -96], [-204, -144], [-162, -176], [-126, -162], [-86, -214],
+    [-46, -196], [-6, -242], [32, -216], [72, -238], [104, -192], [142, -222], [186, -248],
+    [234, -268], [282, -252], [318, -218], [318, 20]
+  ];
+  SpriteBank._PAINE_T1_WALL_LIT = [
+    [-254, 10], [-204, -144], [-162, -176], [-126, -162], [-86, -214], [-58, -172],
+    [-36, -138], [-6, -242], [22, -184], [72, -238], [94, -168], [142, -222], [168, -156],
+    [234, -268], [254, -186], [282, -118], [282, 10]
+  ];
+  SpriteBank._PAINE_T1_SNOW_CHUTES = [
+    [[-262, -62], [-212, -136], [-162, -176], [-146, -162], [-194, -114], [-228, -56]],
+    [[-122, -124], [-86, -214], [-70, -196], [-94, -118]],
+    [[-28, -136], [-6, -242], [14, -204], [-8, -128]],
+    [[118, -128], [142, -222], [162, -188], [136, -116]],
+    [[192, -186], [234, -268], [268, -244], [218, -168]]
+  ];
+  SpriteBank._PAINE_T1_HILL_BACK = [
+    [-318, 128], [-228, 146], [-126, 134], [-24, 118], [86, 108], [194, 116], [318, 102]
+  ];
+  SpriteBank._PAINE_T1_HILL_FRONT = [
+    [-318, 104], [-212, 112], [-102, 98], [8, 92], [116, 94], [222, 86], [318, 78]
+  ];
+  SpriteBank._PAINE_T1_BUSHES = [
+    [-264, -76, 36, 14], [-196, -82, 32, 13], [-124, -68, 38, 15], [-38, -72, 34, 14],
+    [46, -66, 40, 15], [132, -70, 36, 14], [228, -60, 38, 14], [-238, -28, 42, 16],
+    [-82, -24, 44, 16], [104, -26, 42, 15], [248, -24, 40, 14]
+  ];
+  // [x, y, escala, dirección, pose (0 pastando, 1 alerta, 2 centinela)]
+  SpriteBank._PAINE_T1_GUANACOS = [
+    [-128, -42, 0.96, -1, 0],
+    [-86, -34, 1.04, -1, 0],
+    [-54, -22, 1.08, -1, 1],
+    [22, -46, 0.98, -1, 0],
+    [68, -36, 1.04, -1, 0],
+    [164, -44, 1.02, -1, 0],
+    [138, -94, 0.82, 1, 2]
+  ];
+
+  // Tramo 2 — Lago Sarmiento, Paine Grande y Tres Torres (ref. 7_3.jpg)
+  SpriteBank._PAINE_T2_PAINE_GRANDE = [
+    [-312, 22], [-274, -56], [-238, -112], [-194, -138], [-148, -172], [-108, -206], [-72, -184],
+    [-34, -158], [4, -124], [34, -84], [68, 22]
+  ];
+  SpriteBank._PAINE_T2_PAINE_GLACIER = [
+    [-198, -126], [-152, -168], [-108, -206], [-80, -182], [-48, -136], [-24, -106],
+    [-54, -104], [-96, -134], [-134, -122], [-164, -96]
+  ];
+  SpriteBank._PAINE_T2_PAINE_SHADE = [
+    [-254, -44], [-198, -126], [-154, -92], [-112, -118], [-74, -82], [-28, -96], [18, -56], [42, 12], [-254, 12]
+  ];
+  SpriteBank._PAINE_T2_TOWERS_BASE = [
+    [8, 18], [26, -142], [44, -172], [58, -154], [64, -112], [74, -152], [90, -146], [96, -108],
+    [110, -142], [134, -138], [154, -128], [182, -136], [218, -108], [254, -66], [298, -82], [318, 18]
+  ];
+  SpriteBank._PAINE_T2_TOWERS_LIT = [
+    [[28, -134], [44, -172], [54, -152], [56, -78], [32, -74]],
+    [[76, -148], [88, -144], [92, -84], [74, -82]],
+    [[114, -138], [134, -138], [142, -92], [116, -88]]
+  ];
+  SpriteBank._PAINE_T2_TOWERS_SNOW = [
+    [16, -68], [64, -94], [108, -86], [148, -76], [184, -88], [164, -52], [94, -46], [34, -42]
+  ];
+  SpriteBank._PAINE_T2_FOOTHILLS = [
+    [-318, 36], [-212, 48], [-108, 42], [-22, 58], [76, 44], [174, 52], [266, 46], [318, 34]
+  ];
+  SpriteBank._PAINE_T2_RIPPLES = [
+    [-254, -26, 56], [-146, -20, 68], [-38, -28, 72], [86, -22, 62], [198, -26, 54],
+    [-212, -14, 48], [-74, -12, 64], [52, -14, 56], [164, -12, 48]
+  ];
+  SpriteBank._PAINE_T2_SHORE_BUSH = [
+    [-318, 18], [-224, 24], [-134, 16], [-32, 22], [68, 18], [174, 24], [264, 16], [318, 20]
+  ];
+
+  // Tramo 3 — Glaciar Grey y Bosque de Lengas (ref. 6_4.jpg)
+  SpriteBank._PAINE_T3_SLOPE_RIGHT = [
+    [-68, 22], [-34, -82], [18, -132], [84, -182], [162, -238], [244, -286], [318, -304], [318, 22]
+  ];
+  SpriteBank._PAINE_T3_SLOPE_RIGHT_DARK = [
+    [-46, -18], [6, -98], [58, -128], [116, -148], [186, -186], [264, -228], [318, -242], [318, 20], [-46, 20]
+  ];
+  // Lengua glaciar en coordenadas absolutas Y (para alinear con g.glacierIce)
+  SpriteBank._PAINE_T3_GLACIER_TONGUE = [
+    [-318, 212], [-192, 222], [-116, 246], [-72, 274], [-24, 302], [14, 342],
+    [-98, 346], [-196, 336], [-318, 308]
+  ];
+  SpriteBank._PAINE_T3_CREVASSES = [
+    [-278, -214, 54, 8], [-216, -202, 58, 10], [-254, -186, 62, 10], [-172, -178, 66, 12],
+    [-218, -162, 64, 10], [-136, -152, 68, 12], [-164, -136, 72, 10], [-98, -124, 62, 10],
+    [-124, -112, 66, 8]
+  ];
+  SpriteBank._PAINE_T3_CALVING_WALL = [
+    [-108, 4], [-102, -18], [-82, -24], [-64, -14], [-42, -22], [-18, -16], [8, -20], [18, 4]
+  ];
+  SpriteBank._PAINE_T3_SLOPE_LEFT = [
+    [-318, 44], [-318, -158], [-254, -144], [-186, -114], [-126, -78], [-64, -46], [-14, -26], [-118, 44]
+  ];
+  // Témpanos flotando [x, y, ancho, alto]
+  SpriteBank._PAINE_T3_ICEBERGS = [
+    [66, -42, 34, 10],
+    [138, -44, 52, 24],
+    [-28, -56, 28, 12]
+  ];
+  SpriteBank._PAINE_T3_RIGHT_FRAME = [
+    [146, 0], [196, -54], [248, -104], [318, -142], [318, 0]
+  ];
+  // Lengas y ñires enmarcando la base [x, y, alto, escala]
+  SpriteBank._PAINE_T3_LENGAS = [
+    [-294, 4, 146, 1.05], [-242, 4, 134, 1.0], [-188, 4, 118, 0.94], [-136, 4, 92, 0.85],
+    [-82, 4, 68, 0.78], [26, 4, 96, 0.86], [96, 4, 66, 0.78], [164, 4, 68, 0.82],
+    [224, 4, 72, 0.84], [282, 4, 64, 0.80]
+  ];
+
+  // Tramo 4 — Los Cuernos del Paine y Lago Pehoé (ref. 2_4.jpg)
+  SpriteBank._PAINE_T4_BASE_MASSIF = [
+    [-292, 26], [-212, -46], [-138, -106], [-72, -164], [-18, -182], [28, -142],
+    [82, -146], [134, -124], [194, -114], [254, -76], [296, 26]
+  ];
+  SpriteBank._PAINE_T4_GRANITE_LEFT = [
+    [-124, -118], [-122, -168], [-82, -176], [-52, -188], [-22, -194], [-8, -168], [-2, -102], [-58, -124]
+  ];
+  SpriteBank._PAINE_T4_GRANITE_RIGHT = [
+    [14, -108], [18, -166], [42, -172], [68, -158], [76, -108], [42, -102]
+  ];
+  SpriteBank._PAINE_T4_GRANITE_FAR = [
+    [88, -102], [108, -138], [148, -132], [198, -124], [228, -94], [174, -86], [116, -88]
+  ];
+  // Crestas negras metamórficas coronando el granito claro
+  SpriteBank._PAINE_T4_HORN_CAP_1 = [
+    [-122, -168], [-104, -186], [-84, -192], [-66, -184], [-42, -204], [-28, -224], [-18, -208], [-14, -182],
+    [-44, -188], [-78, -176], [-116, -168]
+  ];
+  SpriteBank._PAINE_T4_HORN_CAP_2 = [
+    [18, -164], [32, -186], [48, -198], [62, -184], [74, -162], [52, -162], [32, -168]
+  ];
+  SpriteBank._PAINE_T4_HORN_CAP_3 = [
+    [98, -134], [122, -156], [144, -144], [178, -148], [208, -134], [224, -116], [184, -122], [132, -130]
+  ];
+  SpriteBank._PAINE_T4_SNOW_COL = [
+    [-4, -126], [14, -112], [58, -118], [94, -104], [74, -84], [26, -88], [-6, -98]
+  ];
+  SpriteBank._PAINE_T4_HILL_LEFT = [
+    [-318, 42], [-238, 56], [-152, 52], [-64, 38], [26, 26], [88, 12]
+  ];
+  SpriteBank._PAINE_T4_HILL_RIGHT = [
+    [22, 82], [96, 106], [176, 124], [248, 118], [318, 134]
+  ];
+  SpriteBank._PAINE_T4_RIPPLES = [
+    [-276, -54, 48], [-184, -42, 62], [-96, -58, 54], [-12, -46, 58], [64, -52, 42],
+    [-232, -26, 56], [-128, -22, 64], [-28, -28, 52]
+  ];
+  SpriteBank._PAINE_T4_SNAGS = [
+    [136, -68, 22, -3], [156, -74, 26, 4], [182, -78, 24, -2], [208, -82, 28, 5],
+    [234, -84, 24, -4], [262, -88, 30, 3], [286, -86, 22, -3]
+  ];
+
+  // Tramo 5 — Reflejo Dorado en Pehoé (ref. 4_4.jpg)
+  SpriteBank._PAINE_T5_MASSIF_BASE = [
+    [-316, 18], [-276, -76], [-232, -52], [-178, -98], [-118, -154], [-68, -182], [-28, -142],
+    [2, -168], [46, -138], [86, -172], [148, -176], [218, -142], [278, -76], [318, 18]
+  ];
+  SpriteBank._PAINE_T5_GOLD_FACES = [
+    [[-118, -154], [-82, -162], [-68, -182], [-46, -144], [-58, -68], [-108, -72]],
+    [[-18, -132], [2, -168], [26, -134], [18, -72], [-18, -76]],
+    [[82, -164], [132, -168], [164, -122], [118, -78], [74, -88]]
+  ];
+  SpriteBank._PAINE_T5_HORN_CAPS = [
+    [[-116, -154], [-96, -174], [-78, -172], [-68, -192], [-56, -174], [-52, -158], [-82, -162]],
+    [[-12, -154], [2, -176], [16, -158], [22, -148], [-10, -148]]
+  ];
+  SpriteBank._PAINE_T5_SNOW_BANDS = [
+    [[-294, -44], [-276, -76], [-248, -48], [-226, -24], [-264, -18]],
+    [[-46, -104], [-18, -82], [26, -96], [62, -62], [14, -46], [-32, -52]],
+    [[124, -144], [166, -158], [216, -126], [192, -88], [144, -92]]
+  ];
+  // Reflejos verticales suaves [x, y, w, h, esDorado]
+  SpriteBank._PAINE_T5_REFLECTIONS = [
+    [-112, -112, 34, 88, 0], [-82, -110, 28, 96, 1], [-52, -106, 22, 82, 0],
+    [-12, -108, 30, 88, 1], [24, -104, 24, 74, 0], [82, -112, 42, 92, 0],
+    [126, -108, 34, 86, 1], [164, -102, 32, 74, 0]
+  ];
+  SpriteBank._PAINE_T5_GLINTS = [
+    [-134, -96, 62], [-44, -84, 78], [56, -92, 66], [144, -78, 54],
+    [-98, -62, 86], [8, -54, 92], [114, -46, 68], [-64, -32, 96], [42, -24, 82]
+  ];
+  SpriteBank._PAINE_T5_ISLET_LEFT = [
+    [-318, 42], [-266, 48], [-204, 34], [-152, 16], [-118, 0]
+  ];
+  SpriteBank._PAINE_T5_ISLET_RIGHT = [
+    [68, 0], [116, 28], [186, 44], [256, 56], [318, 62]
+  ];
+
+  // Tramo 6 (Cierre hacia la mega bandera) — Base Las Torres y Alpenglow (refs. 1_4.jpg + 3_4.jpg)
+  SpriteBank._PAINE_T6_TORRE_SUR = [
+    [-142, 18], [-126, -124], [-108, -196], [-88, -238], [-68, -214], [-52, -142], [-42, 18]
+  ];
+  SpriteBank._PAINE_T6_TORRE_CENTRAL = [
+    [-46, 18], [-38, -122], [-18, -182], [0, -162], [18, -174], [36, -138], [46, 18]
+  ];
+  SpriteBank._PAINE_T6_TORRE_NORTE = [
+    [42, 18], [52, -112], [74, -164], [104, -158], [134, -166], [168, -148], [198, -114], [218, 18]
+  ];
+  // Cumbres encendidas en naranja-rojo fuego (alpenglow de ref. 3_4.jpg)
+  SpriteBank._PAINE_T6_ALPEN_SUR = [
+    [-112, -188], [-88, -238], [-68, -214], [-60, -166], [-96, -174]
+  ];
+  SpriteBank._PAINE_T6_ALPEN_SUR_HOT = [
+    [-102, -206], [-88, -238], [-72, -216], [-74, -190]
+  ];
+  SpriteBank._PAINE_T6_ALPEN_CENTRAL = [
+    [-26, -160], [-18, -182], [0, -162], [18, -174], [30, -148], [26, -112], [10, -142], [-18, -150]
+  ];
+  SpriteBank._PAINE_T6_ALPEN_CENTRAL_HOT = [
+    [[-24, -166], [-18, -182], [-6, -166], [-16, -152]],
+    [[6, -162], [18, -174], [26, -154], [14, -144]]
+  ];
+  SpriteBank._PAINE_T6_ALPEN_NORTE = [
+    [54, -118], [74, -164], [104, -158], [134, -166], [168, -148], [156, -104], [116, -108], [84, -98]
+  ];
+  SpriteBank._PAINE_T6_ALPEN_NORTE_HOT = [
+    [66, -142], [74, -164], [104, -158], [134, -166], [148, -146], [118, -124], [86, -126]
+  ];
+  SpriteBank._PAINE_T6_CIRQUE_SNOW = [
+    [-176, 18], [-128, -22], [-56, -34], [24, -28], [108, -36], [176, -12], [176, 18]
+  ];
+  SpriteBank._PAINE_T6_LEFT_TALUS = [
+    [-318, 48], [-318, -178], [-254, -142], [-182, -88], [-116, -42], [-64, -18], [-186, 48]
+  ];
+  SpriteBank._PAINE_T6_LEFT_SNOW = [
+    [-306, -142], [-256, -106], [-204, -64], [-172, -46], [-212, -52], [-268, -94]
+  ];
+  SpriteBank._PAINE_T6_RIGHT_CLIFF = [
+    [82, -62], [104, -154], [146, -198], [198, -242], [268, -264], [318, -258], [318, 42], [82, 42]
+  ];
+  SpriteBank._PAINE_T6_RIGHT_SCREE = [
+    [46, 42], [118, -34], [196, -98], [268, -144], [318, -162], [318, 42]
+  ];
+  // Bloques de granito en la morrena de Base Las Torres [x, y, rx, ry]
+  SpriteBank._PAINE_T6_MORAINE = [
+    [-276, 4, 46, 36], [-212, 4, 42, 32], [-146, 4, 52, 44], [-72, 4, 38, 28],
+    [18, 4, 40, 32], [82, 4, 48, 38], [154, 4, 54, 42], [228, 4, 46, 34], [286, 4, 42, 30]
+  ];
+
+  // Capa 3 (100% opaca): [xOffset, ancho, alto, tipo: 0 bloque granito, 1 mata estepa, 2 loma rocosa costera, 3 tocón plateado]
+  SpriteBank._PAINE_FG_FEATURES = [
+    [18, 52, 22, 0], [114, 36, 15, 1], [196, 134, 16, 2], [368, 38, 19, 0],
+    [442, 34, 14, 1], [516, 18, 24, 3], [584, 146, 18, 2], [768, 48, 21, 0],
+    [852, 38, 15, 1], [932, 128, 15, 2], [1096, 42, 18, 0], [1182, 36, 14, 1], [1252, 16, 22, 3]
+  ];
 
   SpriteBank.drawPeacockHD = function (...args) {
     return SpriteBank.prototype.drawPeacockHD.apply(this, args);
@@ -10858,6 +28027,93 @@
   global.Sprites.drawRelicHD = SpriteBank.drawRelicHD;
   global.Sprites.drawRelic3DViewerHD = SpriteBank.drawRelic3DViewerHD;
   global.Sprites.drawBiplaneBombHD = SpriteBank.drawBiplaneBombHD;
+  global.Sprites.drawVinaSeabirdFlockHD = SpriteBank.drawVinaSeabirdFlockHD;
+  global.Sprites.drawVinaCoastalPalmHD = SpriteBank.drawVinaCoastalPalmHD;
+  global.Sprites.drawVinaPacificHorizonHD = SpriteBank.drawVinaPacificHorizonHD;
+  global.Sprites.drawVinaCastilloWulffHD = SpriteBank.drawVinaCastilloWulffHD;
+  global.Sprites.drawVinaSheratonMiramarHD = SpriteBank.drawVinaSheratonMiramarHD;
+  global.Sprites.drawVinaPlayaMarinerosSignHD = SpriteBank.drawVinaPlayaMarinerosSignHD;
+  global.Sprites.drawVinaRelojDeFloresHD = SpriteBank.drawVinaRelojDeFloresHD;
+  global.Sprites.drawValpoCerrosAnfiteatroHD = SpriteBank.drawValpoCerrosAnfiteatroHD;
+  global.Sprites.drawValpoAscensorTradicionalHD = SpriteBank.drawValpoAscensorTradicionalHD;
+  global.Sprites.drawValpoAscensorMuralHD = SpriteBank.drawValpoAscensorMuralHD;
+  global.Sprites.drawVinaUrbanForegroundLayerHD = SpriteBank.drawVinaUrbanForegroundLayerHD;
+  global.Sprites.drawSanCristobalSkyHD = SpriteBank.drawSanCristobalSkyHD;
+  global.Sprites.drawSanCristobalAndesPanoramaHD = SpriteBank.drawSanCristobalAndesPanoramaHD;
+  global.Sprites.drawSanCristobalCitySlopeHD = SpriteBank.drawSanCristobalCitySlopeHD;
+  global.Sprites.getSanCristobalTelefericoGeometry = SpriteBank.getSanCristobalTelefericoGeometry;
+  global.Sprites.drawSanCristobalTelefericoHD = SpriteBank.drawSanCristobalTelefericoHD;
+  global.Sprites.drawSanCristobalChileMiradorHD = SpriteBank.drawSanCristobalChileMiradorHD;
+  global.Sprites.drawSanCristobalVirgenSantuarioHD = SpriteBank.drawSanCristobalVirgenSantuarioHD;
+  global.Sprites.drawSanCristobalParkForegroundHD = SpriteBank.drawSanCristobalParkForegroundHD;
+  global.Sprites.drawLastarriaChileFlag = SpriteBank.drawLastarriaChileFlag;
+  global.Sprites.drawLastarriaBellavistaSkyHD = SpriteBank.drawLastarriaBellavistaSkyHD;
+  global.Sprites.drawLastarriaBellavistaHorizonHD = SpriteBank.drawLastarriaBellavistaHorizonHD;
+  global.Sprites.drawLastarriaNeoclassicPorticoHD = SpriteBank.drawLastarriaNeoclassicPorticoHD;
+  global.Sprites.drawLastarriaPedestrianBalconiesHD = SpriteBank.drawLastarriaPedestrianBalconiesHD;
+  global.Sprites.drawLastarriaIvyBuildingHD = SpriteBank.drawLastarriaIvyBuildingHD;
+  global.Sprites.drawLastarriaRedTudorMansionHD = SpriteBank.drawLastarriaRedTudorMansionHD;
+  global.Sprites.drawBellavistaRestobarAlleyHD = SpriteBank.drawBellavistaRestobarAlleyHD;
+  global.Sprites.drawBellavistaBotanicalMuralHD = SpriteBank.drawBellavistaBotanicalMuralHD;
+  global.Sprites.drawBellavistaOtroSitioJamminHD = SpriteBank.drawBellavistaOtroSitioJamminHD;
+  global.Sprites.drawBellavistaYellowHouseSlideHD = SpriteBank.drawBellavistaYellowHouseSlideHD;
+  global.Sprites.drawLastarriaBellavistaStreetForegroundHD = SpriteBank.drawLastarriaBellavistaStreetForegroundHD;
+  global.Sprites.drawCostaneraAndesSkyHD = SpriteBank.drawCostaneraAndesSkyHD;
+  global.Sprites.drawCostaneraAndesHorizonHD = SpriteBank.drawCostaneraAndesHorizonHD;
+  global.Sprites.drawCostaneraSanhattanMapochoHD = SpriteBank.drawCostaneraSanhattanMapochoHD;
+  global.Sprites.drawCostaneraTowerLightShowHD = SpriteBank.drawCostaneraTowerLightShowHD;
+  global.Sprites.drawCostaneraAmberCityPinkAndesHD = SpriteBank.drawCostaneraAmberCityPinkAndesHD;
+  global.Sprites.drawCostaneraMoonlitSilverAndesHD = SpriteBank.drawCostaneraMoonlitSilverAndesHD;
+  global.Sprites.drawCostaneraSupermoonAndesHD = SpriteBank.drawCostaneraSupermoonAndesHD;
+  global.Sprites.drawCostaneraStarryHighAndesHD = SpriteBank.drawCostaneraStarryHighAndesHD;
+  global.Sprites.drawCostaneraAndesForegroundHD = SpriteBank.drawCostaneraAndesForegroundHD;
+  global.Sprites.drawPlazaMonedaStarPath = SpriteBank.drawPlazaMonedaStarPath;
+  global.Sprites.drawPlazaMonedaChileFlagHD = SpriteBank.drawPlazaMonedaChileFlagHD;
+  global.Sprites.drawPlazaMonedaSkyHD = SpriteBank.drawPlazaMonedaSkyHD;
+  global.Sprites.drawPlazaMonedaHorizonHD = SpriteBank.drawPlazaMonedaHorizonHD;
+  global.Sprites.drawPlazaArmasPalmHD = SpriteBank.drawPlazaArmasPalmHD;
+  global.Sprites.drawPlazaArmasStgoPortalesHD = SpriteBank.drawPlazaArmasStgoPortalesHD;
+  global.Sprites.drawPlazaCatedralCorreoHD = SpriteBank.drawPlazaCatedralCorreoHD;
+  global.Sprites.drawPlazaConsistorialBolsaHD = SpriteBank.drawPlazaConsistorialBolsaHD;
+  global.Sprites.drawPlazaLaMonedaCivicHD = SpriteBank.drawPlazaLaMonedaCivicHD;
+  global.Sprites.drawPlazaBicentenarioEntelHD = SpriteBank.drawPlazaBicentenarioEntelHD;
+  global.Sprites.drawPlazaMonedaForegroundHD = SpriteBank.drawPlazaMonedaForegroundHD;
+  global.Sprites.drawValleLunaSkyHD = SpriteBank.drawValleLunaSkyHD;
+  global.Sprites.drawValleLunaAndesLicancaburHD = SpriteBank.drawValleLunaAndesLicancaburHD;
+  global.Sprites.drawValleLunaTresMariasHD = SpriteBank.drawValleLunaTresMariasHD;
+  global.Sprites.drawValleLunaSaltCanyonHD = SpriteBank.drawValleLunaSaltCanyonHD;
+  global.Sprites.drawValleLunaAnfiteatroHD = SpriteBank.drawValleLunaAnfiteatroHD;
+  global.Sprites.drawValleLunaDunaMayorHD = SpriteBank.drawValleLunaDunaMayorHD;
+  global.Sprites.drawValleLunaMiradorAlpenglowHD = SpriteBank.drawValleLunaMiradorAlpenglowHD;
+  global.Sprites.drawValleLunaPinnacleMilkyWayHD = SpriteBank.drawValleLunaPinnacleMilkyWayHD;
+  global.Sprites.drawValleLunaForegroundHD = SpriteBank.drawValleLunaForegroundHD;
+  global.Sprites.drawTatioSkyHD = SpriteBank.drawTatioSkyHD;
+  global.Sprites.drawTatioCordilleraHD = SpriteBank.drawTatioCordilleraHD;
+  global.Sprites.drawTatioOrganicPlumeHD = SpriteBank.drawTatioOrganicPlumeHD;
+  global.Sprites.drawTatioDawnFieldHD = SpriteBank.drawTatioDawnFieldHD;
+  global.Sprites.drawTatioBacklitPlumesHD = SpriteBank.drawTatioBacklitPlumesHD;
+  global.Sprites.drawTatioGiantFumaroleHD = SpriteBank.drawTatioGiantFumaroleHD;
+  global.Sprites.drawTatioMineralBasinHD = SpriteBank.drawTatioMineralBasinHD;
+  global.Sprites.drawTatioTurquoisePoolHD = SpriteBank.drawTatioTurquoisePoolHD;
+  global.Sprites.drawTatioGeyserEruptionHD = SpriteBank.drawTatioGeyserEruptionHD;
+  global.Sprites.drawTatioForegroundHD = SpriteBank.drawTatioForegroundHD;
+  global.Sprites.drawAnakenaSkyHD = SpriteBank.drawAnakenaSkyHD;
+  global.Sprites.drawAnakenaOceanCapesHD = SpriteBank.drawAnakenaOceanCapesHD;
+  global.Sprites.drawAnakenaDunasPalmerasHD = SpriteBank.drawAnakenaDunasPalmerasHD;
+  global.Sprites.drawAnakenaOrillaCoralinaHD = SpriteBank.drawAnakenaOrillaCoralinaHD;
+  global.Sprites.drawAnakenaBahiaMediaLunaHD = SpriteBank.drawAnakenaBahiaMediaLunaHD;
+  global.Sprites.drawAnakenaAhuNauNauHD = SpriteBank.drawAnakenaAhuNauNauHD;
+  global.Sprites.drawAnakenaOcasoBahiaHD = SpriteBank.drawAnakenaOcasoBahiaHD;
+  global.Sprites.drawAnakenaForegroundHD = SpriteBank.drawAnakenaForegroundHD;
+  global.Sprites.drawPaineSkyHD = SpriteBank.drawPaineSkyHD;
+  global.Sprites.drawPaineCordilleraHD = SpriteBank.drawPaineCordilleraHD;
+  global.Sprites.drawPaineEstepaGuanacosHD = SpriteBank.drawPaineEstepaGuanacosHD;
+  global.Sprites.drawPaineLagoSarmientoHD = SpriteBank.drawPaineLagoSarmientoHD;
+  global.Sprites.drawPaineGlaciarGreyHD = SpriteBank.drawPaineGlaciarGreyHD;
+  global.Sprites.drawPaineCuernosPehoeHD = SpriteBank.drawPaineCuernosPehoeHD;
+  global.Sprites.drawPaineReflejoPehoeHD = SpriteBank.drawPaineReflejoPehoeHD;
+  global.Sprites.drawPaineBaseTorresAlpenglowHD = SpriteBank.drawPaineBaseTorresAlpenglowHD;
+  global.Sprites.drawPaineForegroundHD = SpriteBank.drawPaineForegroundHD;
   global.Sprites.drawCollectibleHD = function (...args) {
     return SpriteBank.prototype.drawCollectibleHD.apply(SpriteBank.prototype, args);
   };

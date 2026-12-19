@@ -101,6 +101,7 @@
       this.game = game;
       InputManager.activeInstance = this;
       this.heldCodes = new Set();
+      this.escapePausePulseHeld = false;
       this.touchState = {
         left: false,
         right: false,
@@ -450,7 +451,20 @@
         game.sound.init();
         game.sound.resume();
         const rawCode = e.code || '';
-        const code = rawCode === '' && e.key === ' ' ? 'Space' : rawCode;
+        const isKeyQ =
+          rawCode === 'KeyQ' ||
+          (typeof e.key === 'string' && (e.key === 'q' || e.key === 'Q'));
+        const isKeyEscape =
+          rawCode === 'Escape' ||
+          (typeof e.key === 'string' && (e.key === 'Escape' || e.key === 'Esc'));
+        const code =
+          rawCode === '' && e.key === ' '
+            ? 'Space'
+            : rawCode === '' && isKeyEscape
+              ? 'Escape'
+              : rawCode === '' && isKeyQ
+                ? 'KeyQ'
+                : rawCode;
 
         // Captura exclusiva en estado "Esperando tecla..." del submenú CONTROLES
         if (game.state === 'settings' && game.settingsSubmenu === 'controls' && game.awaitingKeyAction) {
@@ -480,7 +494,29 @@
         }
 
         const isConfirm = code === 'Enter' || code === 'Space';
-        const isBackOrQuit = code === 'Backspace' || code === 'KeyQ';
+        const isBackOrQuit = code === 'Backspace' || code === 'KeyQ' || isKeyQ;
+        const inLevelCompletionFlow = Boolean(
+          game.state === 'map'
+            ? game.mapScreen &&
+                typeof game.mapScreen.isInputLocked === 'function' &&
+                game.mapScreen.isInputLocked()
+            : (typeof game.isLevelCompletionSequenceActive === 'function' &&
+                game.isLevelCompletionSequenceActive()) ||
+                game.goalCelebrationActive ||
+                game.state === 'level_cinematic' ||
+                game.state === 'level_clear' ||
+                game.state === 'secret_exit' ||
+                game.state === 'cheat_iris'
+        );
+
+        // Regla estricta: durante cualquier fase de finalización de nivel o transición, Q es no-op total
+        if (isKeyQ && inLevelCompletionFlow) {
+          e.preventDefault();
+          this.heldCodes.delete('KeyQ');
+          this.state.tinaUltimatePressed = false;
+          this.state.tinaUltimate = false;
+          return;
+        }
 
         // 0. Portada Inicial de Un Toque (cualquier tecla excepto F11 y modificadores solos)
         if (game.state === 'splash') {
@@ -618,8 +654,33 @@
           return;
         }
 
-        // 3. Mapa General (Overworld): Flechas + ENTER/Espacio + ESC/Backspace/Q
+        // 3. Mapa General (Overworld): Flechas + ENTER/Espacio + ESC (salir) / Q (retrocede hasta Vista Mundi)
         if (game.state === 'map') {
+          if (game.mapScreen && game.mapScreen.exitConfirmOpen) {
+            e.preventDefault();
+            if (!e.repeat) {
+              if (
+                code === 'ArrowLeft' ||
+                code === 'ArrowRight' ||
+                code === 'ArrowUp' ||
+                code === 'ArrowDown' ||
+                code === 'KeyA' ||
+                code === 'KeyD'
+              ) {
+                game.mapScreen.moveExitConfirmCursor();
+              } else if (isConfirm) {
+                if (game.mapScreen.exitConfirmCursor === 1) {
+                  game.mapScreen.confirmExitToMenu();
+                } else {
+                  game.mapScreen.cancelExitConfirm();
+                }
+              } else if (code === 'Escape' || code === 'KeyQ' || isBackOrQuit) {
+                game.mapScreen.cancelExitConfirm();
+              }
+            }
+            return;
+          }
+
           if (game.mapScreen && game.mapScreen.resetConfirmOpen) {
             if (!e.repeat) {
               if (code === 'ArrowLeft' || code === 'ArrowRight') {
@@ -645,8 +706,12 @@
           if (!e.repeat) {
             if (isConfirm) {
               game.mapScreen.confirm();
-            } else if (code === 'Escape' || isBackOrQuit) {
-              game.mapScreen.back();
+            } else if (code === 'KeyQ' || isKeyQ) {
+              e.preventDefault();
+              game.mapScreen.back({ allowExitToMenu: false });
+            } else if (code === 'Escape' || code === 'Backspace') {
+              e.preventDefault();
+              game.mapScreen.back({ allowExitToMenu: code === 'Escape' });
             }
           }
           return;
@@ -724,9 +789,36 @@
           return;
         }
 
-        // 5. Pausa
+        // 5. Pausa (Q retrocede un paso y NUNCA sale al menú; doble Escape abre confirmación con No por defecto)
         if (game.state === 'paused') {
           if (e.repeat) return;
+          if (game.pauseExitConfirmOpen) {
+            e.preventDefault();
+            if (
+              code === 'ArrowLeft' ||
+              code === 'ArrowRight' ||
+              code === 'ArrowUp' ||
+              code === 'ArrowDown' ||
+              code === 'KeyA' ||
+              code === 'KeyD'
+            ) {
+              if (typeof game.movePauseExitConfirmCursor === 'function') {
+                game.movePauseExitConfirmCursor(
+                  code === 'ArrowLeft' || code === 'ArrowUp' || code === 'KeyA' ? -1 : 1
+                );
+              }
+            } else if (isConfirm) {
+              if (typeof game.confirmPauseExitChoice === 'function') {
+                game.confirmPauseExitChoice();
+              }
+            } else if (code === 'Escape' || code === 'KeyQ' || isBackOrQuit) {
+              if (typeof game.cancelPauseExitConfirm === 'function') {
+                game.cancelPauseExitConfirm();
+              }
+            }
+            return;
+          }
+
           if (
             !e.ctrlKey &&
             !e.metaKey &&
@@ -736,7 +828,23 @@
           ) {
             return;
           }
-          if (code === 'KeyP' || code === 'Escape' || isConfirm) {
+          if (code === 'KeyQ' || isBackOrQuit) {
+            e.preventDefault();
+            if (typeof game.handlePauseBackStep === 'function') {
+              game.handlePauseBackStep();
+            } else if (typeof game.resumeGame === 'function') {
+              game.resumeGame();
+            }
+          } else if (code === 'Escape') {
+            e.preventDefault();
+            if (!this.escapePausePulseHeld) {
+              if (typeof game.handlePauseEscapeKey === 'function') {
+                game.handlePauseEscapeKey();
+              } else if (typeof game.openPauseExitConfirm === 'function') {
+                game.openPauseExitConfirm();
+              }
+            }
+          } else if (code === 'KeyP' || isConfirm) {
             if (typeof game.resumeGame === 'function') game.resumeGame();
             else {
               game.state = 'playing';
@@ -746,35 +854,35 @@
             if (game.sound && typeof game.sound.resumeMusic === 'function') game.sound.resumeMusic();
             game.loadLevel(game.levelIndex);
             game.state = 'playing';
-          } else if (code === 'KeyV') {
+          } else if (code === 'KeyW') {
             if (typeof game.returnToLastPlayedMap === 'function') {
               game.returnToLastPlayedMap();
             }
-          } else if (isBackOrQuit) {
-            game.returnToMenu(true);
           }
           return;
         }
 
-        // 6. Resumen de Nivel Completado (ENTER/ESPACIO completan conteo o vuelven al Submapa; ESC/Q al menú)
+        // 6. Resumen de Nivel Completado (únicamente ESPACIO avanza al Submapa; ESC/Q/Backspace desactivados)
         if (game.state === 'level_clear') {
+          if (code === 'Escape' || isKeyEscape || code === 'Backspace' || isKeyQ) {
+            e.preventDefault();
+            return;
+          }
           if (e.repeat) return;
-          if (isConfirm) {
+          const isSpaceAdvance = code === 'Space' || e.key === ' ';
+          if (isSpaceAdvance) {
+            e.preventDefault();
             if (typeof game.confirmLevelClear === 'function') {
               game.confirmLevelClear();
             } else {
               game.nextLevel();
             }
-          } else if (code === 'Escape' || isBackOrQuit) {
-            game.returnToMenu(true);
           }
           return;
         }
-
-        // 7. Cinemática de Fin de Nivel: Backspace / Q permiten salir limpiamente al menú
-        if (game.state === 'level_cinematic') {
-          if (!e.repeat && isBackOrQuit) {
-            game.returnToMenu(true);
+        if (game.state === 'level_cinematic' || game.state === 'secret_exit' || game.state === 'cheat_iris') {
+          if (isKeyQ) {
+            e.preventDefault();
           }
           return;
         }
@@ -876,6 +984,10 @@
           const pauseBlockedByCustomBind =
             code !== 'Escape' && this.isCodeBoundInControlScheme(code);
           if ((code === 'Escape' || isBackOrQuit) && !pauseBlockedByCustomBind && !e.repeat) {
+            e.preventDefault();
+            if (code === 'Escape') {
+              this.escapePausePulseHeld = true;
+            }
             if (typeof game.pauseGame === 'function') {
               game.pauseGame();
             } else {
@@ -922,8 +1034,39 @@
 
       window.addEventListener('keyup', (e) => {
         const rawCode = e.code || '';
-        const code = rawCode === '' && e.key === ' ' ? 'Space' : rawCode;
+        const isKeyQUp =
+          rawCode === 'KeyQ' ||
+          (typeof e.key === 'string' && (e.key === 'q' || e.key === 'Q'));
+        const isKeyEscUp =
+          rawCode === 'Escape' ||
+          (typeof e.key === 'string' && (e.key === 'Escape' || e.key === 'Esc'));
+        const code =
+          rawCode === '' && e.key === ' '
+            ? 'Space'
+            : rawCode === '' && isKeyEscUp
+              ? 'Escape'
+              : rawCode === '' && isKeyQUp
+                ? 'KeyQ'
+                : rawCode;
         if (code) this.heldCodes.delete(code);
+        if (isKeyQUp) this.heldCodes.delete('KeyQ');
+        if (code === 'Escape' || isKeyEscUp) this.escapePausePulseHeld = false;
+
+        if (
+          isKeyQUp &&
+          this.game &&
+          ((typeof this.game.isLevelCompletionSequenceActive === 'function' &&
+            this.game.isLevelCompletionSequenceActive()) ||
+            this.game.goalCelebrationActive ||
+            this.game.state === 'level_cinematic' ||
+            this.game.state === 'level_clear' ||
+            this.game.state === 'secret_exit' ||
+            this.game.state === 'cheat_iris')
+        ) {
+          this.state.tinaUltimatePressed = false;
+          this.state.tinaUltimate = false;
+          return;
+        }
 
         if (this.game && this.game.state === 'playing') {
           if (this.game.isAbductedByCheat) {
@@ -955,6 +1098,7 @@
       });
 
       window.addEventListener('blur', () => {
+        this.escapePausePulseHeld = false;
         this.clearTransient();
       });
 

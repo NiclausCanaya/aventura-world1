@@ -12,7 +12,7 @@
   const LOGICAL_W = 960;
   const LOGICAL_H = 540;
   const RENDER_SCALE = 2; // 1920x1080 Nativo HD (DPR 2x)
-  const GAME_VERSION = 'v3.9';
+  const GAME_VERSION = 'v3.9c';
   const ARCADE_BOARD_KEY = 'aventura_arcade_leaderboard_v1';
   const ARCADE_TOP_LIMIT = 5;
   const DEFAULT_TIME_LIMIT = 210;
@@ -46,6 +46,9 @@
       this.slotModalIntent = 'play';
       this.deleteConfirmSlot = null;
       this.deleteConfirmCursor = 1;
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0; // 0: 'No' (por defecto), 1: 'Sí'
+      this.lastPauseToggleMs = -1000;
 
       // Selección de líder del grupo: 'nico' | 'andrea'
       this.selectedCharacter = 'nico';
@@ -153,6 +156,21 @@
       this.pendingCityUnlock = null;
       this.pendingContinentUnlock = null;
       this.pendingSecretUnlock = null;
+      this.lastClearedWasFirstClear = false;
+      this.newlyUnlockedZoneIndex = null;
+      this.zoneClearPersistedThisRun = false;
+      this.goalCelebrationActive = false;
+      this.cinematicPartyHidden = false;
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0;
+      if (this.inputManager) this.inputManager.escapePausePulseHeld = false;
+      this.goalCelebrationTimer = 0;
+      this.goalCelebrationDuration = 1.55;
+      this.goalCelebrationSecondBurstDone = false;
+      this.goalCelebrationFlagLoweredDone = false;
+      if (this.sprites && typeof this.sprites.setGoalArrivalState === 'function') {
+        this.sprites.setGoalArrivalState(null);
+      }
       this.cheatLoadTime = 0;
       this.cheatSpawnX = null;
       this.cheatIrisTimer = 0;
@@ -265,6 +283,8 @@
       this.guasoDancers = [];
       this.swarmFrigates = [];
       this.isFrigateSwarm = false;
+      this.isChileSwarm = false;
+      this.chileSwarmKind = null;
       this.autoScrollSpeed = 0;
       this.constantWindX = 0;
       this.hasSandPhysics = false;
@@ -286,6 +306,9 @@
 
       this.lastTimestamp = performance.now();
       this.globalAnimTime = 0;
+      this.bgLoopIntervalId = null;
+      this.bgLoopIntervalMs = 25; // Respaldo activo en segundo plano (40 Hz) cuando document.hidden === true
+      this.autoPauseOnBlur = false;
 
       // Mapa General (Overworld) + progreso por ranura
       global.WorldProgress.load();
@@ -298,6 +321,7 @@
       this.setupAudioButton();
       this.setupSettingsModal();
       this.setupSplashOverlay();
+      this.setupBackgroundExecution();
       this.ensureSessionRelicSpots();
       this.syncControlHintsUI();
       this.render();
@@ -586,10 +610,6 @@
     enterMenuFromSplash() {
       if (this.state !== 'splash' || this._splashDismissed) return;
       this._splashDismissed = true;
-      this.state = 'menu';
-      this.menuDemoTimer = 0;
-      this.menuDemoSkillTriggered = false;
-      this.menuDemoParticles = new global.Entities.ParticleSystem();
 
       if (this.sound) {
         this.sound.init();
@@ -617,13 +637,16 @@
         } else if (typeof this.sound.playMenuConfirmChord === 'function') {
           this.sound.playMenuConfirmChord(false);
         }
-
-        if (typeof this.sound.playMenuMusic === 'function') {
-          this.sound.playMenuMusic('zen');
-        }
       }
 
       this.hideSplashOverlay();
+      this.state = 'menu';
+      this.menuDemoTimer = 0;
+      this.menuDemoSkillTriggered = false;
+      this.menuDemoParticles = new global.Entities.ParticleSystem();
+      if (this.sound && typeof this.sound.playMenuMusic === 'function') {
+        this.sound.playMenuMusic('zen');
+      }
     }
 
     setupAudioButton() {
@@ -1482,7 +1505,9 @@
       const swarmDanger =
         this.swarmAlertTimer > 0 ||
         (this.swarmPigeons && this.swarmPigeons.length > 0) ||
-        (this.swarmHorneros && this.swarmHorneros.length > 0);
+        (this.swarmHorneros && this.swarmHorneros.length > 0) ||
+        (this.swarmCormorants && this.swarmCormorants.length > 0) ||
+        (this.swarmFrigates && this.swarmFrigates.length > 0);
       const tinaReady = this.tina && this.tina.growlCooldown <= 0;
       const leaderSkillReady = this.player.abilityCooldown <= 0;
 
@@ -1508,6 +1533,14 @@
     }
 
     handleCanvasPointerMove(cx, cy) {
+      if (this.state === 'paused' && this.pauseExitConfirmOpen) {
+        if (cx >= 285 && cx <= 465 && cy >= 294 && cy <= 344) {
+          this.pauseExitConfirmCursor = 0;
+        } else if (cx >= 495 && cx <= 675 && cy >= 294 && cy <= 344) {
+          this.pauseExitConfirmCursor = 1;
+        }
+        return;
+      }
       if (this.state === 'map' && this.mapScreen && typeof this.mapScreen.handlePointerMove === 'function') {
         this.mapScreen.handlePointerMove(cx, cy);
       }
@@ -1580,6 +1613,13 @@
       } else if (this.state === 'save_slots') {
         this.handleSaveSlotsPointer(cx, cy);
       } else if (this.state === 'map') {
+        if (
+          this.mapScreen &&
+          typeof this.mapScreen.isInputLocked === 'function' &&
+          this.mapScreen.isInputLocked()
+        ) {
+          return;
+        }
         this.mapScreen.handlePointer(cx, cy);
       } else if (this.state === 'controls') {
         this.state = 'menu';
@@ -1599,6 +1639,21 @@
           this.returnToMenu();
         }
       } else if (this.state === 'paused') {
+        if (this.pauseExitConfirmOpen) {
+          if (cx >= 285 && cx <= 465 && cy >= 294 && cy <= 344) {
+            this.cancelPauseExitConfirm();
+            return;
+          }
+          if (cx >= 495 && cx <= 675 && cy >= 294 && cy <= 344) {
+            this.pauseExitConfirmCursor = 1;
+            this.confirmPauseExitChoice();
+            return;
+          }
+          if (cx < 230 || cx > 730 || cy < 170 || cy > 380) {
+            this.cancelPauseExitConfirm();
+          }
+          return;
+        }
         if (cy >= 220 && cy <= 268) {
           this.resumeGame();
         } else if (cy > 268 && cy <= 316) {
@@ -1611,7 +1666,7 @@
         } else if (cy > 316 && cy <= 364) {
           this.returnToLastPlayedMap();
         } else if (cy > 364 && cy <= 415) {
-          this.returnToMenu();
+          this.openPauseExitConfirm();
         }
       }
     }
@@ -1625,6 +1680,9 @@
       this.slotDeleteFocus = false;
       this.deleteConfirmSlot = null;
       this.deleteConfirmCursor = 1;
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0; // 0: 'No' (por defecto), 1: 'Sí'
+      this.lastPauseToggleMs = -1000;
       this.state = 'save_slots';
       if (!this.sound.menuMusicPlaying) {
         this.sound.playMenuMusic();
@@ -2048,6 +2106,19 @@
         this.sound.stopAllSounds();
       }
       this.clearTransientInput();
+      this.goalCelebrationActive = false;
+      this.cinematicPartyHidden = false;
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0;
+      if (this.player) this.player.state = 'active';
+      if (this.partner) this.partner.state = 'active';
+      if (this.tina) this.tina.state = 'active';
+      if (this.inputManager) {
+        this.inputManager.escapePausePulseHeld = false;
+        if (typeof this.inputManager.clearStepTriggers === 'function') {
+          this.inputManager.clearStepTriggers();
+        }
+      }
       this.state = 'map';
       this.syncTinaUltimateUI(true);
       if (this.sound && typeof this.sound.preloadCityAudio === 'function') {
@@ -2147,6 +2218,9 @@
       this.survivalRiskMode = false;
       this.setPostGameOverActive(false);
       this.resetLevelBoneTracking();
+      this.goalCelebrationActive = false;
+      this.cinematicPartyHidden = false;
+      if (this.inputManager) this.inputManager.escapePausePulseHeld = false;
       if (this.player) this.player.state = 'active';
       if (this.partner) this.partner.state = 'active';
       if (this.tina) this.tina.state = 'active';
@@ -2321,6 +2395,11 @@
       this.sound.resume();
       this.sound.mapEnter();
       this.clearTransientInput();
+      this.goalCelebrationActive = false;
+      this.cinematicPartyHidden = false;
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0;
+      if (this.inputManager) this.inputManager.escapePausePulseHeld = false;
       if (global.WorldProgress) {
         global.WorldProgress.setLastPlayedLocation(normalizedKey, zoneNum);
       }
@@ -2356,6 +2435,8 @@
     }
 
     returnToMenu(playSelect = false) {
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0;
       this.closeSettingsModal(false);
       if (this.sound && typeof this.sound.setHurryUp === 'function') this.sound.setHurryUp(false);
       if (this.sound && typeof this.sound.stopAnnouncementAudio === 'function') this.sound.stopAnnouncementAudio();
@@ -2387,6 +2468,9 @@
       this.survivalRiskMode = false;
       this.setPostGameOverActive(false);
       this.resetLevelBoneTracking();
+      this.goalCelebrationActive = false;
+      this.cinematicPartyHidden = false;
+      if (this.inputManager) this.inputManager.escapePausePulseHeld = false;
       if (this.player) this.player.state = 'active';
       if (this.partner) this.partner.state = 'active';
       if (this.tina) this.tina.state = 'active';
@@ -2417,6 +2501,7 @@
     completeCity() {
       const city = this.cityKey;
       const def = global.CITY_DEFS[city];
+      const isFirstClear = Boolean(this.lastClearedWasFirstClear);
       const wasSaUnlocked = global.WorldProgress.isContinentUnlocked('southamerica');
       const wasChileUnlocked = global.WorldProgress.isContinentUnlocked('chile');
       const wasSpainSecret =
@@ -2427,6 +2512,10 @@
         typeof global.WorldProgress.isSecretUnlocked === 'function'
           ? global.WorldProgress.isSecretUnlocked('secret_argentina')
           : false;
+      const wasChileSecret =
+        typeof global.WorldProgress.isSecretUnlocked === 'function'
+          ? global.WorldProgress.isSecretUnlocked('secret_chile')
+          : false;
       this.saveHighScore();
       global.WorldProgress.setMaxLevel(city, this.getCityLevels().length);
       global.WorldProgress.complete(city);
@@ -2434,8 +2523,8 @@
       if (city === 'canarias') {
         const pendingWorld =
           this.pendingContinentUnlock && this.pendingContinentUnlock.to === 'argentina'
-            ? { ...this.pendingContinentUnlock, keepFocusOn: 'spain' }
-            : (wasSaUnlocked ? null : { from: 'spain', to: 'argentina', keepFocusOn: 'spain' });
+            ? { ...this.pendingContinentUnlock, keepFocusOn: 'spain', noTinaTravel: true }
+            : (wasSaUnlocked ? null : { from: 'spain', to: 'argentina', keepFocusOn: 'spain', noTinaTravel: true });
         const spainSecretNow = !!(
           global.WorldProgress &&
           typeof global.WorldProgress.isSecretUnlocked === 'function' &&
@@ -2444,75 +2533,44 @@
         const spainBonusUnlock =
           (this.pendingSecretUnlock && this.pendingSecretUnlock.to === 'secret_spain') ||
           (!wasSpainSecret && spainSecretNow)
-            ? { from: 'palma', to: 'secret_spain' }
+            ? { from: 'palma', to: 'secret_spain', walkToTarget: false, stayOnNode: 'canarias' }
             : null;
         this.pendingContinentUnlock = null;
         this.pendingCityUnlock = null;
         this.pendingSecretUnlock = null;
         global.WorldProgress.unlockContinent('southamerica');
-        if (spainBonusUnlock) {
-          this.openMap({
-            level: 'spain',
-            cursorCity: 'palma',
-            unlockAnim: spainBonusUnlock,
-            afterAnimWorldUnlock: pendingWorld
-          });
-        } else {
+        if (pendingWorld) {
           this.openMap({
             level: 'world',
             worldNode: 'spain',
             cursorCity: 'canarias',
+            isFirstClear,
+            fromLevelClear: true,
             worldUnlockAnim: pendingWorld,
-            pendingContinentUnlock: pendingWorld
+            pendingContinentUnlock: pendingWorld,
+            afterWorldUnlockReturn: {
+              level: 'spain',
+              stayOnCity: 'canarias',
+              bonusUnlockAnim: spainBonusUnlock
+            }
+          });
+        } else if (spainBonusUnlock) {
+          this.openMap({
+            level: 'spain',
+            cursorCity: 'canarias',
+            isFirstClear: false,
+            fromLevelClear: true,
+            unlockAnim: spainBonusUnlock,
+            pendingCityUnlock: spainBonusUnlock
+          });
+        } else {
+          this.openMap({
+            level: 'spain',
+            cursorCity: 'canarias',
+            isFirstClear: false,
+            fromLevelClear: true
           });
         }
-        return;
-      }
-
-      if (city === 'buenosaires') {
-        let saUnlockAnim = null;
-        const unlockedNow = global.CITY_DEFS.rosario && global.WorldProgress.unlock('rosario');
-        if (unlockedNow || (this.pendingCityUnlock && this.pendingCityUnlock.from === city && this.pendingCityUnlock.to === 'rosario')) {
-          saUnlockAnim = { from: 'buenosaires', to: 'rosario' };
-        }
-        this.pendingCityUnlock = null;
-        this.openMap({
-          level: 'southamerica',
-          cursorCity: 'buenosaires',
-          unlockAnim: saUnlockAnim,
-          pendingCityUnlock: saUnlockAnim
-        });
-        return;
-      }
-
-      if (city === 'rosario') {
-        let saUnlockAnim = null;
-        const unlockedNow = global.CITY_DEFS.cordoba && global.WorldProgress.unlock('cordoba');
-        if (unlockedNow || (this.pendingCityUnlock && this.pendingCityUnlock.from === city && this.pendingCityUnlock.to === 'cordoba')) {
-          saUnlockAnim = { from: 'rosario', to: 'cordoba' };
-        }
-        this.pendingCityUnlock = null;
-        this.openMap({
-          level: 'southamerica',
-          cursorCity: city,
-          unlockAnim: saUnlockAnim,
-          pendingCityUnlock: saUnlockAnim
-        });
-        return;
-      }
-      if (city === 'cordoba') {
-        let saUnlockAnim = null;
-        const unlockedNow = global.CITY_DEFS.ushuaia && global.WorldProgress.unlock('ushuaia');
-        if (unlockedNow || (this.pendingCityUnlock && this.pendingCityUnlock.from === city && this.pendingCityUnlock.to === 'ushuaia')) {
-          saUnlockAnim = { from: 'cordoba', to: 'ushuaia' };
-        }
-        this.pendingCityUnlock = null;
-        this.openMap({
-          level: 'southamerica',
-          cursorCity: city,
-          unlockAnim: saUnlockAnim,
-          pendingCityUnlock: saUnlockAnim
-        });
         return;
       }
 
@@ -2521,81 +2579,138 @@
           typeof global.isCountryLocked === 'function'
             ? global.isCountryLocked('chile')
             : !!(global.LOCKED_COUNTRIES && global.LOCKED_COUNTRIES.chile);
+        const argSecretNow = !!(
+          global.WorldProgress &&
+          typeof global.WorldProgress.isSecretUnlocked === 'function' &&
+          global.WorldProgress.isSecretUnlocked('secret_argentina')
+        );
+        const argBonusUnlock =
+          (this.pendingSecretUnlock && this.pendingSecretUnlock.to === 'secret_argentina') ||
+          (!wasArgSecret && argSecretNow)
+            ? { from: 'rosario', to: 'secret_argentina', walkToTarget: false, stayOnNode: 'ushuaia' }
+            : null;
         if (chileTempLocked) {
-          const argSecretNow = !!(
-            global.WorldProgress &&
-            typeof global.WorldProgress.isSecretUnlocked === 'function' &&
-            global.WorldProgress.isSecretUnlocked('secret_argentina')
-          );
-          const argBonusUnlock =
-            (this.pendingSecretUnlock && this.pendingSecretUnlock.to === 'secret_argentina') ||
-            (!wasArgSecret && argSecretNow)
-              ? { from: 'rosario', to: 'secret_argentina' }
-              : null;
           this.pendingContinentUnlock = null;
           this.pendingCityUnlock = null;
           this.pendingSecretUnlock = null;
           if (argBonusUnlock) {
             this.openMap({
               level: 'southamerica',
-              cursorCity: 'rosario',
-              unlockAnim: argBonusUnlock
+              cursorCity: 'ushuaia',
+              isFirstClear,
+              fromLevelClear: true,
+              unlockAnim: argBonusUnlock,
+              pendingCityUnlock: argBonusUnlock
             });
           } else {
             this.openMap({
-              level: 'world',
-              worldNode: 'argentina',
-              cursorCity: 'ushuaia'
+              level: 'southamerica',
+              cursorCity: 'ushuaia',
+              isFirstClear: false,
+              fromLevelClear: true
             });
           }
           return;
         }
         const nextKey = def ? def.next : null;
-        const pendingWorld =
+        const rawPendingWorld =
           this.pendingContinentUnlock && this.pendingContinentUnlock.to === 'chile'
             ? this.pendingContinentUnlock
             : (wasChileUnlocked ? null : { from: 'argentina', to: 'chile' });
+        const pendingWorld = rawPendingWorld
+          ? { ...rawPendingWorld, keepFocusOn: 'argentina', noTinaTravel: true }
+          : null;
         this.pendingContinentUnlock = null;
         this.pendingCityUnlock = null;
+        this.pendingSecretUnlock = null;
         if (nextKey && global.CITY_DEFS[nextKey]) {
           global.WorldProgress.unlock(nextKey);
         }
         global.WorldProgress.unlockContinent('chile');
-        this.openMap({
-          level: 'world',
-          cursorCity: 'argentina',
-          worldUnlockAnim: pendingWorld,
-          pendingContinentUnlock: pendingWorld
-        });
+        if (pendingWorld) {
+          this.openMap({
+            level: 'world',
+            worldNode: 'argentina',
+            cursorCity: 'ushuaia',
+            isFirstClear,
+            fromLevelClear: true,
+            worldUnlockAnim: pendingWorld,
+            pendingContinentUnlock: pendingWorld,
+            afterWorldUnlockReturn: {
+              level: 'southamerica',
+              stayOnCity: 'ushuaia',
+              bonusUnlockAnim: argBonusUnlock
+            }
+          });
+        } else {
+          this.openMap({
+            level: 'southamerica',
+            cursorCity: 'ushuaia',
+            isFirstClear: false,
+            fromLevelClear: true,
+            unlockAnim: argBonusUnlock,
+            pendingCityUnlock: argBonusUnlock
+          });
+        }
         return;
       }
 
-      if (this.isChileCity(city)) {
-        let unlockAnim = null;
-        const nextKey = def ? def.next : null;
-        const unlockedNow = nextKey && global.CITY_DEFS[nextKey] && global.WorldProgress.unlock(nextKey);
-        if (unlockedNow || (nextKey && this.pendingCityUnlock && this.pendingCityUnlock.from === city)) {
-          unlockAnim = { from: city, to: nextKey };
-        }
-        this.pendingCityUnlock = null;
+      const isSouthAmerica = ['buenosaires', 'rosario', 'cordoba'].includes(city);
+      const isChile = this.isChileCity(city);
+      const scope = isChile ? 'chile' : (isSouthAmerica ? 'southamerica' : 'spain');
+      const nextKey = def ? def.next : null;
+      const unlockedNow = nextKey && global.CITY_DEFS[nextKey] && global.WorldProgress.unlock(nextKey);
+      let unlockAnim = null;
+      if (unlockedNow || (nextKey && this.pendingCityUnlock && this.pendingCityUnlock.from === city)) {
+        unlockAnim = { from: city, to: nextKey, walkToTarget: true };
+      }
+      this.pendingCityUnlock = null;
+
+      if (unlockAnim) {
         this.openMap({
-          level: 'chile',
+          level: scope,
           cursorCity: city,
+          isFirstClear: true,
+          fromLevelClear: true,
           unlockAnim,
           pendingCityUnlock: unlockAnim
         });
         return;
       }
 
-      let unlockAnim = null;
-      const nextKey = def ? def.next : null;
-      const unlockedNow = nextKey && global.CITY_DEFS[nextKey] && global.WorldProgress.unlock(nextKey);
-      if (unlockedNow || (nextKey && this.pendingCityUnlock && this.pendingCityUnlock.from === city)) {
-        unlockAnim = { from: city, to: nextKey };
+      const secretKey = isChile ? 'secret_chile' : (isSouthAmerica ? 'secret_argentina' : 'secret_spain');
+      const anchor = isChile ? 'chile_santiago' : (isSouthAmerica ? 'rosario' : 'palma');
+      const wasSecret = isChile ? wasChileSecret : (isSouthAmerica ? wasArgSecret : wasSpainSecret);
+      const secretNow = !!(
+        global.WorldProgress &&
+        typeof global.WorldProgress.isSecretUnlocked === 'function' &&
+        global.WorldProgress.isSecretUnlocked(secretKey)
+      );
+      if (
+        (this.pendingSecretUnlock && this.pendingSecretUnlock.to === secretKey) ||
+        (!wasSecret && secretNow)
+      ) {
+        const bonusUnlock = { from: anchor, to: secretKey, walkToTarget: false, stayOnNode: city };
+        this.pendingSecretUnlock = null;
+        this.openMap({
+          level: scope,
+          cursorCity: city,
+          isFirstClear: false,
+          fromLevelClear: true,
+          unlockAnim: bonusUnlock,
+          pendingCityUnlock: bonusUnlock
+        });
+        return;
       }
-      this.pendingCityUnlock = null;
 
-      this.openMap({ level: 'spain', cursorCity: city, unlockAnim, pendingCityUnlock: unlockAnim });
+      this.openMap({
+        level: scope,
+        cursorCity: city,
+        isFirstClear: false,
+        fromLevelClear: true,
+        unlockAnim: null,
+        pendingCityUnlock: null
+      });
     }
 
     /**
@@ -2651,6 +2766,21 @@
       this.pendingCityUnlock = null;
       this.pendingContinentUnlock = null;
       this.pendingSecretUnlock = null;
+      this.lastClearedWasFirstClear = false;
+      this.newlyUnlockedZoneIndex = null;
+      this.zoneClearPersistedThisRun = false;
+      this.goalCelebrationActive = false;
+      this.cinematicPartyHidden = false;
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0;
+      if (this.inputManager) this.inputManager.escapePausePulseHeld = false;
+      this.goalCelebrationTimer = 0;
+      this.goalCelebrationDuration = 1.55;
+      this.goalCelebrationSecondBurstDone = false;
+      this.goalCelebrationFlagLoweredDone = false;
+      if (this.sprites && typeof this.sprites.setGoalArrivalState === 'function') {
+        this.sprites.setGoalArrivalState(null);
+      }
       this.cheatLoadTime =
         typeof performance !== 'undefined' && typeof performance.now === 'function'
           ? performance.now()
@@ -2791,7 +2921,7 @@
         }
       }
       this.pigeons = (raw.pigeons || []).map(
-        (p) => new global.Entities.Pigeon(p.x, p.y, p.minX, p.maxX, p.speed, index, !!p.reactive || (!this.isSecretBonusLevel && this.cityKey === 'canarias'))
+        (p) => new global.Entities.Pigeon(p.x, p.y, p.minX, p.maxX, p.speed, index, false)
       );
       this.scooters = (raw.scooters || []).map(
         (s) => new global.Entities.Scooter(s.x, s.y, s.minX, s.maxX, s.speed, index)
@@ -2977,14 +3107,19 @@
         }
         return new global.Entities.RockeroEnemy(rk.x, rk.y, rk.minX, rk.maxX, rk.speed, aiOpts);
       });
-      this.penguins = (raw.penguins || []).map(
-        (pg) =>
-          new global.Entities.PenguinEnemy(
-            pg.x,
-            pg.y,
-            Object.assign({}, aiOpts, { minX: pg.minX, maxX: pg.maxX, speed: pg.speed })
-          )
-      );
+      const isTrenFinDelMundo =
+        this.normalizeCityKey(this.cityKey) === 'ushuaia' &&
+        ((raw && raw.theme === 'ushuaia_tren') || index === 1);
+      this.penguins = isTrenFinDelMundo
+        ? []
+        : (raw.penguins || []).map(
+            (pg) =>
+              new global.Entities.PenguinEnemy(
+                pg.x,
+                pg.y,
+                Object.assign({}, aiOpts, { minX: pg.minX, maxX: pg.maxX, speed: pg.speed })
+              )
+          );
       this.coldBlasts = [];
       this.palometas = (raw.palometas || []).map(
         (pm) =>
@@ -3075,6 +3210,8 @@
         : [];
       this.swarmFrigates = [];
       this.isFrigateSwarm = !!raw.isFrigateSwarm;
+      this.isChileSwarm = !!raw.isChileSwarm;
+      this.chileSwarmKind = raw.chileSwarmKind || (raw.isFrigateSwarm ? 'frigate' : null);
       this.autoScrollSpeed =
         raw.autoScroll === false ? 0 : Math.max(0, Number(raw.autoScrollSpeed) || 0);
       this.constantWindX = Number(raw.constantWindX) || 0;
@@ -3236,6 +3373,9 @@
 
       const partnerChar = this.selectedCharacter === 'nico' ? 'andrea' : 'nico';
       this.partner = new global.Entities.PartnerCompanion(spawnPos.x, spawnPos.y, partnerChar);
+      if (this.partner && typeof this.partner.syncWingsWithLeader === 'function') {
+        this.partner.syncWingsWithLeader(this.player);
+      }
       this.tina = new global.Entities.TinaCompanion(spawnPos.x, spawnPos.y);
       this.tina.ultimateCooldown = 0;
       this.tina.ultimatePassActive = false;
@@ -3264,20 +3404,35 @@
         this.sound.menuSelect();
         const clearedZone = (this.levelIndex | 0) + 1;
         const nextZone = clearedZone + 1;
-        const needsPathAnim =
+        const isFirstClear = Boolean(this.lastClearedWasFirstClear);
+        const justUnlockedZoneIndex =
+          isFirstClear &&
+          (this.newlyUnlockedZoneIndex === nextZone ||
+            (global.WorldProgress && global.WorldProgress.isZoneUnlocked(this.cityKey, nextZone)))
+            ? nextZone
+            : null;
+        const canAnimateNext =
+          Boolean(justUnlockedZoneIndex) &&
           global.WorldProgress &&
-          global.WorldProgress.isZoneUnlocked(this.cityKey, nextZone) &&
-          !global.WorldProgress.isZonePathAnimated(this.cityKey, nextZone);
+          global.WorldProgress.isZoneUnlocked(this.cityKey, nextZone);
+        this.newlyUnlockedZoneIndex = null;
         this.openMap({
           level: 'city',
           cursorCity: this.cityKey,
           cursorZone: clearedZone,
-          zoneUnlockAnim: needsPathAnim ? { from: clearedZone, to: nextZone } : null
+          isFirstClear,
+          justUnlockedZoneIndex,
+          fromLevelClear: true,
+          zoneUnlockAnim: canAnimateNext ? { from: clearedZone, to: nextZone, walkToTarget: true } : null
         });
       } else {
         // Último nivel de la ciudad: desbloqueo de ciudad / continente en el Mapa
         this.completeCity();
       }
+    }
+
+    openZoneSubmap(opts = {}) {
+      return this.openMap(Object.assign({ level: 'city', cursorCity: this.cityKey }, opts));
     }
 
     // ========================================================================
@@ -3480,6 +3635,7 @@
       if (this.ghostMode) return;
       if (this.isAbductedByCheat) return;
       if (this.isBiplaneFlightCheat) return;
+      if (this.goalCelebrationActive || this.state === 'level_cinematic') return;
       if (this.isNoLifeLossBonus()) {
         this.exitSecretLevelSafely(timeUp ? 'timeout' : 'fall');
         return;
@@ -3672,6 +3828,7 @@
       this.swarmRoyalSeagulls = [];
       this.swarmHorneros = [];
       this.swarmCormorants = [];
+      this.swarmFrigates = [];
       this.horneros = [];
       this.plantProjectiles = [];
       this.calamaresProjectiles = this.plantProjectiles;
@@ -3681,6 +3838,7 @@
       if (this.player) {
         this.player.hearts = 3;
         this.player.dead = false;
+        this.player.goalCelebrating = false;
         this.player.clearAllPowerUps();
       }
       if (this.tina) {
@@ -3894,7 +4052,18 @@
         this.syncLivesToSlot();
         return;
       }
+      if (this.zoneClearPersistedThisRun) {
+        // Segunda invocación en finalizeZoneClear(): solo refresca puntaje final y vidas sin sobrescribir isFirstClear ni desbloqueos pendientes
+        this.carriedPowerUp = (this.player && this.player.activePowerUp) || this.carriedPowerUp || null;
+        this.survivalRiskMode = false;
+        this.saveHighScore();
+        this.syncLivesToSlot();
+        return;
+      }
       const wasCompletedBefore = this.isCityCompleted(this.cityKey);
+      this.lastClearedWasFirstClear = false;
+      this.newlyUnlockedZoneIndex = null;
+      this.zoneClearPersistedThisRun = true;
       this.carriedPowerUp = (this.player && this.player.activePowerUp) || this.carriedPowerUp || null;
       this.survivalRiskMode = false;
       this.saveHighScore();
@@ -3922,9 +4091,20 @@
           typeof global.WorldProgress.isSecretUnlocked === 'function'
             ? global.WorldProgress.isSecretUnlocked('secret_argentina')
             : false;
+        const wasChileSecret =
+          typeof global.WorldProgress.isSecretUnlocked === 'function'
+            ? global.WorldProgress.isSecretUnlocked('secret_chile')
+            : false;
 
         const zoneNum = (this.levelIndex | 0) + 1;
+        const wasZoneCompletedBefore =
+          global.WorldProgress && typeof global.WorldProgress.isZoneCompleted === 'function'
+            ? global.WorldProgress.isZoneCompleted(this.cityKey, zoneNum)
+            : false;
+        this.lastClearedWasFirstClear = !wasZoneCompletedBefore;
         const res = global.WorldProgress.completeZone(this.cityKey, zoneNum);
+        this.newlyUnlockedZoneIndex =
+          res && Number.isInteger(res.newlyUnlockedZone) ? res.newlyUnlockedZone : null;
         if (res && res.isLastZone) {
           global.WorldProgress.complete(this.cityKey);
           const chileTempLocked =
@@ -3953,6 +4133,12 @@
             global.WorldProgress.isSecretUnlocked('secret_argentina')
           ) {
             this.pendingSecretUnlock = { level: 'southamerica', from: 'rosario', to: 'secret_argentina' };
+          } else if (
+            !wasChileSecret &&
+            typeof global.WorldProgress.isSecretUnlocked === 'function' &&
+            global.WorldProgress.isSecretUnlocked('secret_chile')
+          ) {
+            this.pendingSecretUnlock = { level: 'chile', from: 'chile_santiago', to: 'secret_chile' };
           }
         }
         this.syncLivesToSlot();
@@ -3968,6 +4154,8 @@
 
     finalizeZoneClear() {
       this.irisRadius = 0;
+      this.goalCelebrationActive = false;
+      this.cinematicPartyHidden = false;
       this.score =
         this.cinematicBaseScore +
         this.cinematicTimeBonus +
@@ -4123,13 +4311,19 @@
       this.sound.setHurryUp(false);
       this.hurryUpTriggered = false;
 
-      // 2. Iniciar Fanfarria (Final_Nivel.mp3) inmediatamente al tocar la bandera de meta en todas las zonas
+      // 2. Iniciar Fanfarria (Final_Nivel.mp3) y Campana metálica realista equilibrada en ganancia al tocar la meta
       if (this.isTeideCableCarLevel() && typeof this.sound.playSpainFinaleFanfare === 'function') {
         this.sound.playSpainFinaleFanfare();
       } else {
         this.sound.playOriginalVictoryFanfare();
       }
       this.cinematicBaseScore = this.score + (isSecretBonus ? 2500 : 200);
+      if (this.sound && typeof this.sound.playGoalBellCelebrationSfx === 'function') {
+        if (typeof this.sound.ensureRunning === 'function') {
+          this.sound.ensureRunning();
+        }
+        this.sound.playGoalBellCelebrationSfx();
+      }
       this.score = this.cinematicBaseScore;
       this.cinematicInitialTimeLeft = remainingSeconds;
       this.cinematicTimeLeft = remainingSeconds;
@@ -4143,8 +4337,8 @@
       if (isSecretBonus) {
         this.showEventToast('🏆 ¡BONUS FRENÉTICO COMPLETADO! +1 VIDA · +2500', '#fde047', 3.4);
       }
+      const flagDrawX = this.getGoalFlagDrawX();
       if ((this.cinematicPerfectZone || isSecretBonus) && this.particles && this.levelData) {
-        const flagDrawX = this.getGoalFlagDrawX();
         this.particles.Burst(flagDrawX + 12, this.levelData.flagY + 12, '#fde047', 26);
         this.particles.Burst(flagDrawX + 12, this.levelData.flagY + 12, '#4ade80', 16);
         this.particles.FloatingText(
@@ -4156,15 +4350,84 @@
       }
       this.irisRadius = Math.hypot(LOGICAL_W, LOGICAL_H);
 
-      // Alinear al trío en suelo firme frente a la meta
+      // Proteger al jugador y limpiar amenazas activas cercanas durante el festejo de meta
+      this.neutralizeThreatsForGoalCelebration();
+
+      // Micro-animación automática previa al transporte (~1.55 s: campana + ondas + polea + bajada de bandera)
       const groundTop = this.levelData.flagY + 68;
-      this.player.vx = 0;
-      this.player.vy = 0;
-      this.player.y = groundTop - this.player.h;
-      this.player.onGround = true;
-      this.player.isGrounded = true;
-      this.player.isCrouching = false;
-      this.player.isGroundPounding = false;
+      this.goalCelebrationActive = true;
+      this.goalCelebrationTimer = 0;
+      this.goalCelebrationDuration = 1.55;
+      this.goalCelebrationSecondBurstDone = false;
+      this.goalCelebrationBonusMidBurstDone = false;
+      this.goalCelebrationFlagLoweredDone = false;
+      if (isSecretBonus && this.sound && typeof this.sound.playBonusGoalFireworkBurstSfx === 'function') {
+        this.sound.playBonusGoalFireworkBurstSfx();
+      }
+      if (isSecretBonus && this.particles) {
+        this.particles.Burst(flagDrawX + 6, Math.max(54, groundTop - 310), '#fde047', 24);
+        this.particles.Burst(flagDrawX - 46, Math.max(68, groundTop - 250), '#a855f7', 18);
+      }
+
+      // Burst inicial de partículas y estrellas doradas al sonar la campana
+      const bellWorldX = flagDrawX + 22;
+      const bellWorldY = groundTop - 111;
+      if (this.particles) {
+        this.particles.Burst(bellWorldX, bellWorldY, '#fde047', 20);
+        this.particles.Burst(bellWorldX, bellWorldY + 34, '#ef4444', 10);
+        for (let sp = 0; sp < 6; sp++) {
+          this.particles.Sparkle(
+            bellWorldX + (sp - 2.5) * 9,
+            bellWorldY - 8 - (sp % 2) * 8,
+            sp % 2 === 0 ? '#fef08a' : '#38bdf8'
+          );
+        }
+      }
+
+      const safeFloorMinX = this.getSafeGoalArrivalFloorMinX(groundTop);
+      const leaderCelebrateX = Math.max(
+        safeFloorMinX,
+        Math.max(flagDrawX - 10, Math.min(flagDrawX + 28, this.player.x))
+      );
+      this.goalCelebrateLeaderTargetX = leaderCelebrateX;
+      this.goalCelebratePartnerTargetX = Math.max(safeFloorMinX, leaderCelebrateX - 24);
+      this.goalCelebrateTinaTargetX = Math.max(safeFloorMinX, leaderCelebrateX - 48);
+
+      const prepActorForGoalCelebration = (actor) => {
+        if (!actor) return;
+        actor.state = 'active';
+        actor.hiddenInMetro = false;
+        actor.vx = 0;
+        actor.vy = actor.y < groundTop - actor.h - 2 ? Math.max(0, actor.vy || 0) : 0;
+        if (actor.y >= groundTop - actor.h - 2) {
+          actor.y = groundTop - actor.h;
+          actor.onGround = true;
+          actor.isGrounded = true;
+        }
+        actor.hangingRope = null;
+        actor.isHanging = false;
+        actor.onCable = false;
+        actor.onZipline = false;
+        actor.onVine = false;
+        actor.isCrouching = false;
+        actor.isGroundPounding = false;
+        actor.facing = 'right';
+      };
+
+      prepActorForGoalCelebration(this.player);
+      // Limpiar parpadeo de invulnerabilidad: durante level_cinematic Player.update no corre
+      // y un invincibleTimer congelado (ej. 4.0) volvería invisible al líder en Player.draw.
+      // damagePlayer/loseLife ya están bloqueados por goalCelebrationActive / level_cinematic.
+      this.player.invincibleTimer = 0;
+      this.player.goalCelebrating = true;
+      this.player.dead = false;
+      this.player.hurtTimer = 0;
+      this.player.animState = this.player.onGround ? 'victory' : 'fall';
+      prepActorForGoalCelebration(this.partner);
+      prepActorForGoalCelebration(this.tina);
+      if (this.tina) {
+        this.tina.targetItem = null;
+      }
 
       // Estado específico de la cinemática de Parada de Autobús EMT (Mallorca) y Metro (BCN/MAD)
       this.cinematicPartyHidden = false;
@@ -4194,36 +4457,6 @@
       this.cinematicMetroStepCount = 0;
 
       if (this.isTeideCableCarLevel()) {
-        const stopX = this.levelData.flagX + 78;
-        this.player.state = 'active';
-        this.player.hiddenInMetro = false;
-        this.player.x = stopX - 32;
-        this.player.facing = 'left';
-        this.player.animState = 'idle';
-
-        if (this.partner) {
-          this.partner.state = 'active';
-          this.partner.hiddenInMetro = false;
-          this.partner.x = stopX - 54;
-          this.partner.y = groundTop - this.partner.h;
-          this.partner.vx = 0;
-          this.partner.vy = 0;
-          this.partner.onGround = true;
-          this.partner.isGrounded = true;
-          this.partner.facing = 'left';
-        }
-        if (this.tina) {
-          this.tina.state = 'active';
-          this.tina.hiddenInMetro = false;
-          this.tina.x = stopX - 76;
-          this.tina.y = groundTop - this.tina.h;
-          this.tina.vx = 0;
-          this.tina.vy = 0;
-          this.tina.onGround = true;
-          this.tina.isGrounded = true;
-          this.tina.facing = 'left';
-          this.tina.targetItem = null;
-        }
         const startPose = this.getTeideCableCarPose(null, -140); // Fuera del borde superior izquierdo (y < -100)
         this.cinematicCableCarStartPulleyX = startPose.pulleyX;
         this.cinematicCableCarPulleyX = startPose.pulleyX;
@@ -4234,60 +4467,301 @@
         this.cinematicCableCarY = startPose.y;
         this.cinematicCableCarAngle = startPose.cableAngle;
       } else if (this.usesBusOrGuaguaCinematic()) {
-        const stopX = this.levelData.flagX + 78;
         const targetCamX = Math.max(
           0,
           Math.min(this.levelData.width - LOGICAL_W, this.levelData.flagX - 240)
         );
-        this.player.state = 'active';
-        this.player.hiddenInMetro = false;
-        this.player.x = stopX - 24;
-        this.player.facing = 'right';
-        this.player.animState = 'idle';
-
-        if (this.partner) {
-          this.partner.state = 'active';
-          this.partner.hiddenInMetro = false;
-          this.partner.x = stopX - 54;
-          this.partner.y = groundTop - this.partner.h;
-          this.partner.vx = 0;
-          this.partner.vy = 0;
-          this.partner.onGround = true;
-          this.partner.isGrounded = true;
-          this.partner.facing = 'right';
-        }
-        if (this.tina) {
-          this.tina.state = 'active';
-          this.tina.hiddenInMetro = false;
-          this.tina.x = stopX - 86;
-          this.tina.y = groundTop - this.tina.h;
-          this.tina.vx = 0;
-          this.tina.vy = 0;
-          this.tina.onGround = true;
-          this.tina.isGrounded = true;
-          this.tina.facing = 'right';
-          this.tina.targetItem = null;
-        }
-
         // El autobús/guagua entra y sale siempre por el borde DERECHO sobre suelo firme continuo
         this.cinematicBusFacing = 'left';
         this.cinematicBusTurned = false;
         this.cinematicBusStartX = Math.max(this.cameraX, targetCamX) + LOGICAL_W + 32;
         this.cinematicBusX = this.cinematicBusStartX;
         this.cinematicBusY = groundTop;
-      } else {
+      }
+    }
+
+    neutralizeThreatsForGoalCelebration() {
+      const projectileAndSwarmLists = [
+        this.coldBlasts,
+        this.fernetBottles,
+        this.fernetPuddles,
+        this.pelicanDrops,
+        this.salineSpits,
+        this.newspaperProjectiles,
+        this.swarmPigeons,
+        this.swarmParakeets,
+        this.swarmRoyalSeagulls,
+        this.swarmAbubillas,
+        this.swarmHorneros,
+        this.swarmMosquitoes,
+        this.swarmCormorants,
+        this.swarmFrigates
+      ];
+      for (let i = 0; i < projectileAndSwarmLists.length; i++) {
+        const arr = projectileAndSwarmLists[i];
+        if (!Array.isArray(arr)) continue;
+        for (let j = 0; j < arr.length; j++) {
+          if (arr[j]) arr[j].dead = true;
+        }
+        arr.length = 0;
+      }
+
+      const goalClearStartX = Math.max(0, this.getGoalFlagDrawX() - 220);
+      const nearbyEnemyLists = [
+        this.pigeons, this.scooters, this.seagulls, this.hedgehogs, this.boars,
+        this.zigzagPigeons, this.madridCats, this.selfieTourists, this.royalGuards,
+        this.peacocks, this.crazyCyclists, this.greenParakeets, this.jellyfishes,
+        this.crabs, this.goats, this.royalSeagulls, this.gallotias, this.garajonayFoxes,
+        this.abubillas, this.blindCrabs, this.trapitos, this.motochorros, this.barrabravas,
+        this.canillitas, this.fatPigeons, this.horneros, this.rockeros, this.penguins,
+        this.palometas, this.belgranoPirates, this.serranoBurros, this.miniUfos,
+        this.seaLions, this.kingCrabs, this.fuegianFoxes, this.pumas, this.condors,
+        this.portPelicans, this.pacificHazards, this.frigates, this.vicunas,
+        this.portDogs, this.rapaNuiWarriors, this.guasos, this.guasas,
+        this.guasoDancers, this.enemies
+      ];
+      for (let i = 0; i < nearbyEnemyLists.length; i++) {
+        const arr = nearbyEnemyLists[i];
+        if (!Array.isArray(arr)) continue;
+        for (let j = arr.length - 1; j >= 0; j--) {
+          const e = arr[j];
+          if (!e || e.dead) continue;
+          if (Number.isFinite(e.x) && e.x >= goalClearStartX) {
+            e.dead = true;
+            arr.splice(j, 1);
+          }
+        }
+      }
+    }
+
+    getSafeGoalArrivalFloorMinX(groundTop) {
+      if (!Array.isArray(this.solids) || !this.levelData) return 16;
+      const stopX = this.levelData.flagX + 78;
+      for (let i = 0; i < this.solids.length; i++) {
+        const s = this.solids[i];
+        if (!s || s.oneWay) continue;
+        if (Math.abs(s.y - groundTop) <= 10 && s.x <= stopX && s.x + s.w >= stopX) {
+          return Math.max(16, s.x + 6);
+        }
+      }
+      return 16;
+    }
+
+    getVisualGoalArrivalState() {
+      const isBonus = Boolean(
+        this.isSecretBonusLevel || (this.levelData && this.levelData.isSecretBonus)
+      );
+      const inVictoryFlow = this.state === 'level_cinematic' || this.state === 'level_clear';
+      if (!inVictoryFlow) {
+        return isBonus
+          ? {
+              celebrating: false,
+              isBonus: true,
+              bonusKey: this.activeSecretKey || 'secret_spain'
+            }
+          : null;
+      }
+      const dur = this.goalCelebrationDuration || 1.55;
+      const t = this.goalCelebrationActive ? this.goalCelebrationTimer : dur + this.cinematicTimer;
+      const rawDrop = Math.max(0, Math.min(1, (t - 0.08) / 1.22));
+      const dropProgress =
+        rawDrop < 0.5 ? 2 * rawDrop * rawDrop : 1 - Math.pow(-2 * rawDrop + 2, 2) / 2;
+      const pulleyAngle = dropProgress * Math.PI * 7.0;
+      const bellSwing =
+        t < 1.8 ? Math.sin(t * 25.0) * Math.exp(-t * 2.15) * 0.56 : 0;
+      const ropePullY = t < 0.24 ? Math.sin((t / 0.24) * Math.PI) * 9.0 : 0;
+      let completeFlash = 0;
+      if (t >= 1.28 && t <= 1.72) {
+        completeFlash = Math.sin(((t - 1.28) / 0.44) * Math.PI);
+      }
+      return {
+        celebrating: true,
+        isBonus,
+        bonusKey: this.activeSecretKey || null,
+        elapsed: t,
+        flagDropProgress: dropProgress,
+        pulleyAngle,
+        bellSwing,
+        ropePullY,
+        shockwaveActive: t < 1.45,
+        shockwaveTime: t,
+        completeFlash
+      };
+    }
+
+    updateGoalCelebrationPhase(dt) {
+      this.goalCelebrationTimer += dt;
+      const t = this.goalCelebrationTimer;
+      const groundTop = this.levelData.flagY + 68;
+      const flagDrawX = this.getGoalFlagDrawX();
+
+      // Encuadrar suavemente la estructura de llegada y la estación de salida
+      const camOffset = this.isTeideCableCarLevel()
+        ? LOGICAL_W * 0.42
+        : this.usesBusOrGuaguaCinematic()
+        ? 240
+        : LOGICAL_W * 0.36;
+      const targetCamX = Math.max(
+        0,
+        Math.min(this.levelData.width - LOGICAL_W, this.levelData.flagX - camOffset)
+      );
+      this.cameraX += (targetCamX - this.cameraX) * Math.min(1, dt * 6.0);
+
+      const settleActorAtPedestal = (actor, targetX, isLeader) => {
+        if (!actor) return;
+        actor.hiddenInMetro = false;
+        const floorY = groundTop - actor.h;
+        if (actor.y < floorY) {
+          actor.vy = Math.min(640, (actor.vy || 0) + 1750 * dt);
+          actor.y = Math.min(floorY, actor.y + actor.vy * dt);
+          if (actor.y >= floorY) {
+            actor.y = floorY;
+            actor.vy = 0;
+            actor.onGround = true;
+            actor.isGrounded = true;
+          }
+        } else {
+          actor.y = floorY;
+          actor.vy = 0;
+          actor.onGround = true;
+          actor.isGrounded = true;
+        }
+        const dx = targetX - actor.x;
+        if (Math.abs(dx) > 1.2) {
+          const step = Math.sign(dx) * Math.min(Math.abs(dx), 150 * dt);
+          actor.x += step;
+          actor.vx = step / Math.max(0.001, dt);
+        } else {
+          actor.x = targetX;
+          actor.vx = 0;
+        }
+        actor.facing = 'right';
+        actor.animTimer += dt * 1.25;
+        if (isLeader) {
+          actor.invincibleTimer = 0;
+          actor.goalCelebrating = true;
+          actor.dead = false;
+          actor.animState = !actor.onGround ? 'fall' : Math.abs(actor.vx) > 18 ? 'run' : 'victory';
+        }
+      };
+
+      settleActorAtPedestal(this.player, this.goalCelebrateLeaderTargetX, true);
+      settleActorAtPedestal(this.partner, this.goalCelebratePartnerTargetX, false);
+      settleActorAtPedestal(this.tina, this.goalCelebrateTinaTargetX, false);
+
+      // Repique secundario de estrellas sobre la campana dorada (y fuegos artificiales en Bonus)
+      if (!this.goalCelebrationSecondBurstDone && t >= 0.48) {
+        this.goalCelebrationSecondBurstDone = true;
+        if (this.particles) {
+          const bellX = flagDrawX + 22;
+          const bellY = groundTop - 111;
+          this.particles.Burst(bellX, bellY, '#38bdf8', 12);
+          for (let s = 0; s < 5; s++) {
+            this.particles.Sparkle(bellX + (s - 2) * 10, bellY - 10, '#fde047');
+          }
+          if (this.isSecretBonusLevel) {
+            this.particles.Burst(flagDrawX - 52, Math.max(58, groundTop - 295), '#f43f5e', 22);
+            this.particles.Burst(flagDrawX + 74, Math.max(58, groundTop - 310), '#38bdf8', 22);
+          }
+        }
+        if (this.isSecretBonusLevel && this.sound && typeof this.sound.playDistantFirework === 'function') {
+          this.sound.playDistantFirework();
+        }
+      }
+
+      if (this.isSecretBonusLevel && !this.goalCelebrationBonusMidBurstDone && t >= 0.92) {
+        this.goalCelebrationBonusMidBurstDone = true;
+        if (this.particles) {
+          this.particles.Burst(flagDrawX + 6, Math.max(52, groundTop - 328), '#fde047', 24);
+          this.particles.Burst(flagDrawX - 46, Math.max(70, groundTop - 190), '#a855f7', 16);
+        }
+        if (this.sound && typeof this.sound.playBonusGoalFireworkBurstSfx === 'function') {
+          this.sound.playBonusGoalFireworkBurstSfx();
+        }
+      }
+
+      // Destello final de bandera arriada en su posición baja
+      if (!this.goalCelebrationFlagLoweredDone && t >= 1.30) {
+        this.goalCelebrationFlagLoweredDone = true;
+        if (this.sound && typeof this.sound.playGoalFlagCompleteSparkleSfx === 'function') {
+          this.sound.playGoalFlagCompleteSparkleSfx();
+        }
+        if (this.particles) {
+          const loweredFlagX = this.isSecretBonusLevel ? flagDrawX + 68 : flagDrawX + 27;
+          const loweredFlagY = this.isSecretBonusLevel ? groundTop - 224 : groundTop - 134;
+          this.particles.Burst(loweredFlagX, loweredFlagY, '#fde047', this.isSecretBonusLevel ? 26 : 18);
+          this.particles.Burst(loweredFlagX, loweredFlagY, '#4ade80', this.isSecretBonusLevel ? 16 : 10);
+        }
+      }
+
+      if (t >= (this.goalCelebrationDuration || 1.55)) {
+        this.beginTransportBoardingAfterGoalCelebration();
+      }
+    }
+
+    beginTransportBoardingAfterGoalCelebration() {
+      const groundTop = this.levelData.flagY + 68;
+      this.goalCelebrationActive = false;
+      this.cinematicTimer = 0;
+
+      const landOnGround = (actor) => {
+        if (!actor) return;
+        actor.y = groundTop - actor.h;
+        actor.vx = 0;
+        actor.vy = 0;
+        actor.onGround = true;
+        actor.isGrounded = true;
+        actor.hiddenInMetro = false;
+      };
+      landOnGround(this.player);
+      if (this.player) {
+        this.player.invincibleTimer = 0;
+        this.player.goalCelebrating = true;
+        this.player.dead = false;
+      }
+      landOnGround(this.partner);
+      landOnGround(this.tina);
+
+      if (this.usesBusOrGuaguaCinematic()) {
+        const targetCamX = Math.max(
+          0,
+          Math.min(this.levelData.width - LOGICAL_W, this.levelData.flagX - 240)
+        );
+        this.cinematicBusStartX = Math.max(this.cameraX, targetCamX) + LOGICAL_W + 32;
+        this.cinematicBusX = this.cinematicBusStartX;
+        this.cinematicBusY = groundTop;
+      } else if (!this.isTeideCableCarLevel()) {
         this.initMetroCinematic(groundTop);
       }
     }
 
+    stepActorToStopSpot(actor, targetX, groundTop, dt, idleFacing = 'right', isLeader = false) {
+      if (!actor) return;
+      actor.y = groundTop - actor.h;
+      actor.onGround = true;
+      actor.isGrounded = true;
+      const dx = targetX - actor.x;
+      if (Math.abs(dx) > 1.6) {
+        const walkSpeed = 128;
+        const step = Math.sign(dx) * Math.min(Math.abs(dx), walkSpeed * dt);
+        actor.x += step;
+        actor.vx = Math.sign(dx) * walkSpeed;
+        actor.facing = dx >= 0 ? 'right' : 'left';
+        actor.animTimer += dt * 1.35;
+        if (isLeader) actor.animState = 'run';
+      } else {
+        actor.x = targetX;
+        actor.vx = 0;
+        actor.facing = idleFacing;
+        actor.animTimer += dt;
+        if (isLeader) actor.animState = 'idle';
+      }
+    }
+
     initMetroCinematic(groundTop) {
-      const startLeaderX = Math.max(
-        this.levelData.flagX - 14,
-        Math.min(this.levelData.flagX + 10, this.player.x)
-      );
+      // Empalme continuo sin salto de posición desde la estructura de llegada hacia el Metro
       this.player.state = 'entering_metro';
       this.player.hiddenInMetro = false;
-      this.player.x = startLeaderX;
       this.player.y = groundTop - this.player.h;
       this.player.facing = 'right';
       this.player.animState = 'entering_metro';
@@ -4295,10 +4769,6 @@
       if (this.partner) {
         this.partner.state = 'entering_metro';
         this.partner.hiddenInMetro = false;
-        this.partner.x = Math.min(
-          startLeaderX - 26,
-          Math.max(startLeaderX - 42, this.partner.x)
-        );
         this.partner.y = groundTop - this.partner.h;
         this.partner.vx = 0;
         this.partner.vy = 0;
@@ -4310,10 +4780,6 @@
       if (this.tina) {
         this.tina.state = 'entering_metro';
         this.tina.hiddenInMetro = false;
-        this.tina.x = Math.min(
-          startLeaderX - 54,
-          Math.max(startLeaderX - 72, this.tina.x)
-        );
         this.tina.y = groundTop - this.tina.h;
         this.tina.vx = 0;
         this.tina.vy = 0;
@@ -4325,7 +4791,6 @@
     }
 
     updateLevelCinematic(dt) {
-      this.cinematicTimer += dt;
       this.particles.update(dt);
 
       // Liquidación secuencial rápida de tiempo restante (50 pts/s) y monedas al marcador
@@ -4357,6 +4822,12 @@
         }
       }
 
+      if (this.goalCelebrationActive) {
+        this.updateGoalCelebrationPhase(dt);
+        return;
+      }
+
+      this.cinematicTimer += dt;
       this.levelCompleteSequence(dt);
     }
 
@@ -4378,6 +4849,10 @@
     updateBusCinematic(dt) {
       const stopX = this.levelData.flagX + 78;
       const groundTop = this.levelData.flagY + 68;
+      const safeFloorMinX = this.getSafeGoalArrivalFloorMinX(groundTop);
+      const waitLeaderX = Math.max(safeFloorMinX, stopX - 24);
+      const waitPartnerX = Math.max(safeFloorMinX, stopX - 54);
+      const waitTinaX = Math.max(safeFloorMinX, stopX - 86);
       const targetCamX = Math.max(
         0,
         Math.min(this.levelData.width - LOGICAL_W, this.levelData.flagX - 240)
@@ -4422,21 +4897,13 @@
       const doorTargetX = alignBusX + 62;
       const exitEdgeX = this.cameraX + LOGICAL_W + 32;
 
-      // Espera inicial (0s .. 1.00s): Los 3 personajes aguardan en la parada mirando a la derecha
+      // Caminata suave desde el mástil hacia la parada y espera inicial (0s .. 1.00s)
       if (this.cinematicTimer < 1.00) {
         this.cinematicBusSuspensionY = 0;
         this.cinematicBusFacing = 'left';
-        this.player.facing = 'right';
-        this.player.animState = 'idle';
-        this.player.animTimer += dt;
-        if (this.partner) {
-          this.partner.facing = 'right';
-          this.partner.animTimer += dt;
-        }
-        if (this.tina) {
-          this.tina.facing = 'right';
-          this.tina.animTimer += dt;
-        }
+        this.stepActorToStopSpot(this.player, waitLeaderX, groundTop, dt, 'right', true);
+        this.stepActorToStopSpot(this.partner, waitPartnerX, groundTop, dt, 'right', false);
+        this.stepActorToStopSpot(this.tina, waitTinaX, groundTop, dt, 'right', false);
       } else if (this.cinematicTimer < 2.40) {
         // Fase 1 (1.00s .. 2.40s): Entra desde el borde DERECHO frenando suavemente con efecto de suspensión neumática
         this.cinematicBusFacing = 'left';
@@ -4455,10 +4922,9 @@
         if (u > 0.72 && Math.random() < 0.30) {
           this.particles.Dust(this.cinematicBusX + 42, groundTop - 4);
         }
-        this.player.facing = 'right';
-        this.player.animState = 'idle';
-        if (this.partner) this.partner.facing = 'right';
-        if (this.tina) this.tina.facing = 'right';
+        this.stepActorToStopSpot(this.player, waitLeaderX, groundTop, dt, 'right', true);
+        this.stepActorToStopSpot(this.partner, waitPartnerX, groundTop, dt, 'right', false);
+        this.stepActorToStopSpot(this.tina, waitTinaX, groundTop, dt, 'right', false);
       } else if (this.cinematicTimer < 3.45) {
         // Fase 2 (2.40s .. 3.45s): Detenido en la parada, baja la suspensión neumática, abre puertas plegables y sube el trío
         this.cinematicBusX = alignBusX;
@@ -4577,6 +5043,11 @@
 
     updateCableCarCinematic(dt) {
       const stopX = this.levelData.flagX + 78;
+      const groundTop = this.levelData.flagY + 68;
+      const safeFloorMinX = this.getSafeGoalArrivalFloorMinX(groundTop);
+      const waitLeaderX = Math.max(safeFloorMinX, stopX - 32);
+      const waitPartnerX = Math.max(safeFloorMinX, stopX - 54);
+      const waitTinaX = Math.max(safeFloorMinX, stopX - 76);
       const dockPulleyX = Number.isFinite(this.cinematicCableCarDockPulleyX)
         ? this.cinematicCableCarDockPulleyX
         : stopX + 33;
@@ -4603,17 +5074,9 @@
         this.cinematicCableCarX = startPose.x;
         this.cinematicCableCarY = startPose.y;
         this.cinematicCableCarAngle = startPose.cableAngle;
-        this.player.facing = 'left';
-        this.player.animState = 'idle';
-        this.player.animTimer += dt;
-        if (this.partner) {
-          this.partner.facing = 'left';
-          this.partner.animTimer += dt;
-        }
-        if (this.tina) {
-          this.tina.facing = 'left';
-          this.tina.animTimer += dt;
-        }
+        this.stepActorToStopSpot(this.player, waitLeaderX, groundTop, dt, 'left', true);
+        this.stepActorToStopSpot(this.partner, waitPartnerX, groundTop, dt, 'left', false);
+        this.stepActorToStopSpot(this.tina, waitTinaX, groundTop, dt, 'left', false);
       } else if (this.cinematicTimer < 2.15) {
         if (!this.cinematicBusArrivedSfx) {
           this.cinematicBusArrivedSfx = true;
@@ -4626,11 +5089,9 @@
         this.cinematicCableCarX = pose.x;
         this.cinematicCableCarY = pose.y;
         this.cinematicCableCarAngle = pose.cableAngle;
-        this.player.facing = 'left';
-        this.player.animState = 'idle';
-        this.player.animTimer += dt;
-        if (this.partner) this.partner.animTimer += dt;
-        if (this.tina) this.tina.animTimer += dt;
+        this.stepActorToStopSpot(this.player, waitLeaderX, groundTop, dt, 'left', true);
+        this.stepActorToStopSpot(this.partner, waitPartnerX, groundTop, dt, 'left', false);
+        this.stepActorToStopSpot(this.tina, waitTinaX, groundTop, dt, 'left', false);
       } else if (this.cinematicTimer < 3.15) {
         this.cinematicCableCarPulleyX = dockPulleyX;
         this.cinematicCableCarX = dockPose.x;
@@ -4812,6 +5273,7 @@
         ? 'rosario'
         : 'palma';
       return {
+        isBonus: Boolean(this.isSecretBonusLevel || (this.levelData && this.levelData.isSecretBonus)),
         isBusOrGuagua: this.usesBusOrGuaguaCinematic(),
         isTeideCable: this.isTeideCableCarLevel(),
         busVariant,
@@ -5144,16 +5606,39 @@
       return true;
     }
 
+    getGoalBellRopeHitbox() {
+      const goalFlagDrawX = this.getGoalFlagDrawX();
+      const groundTop = this.levelData.flagY + 68;
+      // Cubre la campana dorada (~105–120 px sobre el suelo), la soga vertical y la borla (~45–55 px) hasta el suelo
+      return {
+        x: goalFlagDrawX + 8,
+        y: groundTop - 126,
+        w: 28,
+        h: 126
+      };
+    }
+
+    hasCrossedGoalMastAxis(actor) {
+      if (!actor || !this.levelData) return false;
+      const goalMastAxisX = this.getGoalFlagDrawX() + 6;
+      return actor.x + actor.w * 0.5 >= goalMastAxisX;
+    }
+
     getGoalFlagHitbox() {
       const goalFlagDrawX = this.getGoalFlagDrawX();
       const flagBoxLeftX = Math.min(this.levelData.flagX, goalFlagDrawX);
+      const groundTop = this.levelData.flagY + 68;
+      const isBonusGoal = Boolean(
+        this.isSecretBonusLevel || (this.levelData && this.levelData.isSecretBonus)
+      );
+      const structureTopY = groundTop - (isBonusGoal ? 360 : 226);
       return {
         x: flagBoxLeftX,
-        y: this.levelData.flagY - 72,
+        y: structureTopY,
         w:
           (this.levelData.flagX - flagBoxLeftX) +
           (this.usesBusOrGuaguaCinematic() || this.isTeideCableCarLevel() ? 104 : 44),
-        h: 72
+        h: groundTop - structureTopY
       };
     }
 
@@ -5662,6 +6147,8 @@
       this.isMosquitoSwarm = false;
       this.isCormorantSwarm = false;
       this.isFrigateSwarm = false;
+      this.isChileSwarm = false;
+      this.chileSwarmKind = null;
     }
 
     activateBiplaneTourCheat() {
@@ -5931,7 +6418,10 @@
         w: 60,
         h: 42
       };
-      if (global.Entities.aabbOverlap(planeHitbox, this.getGoalFlagHitbox())) {
+      if (
+        global.Entities.aabbOverlap(planeHitbox, this.getGoalFlagHitbox()) ||
+        this.hasCrossedGoalMastAxis(planeHitbox)
+      ) {
         this.finishBiplaneTourAtGoal();
       }
     }
@@ -6012,10 +6502,20 @@
 
       this.isSecretBonusLevel = true;
       this.activeSecretKey = secretKey;
-      this.secretBonusCountry = levelDef.country === 'argentina' ? 'argentina' : 'spain';
+      this.secretBonusCountry =
+        levelDef.country === 'argentina'
+          ? 'argentina'
+          : levelDef.country === 'chile'
+          ? 'chile'
+          : 'spain';
       this.secretExitState = null;
       this._secretExiting = false;
-      this.cityKey = secretKey === 'secret_spain' ? 'palma' : 'buenosaires';
+      this.cityKey =
+        secretKey === 'secret_spain'
+          ? 'palma'
+          : secretKey === 'secret_chile'
+          ? 'chile_santiago'
+          : 'buenosaires';
 
       this.preserveSessionLives();
       const prevHearts = this.preserveSessionHearts();
@@ -6209,7 +6709,11 @@
     returnFromSecretLevel() {
       const country =
         this.secretBonusCountry ||
-        (this.activeSecretKey === 'secret_argentina' ? 'argentina' : 'spain');
+        (this.activeSecretKey === 'secret_argentina'
+          ? 'argentina'
+          : this.activeSecretKey === 'secret_chile'
+          ? 'chile'
+          : 'spain');
       const secretKey = this.activeSecretKey;
       this.isSecretBonusLevel = false;
       this.activeSecretKey = null;
@@ -6233,9 +6737,11 @@
         if (typeof this.sound.stopAnnouncementAudio === 'function') this.sound.stopAnnouncementAudio();
       }
       this.openMap({
-        level: country === 'spain' ? 'spain' : 'southamerica',
-        worldNode: country === 'spain' ? 'spain' : 'argentina',
-        cursorCity: secretKey || (country === 'spain' ? 'palma' : 'buenosaires'),
+        level: country === 'spain' ? 'spain' : country === 'chile' ? 'chile' : 'southamerica',
+        worldNode: country === 'spain' ? 'spain' : country === 'chile' ? 'chile' : 'argentina',
+        cursorCity:
+          secretKey ||
+          (country === 'spain' ? 'palma' : country === 'chile' ? 'chile_santiago' : 'buenosaires'),
         secretKey
       });
     }
@@ -6299,7 +6805,8 @@
         'swarmMosquitoes', 'belgranoPirates', 'serranoBurros', 'miniUfos',
         'seaLions', 'kingCrabs', 'fuegianFoxes', 'swarmCormorants', 'pumas',
         'condors', 'portPelicans', 'frigates', 'swarmFrigates', 'vicunas',
-        'portDogs', 'rapaNuiWarriors', 'guasoDancers', 'swarmPigeons', 'enemies'
+        'portDogs', 'rapaNuiWarriors', 'guasos', 'guasas', 'guasoDancers',
+        'swarmPigeons', 'enemies'
       ];
       const seen = new Set();
       const targets = [];
@@ -6310,8 +6817,7 @@
           const enemy = arr[j];
           if (!enemy || seen.has(enemy)) continue;
           seen.add(enemy);
-          if (enemy.dead || enemy.broken || enemy.defeated || enemy.escaped || enemy.fallingFromPole) continue;
-          if (enemy.state === 'peeking' || enemy.state === 'hidden') continue;
+          if (enemy.dead || enemy.broken || enemy.defeated || enemy.escaped) continue;
           targets.push(enemy);
         }
       }
@@ -6320,7 +6826,7 @@
         !seen.has(this.gaudiLizard) &&
         !this.gaudiLizard.dead &&
         !this.gaudiLizard.defeated &&
-        this.gaudiLizard.state === 'running'
+        !this.gaudiLizard.escaped
       ) {
         targets.push(this.gaudiLizard);
       }
@@ -6330,30 +6836,50 @@
     killEnemyByBiplaneBomb(enemy, bx, by) {
       if (!enemy || enemy.dead || enemy.broken || enemy.defeated || enemy.escaped) return false;
       const E = global.Entities;
-      const ex = (Number.isFinite(enemy.x) ? enemy.x : bx) + (enemy.w || 26) * 0.5;
-      const ey = (Number.isFinite(enemy.y) ? enemy.y : by) + (enemy.h || 26) * 0.5;
+      const ew = Number.isFinite(enemy.w) && enemy.w > 0 ? enemy.w : 26;
+      const eh = Number.isFinite(enemy.h) && enemy.h > 0 ? enemy.h : 26;
+      const rawEx = Number.isFinite(enemy.x)
+        ? enemy.x
+        : Number.isFinite(enemy.centerX)
+        ? enemy.centerX - ew * 0.5
+        : bx;
+      const rawEy = Number.isFinite(enemy.y) ? enemy.y : by;
+      const ex = rawEx + ew * 0.5;
+      const ey = Math.max(28, Math.min(LOGICAL_H - 24, rawEy + eh * 0.5));
       const knockDir = ex >= bx ? 1 : -1;
 
       if (enemy.isBoss) {
-        if (typeof enemy.takeHit === 'function') {
-          enemy.takeHit(this.particles, knockDir, true, true);
+        if ('hasArmor' in enemy) enemy.hasArmor = false;
+        if ('hasMask' in enemy) enemy.hasMask = false;
+        if ('hp' in enemy) enemy.hp = 0;
+        enemy.dead = true;
+        enemy.defeated = true;
+        this.score += 200;
+        if (this.particles) {
+          this.particles.Burst(ex, ey, '#fde047', 18);
+          this.particles.FloatingText(ex - 24, ey - 18, '💥 ¡KO! +200', '#fde047');
         }
-        this.score += 120;
-        this.particles.Burst(ex, ey, '#fde047', 14);
-        this.particles.FloatingText(ex - 20, ey - 18, '💥 ¡IMPACTO! +120', '#fde047');
         return true;
       }
 
       if (E && E.GaudiLizardEnemy && enemy instanceof E.GaudiLizardEnemy) {
-        if (enemy.state !== 'running') return false;
+        if (enemy.state === 'waiting') {
+          enemy.state = 'running';
+        }
         return this.defeatGaudiLizard(enemy, false);
       }
 
       if (E && E.HorneroNest && enemy instanceof E.HorneroNest) {
         enemy.broken = true;
         enemy.dead = true;
+        enemy.defeated = true;
         enemy.hp = 0;
         enemy.hits = 0;
+        if (enemy.activeHornero && !enemy.activeHornero.dead) {
+          enemy.activeHornero.dead = true;
+          enemy.activeHornero.defeated = true;
+          enemy.activeHornero = null;
+        }
         this.score += 100;
         if (this.particles) {
           this.particles.Burst(ex, ey, '#92400e', 18);
@@ -6365,6 +6891,8 @@
 
       if (E && E.RockeroEnemy && enemy instanceof E.RockeroEnemy && enemy.onPole) {
         this.defeatPoleRockero(enemy, knockDir, '💥 ¡AL SUELO! +80', '#fde047');
+        enemy.onPole = false;
+        enemy.fallingFromPole = false;
         enemy.dead = true;
         enemy.defeated = true;
         return true;
@@ -6378,6 +6906,8 @@
         if (typeof enemy.eliminate === 'function') {
           enemy.eliminate(8.0);
         }
+        enemy.permanentlyDefeated = true;
+        enemy.defeated = true;
         enemy.dead = true;
         this.score += 80;
         if (this.particles) {
@@ -6388,13 +6918,16 @@
       }
 
       if (E && E.TrapitoEnemy && enemy instanceof E.TrapitoEnemy) {
-        this.collectibles.push(new E.Collectible(enemy.x + 6, enemy.y - 16, 'coin', true));
+        this.collectibles.push(new E.Collectible(rawEx + 6, rawEy - 16, 'coin', true));
       }
 
-      const wasArmored = Boolean(
+      const wasToughOrArmored = Boolean(
         enemy.hasArmor ||
           enemy.hasMask ||
           enemy.hasDrum ||
+          enemy.hasFernet ||
+          enemy.enraged ||
+          (Number.isFinite(enemy.hp) && enemy.hp > 1) ||
           (E &&
             ((E.RoyalGuardEnemy && enemy instanceof E.RoyalGuardEnemy) ||
               (E.KingCrabEnemy && enemy instanceof E.KingCrabEnemy) ||
@@ -6402,22 +6935,30 @@
               (E.BlindCrabEnemy && enemy instanceof E.BlindCrabEnemy) ||
               (E.BarrabravaEnemy && enemy instanceof E.BarrabravaEnemy) ||
               (E.PeacockEnemy && enemy instanceof E.PeacockEnemy) ||
+              (E.PumaEnemy && enemy instanceof E.PumaEnemy) ||
               (E.BelgranoPirateEnemy && enemy instanceof E.BelgranoPirateEnemy)))
       );
       if ('hasArmor' in enemy) enemy.hasArmor = false;
       if ('armorBroken' in enemy) enemy.armorBroken = true;
       if ('hasMask' in enemy) enemy.hasMask = false;
+      if ('maskBroken' in enemy) enemy.maskBroken = true;
       if ('hasDrum' in enemy) enemy.hasDrum = false;
+      if ('hasFernet' in enemy) enemy.hasFernet = false;
+      if ('enraged' in enemy) enemy.enraged = false;
+      if ('tailOpen' in enemy) enemy.tailOpen = false;
+      if ('stompImmune' in enemy) enemy.stompImmune = false;
       if ('shellBroken' in enemy) enemy.shellBroken = true;
+      if ('fallingFromPole' in enemy) enemy.fallingFromPole = false;
       if ('hp' in enemy) enemy.hp = 0;
+      if ('hits' in enemy) enemy.hits = 0;
       enemy.dead = true;
       enemy.defeated = true;
 
-      const pts = wasArmored ? 100 : 80;
+      const pts = wasToughOrArmored ? 100 : 80;
       this.score += pts;
       if (this.particles) {
         this.particles.Burst(ex, ey, '#f97316', 14);
-        if (wasArmored) {
+        if (wasToughOrArmored) {
           this.particles.Burst(ex, ey, '#cbd5e1', 12);
           this.particles.Burst(ex, ey, '#fde047', 10);
         }
@@ -6426,13 +6967,85 @@
       return true;
     }
 
+    /**
+     * Barrido vertical completo (toda altura Y) del ataque aéreo de La Tina sobre el viewport actual:
+     * garantiza 1-hit KO del 100 % de los enemigos activos visibles dentro del rango horizontal barrido.
+     */
+    sweepViewportEnemiesWithTinaUltimate(minWorldX, maxWorldX) {
+      const viewLeft = this.cameraX - 28;
+      const viewRight = this.cameraX + LOGICAL_W + 28;
+      const sweepLeft = Math.max(viewLeft, minWorldX);
+      const sweepRight = Math.min(viewRight, maxWorldX);
+      if (sweepRight < sweepLeft) return 0;
+
+      const activeEnemies = this.getUltimateBombEnemyTargets();
+      let killedCount = 0;
+      for (let i = 0; i < activeEnemies.length; i++) {
+        const enemy = activeEnemies[i];
+        if (!enemy || enemy.dead || enemy.broken || enemy.defeated || enemy.escaped) continue;
+        const ew = Number.isFinite(enemy.w) && enemy.w > 0 ? enemy.w : 26;
+        const eh = Number.isFinite(enemy.h) && enemy.h > 0 ? enemy.h : 26;
+        const exLeft = Number.isFinite(enemy.x)
+          ? enemy.x
+          : Number.isFinite(enemy.centerX)
+          ? enemy.centerX - ew * 0.5
+          : NaN;
+        if (!Number.isFinite(exLeft)) continue;
+        const exRight = exLeft + ew;
+        // Visible dentro del viewport actual e interceptado por la cortina vertical de barrido aéreo
+        if (exRight < viewLeft || exLeft > viewRight) continue;
+        if (exRight < sweepLeft || exLeft > sweepRight) continue;
+
+        const exCenter = exLeft + ew * 0.5;
+        const eyCenter = Math.max(
+          32,
+          Math.min(LOGICAL_H - 28, (Number.isFinite(enemy.y) ? enemy.y : 260) + eh * 0.5)
+        );
+        if (this.killEnemyByBiplaneBomb(enemy, exCenter, eyCenter)) {
+          killedCount++;
+          if (this.particles && typeof this.particles.BombExplosion === 'function') {
+            this.particles.BombExplosion(exCenter, eyCenter);
+          }
+        }
+      }
+
+      const enemyProjLists = [
+        this.newspaperProjectiles,
+        this.pelicanDrops,
+        this.salineSpits,
+        this.fernetBottles,
+        this.fernetPuddles,
+        this.coldBlasts
+      ];
+      for (let pListIdx = 0; pListIdx < enemyProjLists.length; pListIdx++) {
+        const projArr = enemyProjLists[pListIdx];
+        if (!Array.isArray(projArr)) continue;
+        for (let pIdx = projArr.length - 1; pIdx >= 0; pIdx--) {
+          const ep = projArr[pIdx];
+          if (!ep) continue;
+          const pw = Number.isFinite(ep.w) && ep.w > 0 ? ep.w : 16;
+          const pxLeft = Number.isFinite(ep.x) ? ep.x : NaN;
+          if (!Number.isFinite(pxLeft)) continue;
+          if (pxLeft + pw >= sweepLeft && pxLeft <= sweepRight) {
+            ep.dead = true;
+            projArr.splice(pIdx, 1);
+          }
+        }
+      }
+
+      if (killedCount > 0) {
+        this.saveHighScore();
+      }
+      return killedCount;
+    }
+
     triggerTinaUltimate() {
       if (
         this.state !== 'playing' ||
         this.paused ||
         this.isBiplaneFlightCheat ||
         this.isAbductedByCheat ||
-        this.state === 'level_cinematic'
+        this.isLevelCompletionSequenceActive()
       ) {
         return false;
       }
@@ -6443,11 +7056,6 @@
           global.WorldProgress.isTinaUltimateUnlocked()
       );
       if (!unlocked) {
-        if (this.sound) {
-          if (typeof this.sound.uiCancel === 'function') this.sound.uiCancel();
-          else if (typeof this.sound.menuSelect === 'function') this.sound.menuSelect();
-        }
-        this.showEventToast('🔒 Consigue 8/8 Reliquias para desbloquear la Definitiva de La Tina', '#fbbf24', 2.6);
         return false;
       }
 
@@ -6465,8 +7073,23 @@
 
       if (!this.tina.activateUltimate()) return false;
       this.tina.ultimatePassActive = true;
+      this.tina.hiddenInMetro = false;
+      this.tina.facing = 'left';
+      this.tina.vx = -640;
+      this.tina.vy = 0;
+      this.tina.onGround = true;
+      this.tina.isGrounded = true;
+      this.tina.animState = 'run';
+      this.tina.ultimateBarkTimer = 1.25;
+      this.tina.targetItem = null;
+      this.tina.rescueItem = null;
+      this.tina.returningToLeader = false;
+      this.tina.ledgeState = null;
+      this.tina.ledgePlatform = null;
 
       if (this.sound) {
+        if (typeof this.sound.tinaBark === 'function') this.sound.tinaBark();
+        else if (typeof this.sound.bark === 'function') this.sound.bark();
         if (typeof this.sound.tinaUltimateLaunch === 'function') this.sound.tinaUltimateLaunch();
         if (typeof this.sound.startBiplaneAmbience === 'function') this.sound.startBiplaneAmbience();
       }
@@ -6476,13 +7099,14 @@
         const ty = this.tina.y + this.tina.h * 0.5;
         this.particles.Burst(tx, ty, '#fde047', 18);
         this.particles.Burst(tx, ty, '#f97316', 12);
-        this.particles.FloatingText(tx - 44, ty - 34, '✈️💣 ¡BOMBARDEO DE LA TINA!', '#fde047');
+        this.particles.FloatingText(tx - 42, ty - 34, '¡GUAU! ¡GUAU!', '#fde047');
       }
 
       this.tinaUltimatePass = {
-        phase: 'takeoff',
+        phase: 'run_exit_left',
         timer: 0,
         animTimer: 0,
+        exitSpeed: 640,
         screenX: LOGICAL_W + 70,
         screenY: 82,
         speed: 510,
@@ -6499,18 +7123,33 @@
         pass.timer += dt;
         pass.animTimer += dt;
 
-        if (pass.phase === 'takeoff') {
+        if (pass.phase === 'run_exit_left') {
+          const runSpeed = pass.exitSpeed || 640;
           if (this.tina) {
-            this.tina.vy = -480;
-            this.tina.y -= 420 * dt;
-            if (this.particles && Math.random() < 0.7) {
-              this.particles.Sparkle(this.tina.x + 12, this.tina.y + this.tina.h, '#fde047');
+            this.tina.hiddenInMetro = false;
+            this.tina.facing = 'left';
+            this.tina.vx = -runSpeed;
+            this.tina.vy = 0;
+            this.tina.onGround = true;
+            this.tina.isGrounded = true;
+            this.tina.animState = 'run';
+            this.tina.animTimer += dt * 2.0;
+            this.tina.x -= runSpeed * dt;
+            if (this.particles && Math.random() < 0.55) {
+              this.particles.Sparkle(this.tina.x + 12, this.tina.y + this.tina.h - 4, '#fde047');
             }
           }
-          if (pass.timer >= 0.22) {
+          const exitedLeft =
+            !this.tina ||
+            this.tina.x + this.tina.w < this.cameraX - 44 ||
+            pass.timer >= 1.6;
+          if (exitedLeft) {
             pass.phase = 'bombing';
             pass.timer = 0;
             if (this.tina) {
+              this.tina.vx = 0;
+              this.tina.vy = 0;
+              this.tina.ultimateBarkTimer = 0;
               this.tina.hiddenInMetro = true;
             }
           }
@@ -6544,7 +7183,38 @@
             pass.dropIdx++;
           }
 
+          // Barrido vertical completo a medida que el biplano de La Tina cruza el viewport de derecha a izquierda
+          pass.sweepSfxCooldown = Math.max(0, (pass.sweepSfxCooldown || 0) - dt);
+          const sweepFrontWorldX = this.cameraX + pass.screenX - 18;
+          const sweptKills = this.sweepViewportEnemiesWithTinaUltimate(
+            sweepFrontWorldX,
+            this.cameraX + LOGICAL_W + 28
+          );
+          if (sweptKills > 0) {
+            this.triggerScreenShake(0.24, 7);
+            if (
+              pass.sweepSfxCooldown <= 0 &&
+              this.sound &&
+              typeof this.sound.biplaneBombExplosion === 'function'
+            ) {
+              this.sound.biplaneBombExplosion();
+              pass.sweepSfxCooldown = 0.09;
+            }
+          }
+
           if (pass.screenX <= -160) {
+            // Garantía final 100 % de limpieza total en todo el viewport antes de cerrar la pasada
+            const finalSweepKills = this.sweepViewportEnemiesWithTinaUltimate(
+              this.cameraX - 28,
+              this.cameraX + LOGICAL_W + 28
+            );
+            if (
+              finalSweepKills > 0 &&
+              this.sound &&
+              typeof this.sound.biplaneBombExplosion === 'function'
+            ) {
+              this.sound.biplaneBombExplosion();
+            }
             this.tinaUltimatePass = null;
             if (this.sound && typeof this.sound.stopBiplaneAmbience === 'function') {
               this.sound.stopBiplaneAmbience();
@@ -6728,21 +7398,104 @@
       return prevBottom <= enemy.y + eh * 0.55;
     }
 
+    /** Detecta colisión justa contra un ave voladora entrando desde abajo contra los pies o la mitad inferior del líder. */
+    isFlyingBirdHitFromBelow(enemy, dt = 0) {
+      if (!this.player || !enemy) return false;
+      if (enemy.immuneToAirBounce || enemy.isFinalSwarm) return false;
+      const isFlyingBird = Boolean(
+        enemy.isFlyingBird === true ||
+          (global.Entities &&
+            typeof global.Entities.isFlyingBirdEnemy === 'function' &&
+            global.Entities.isFlyingBirdEnemy(enemy))
+      );
+      if (!isFlyingBird) return false;
+      if (enemy.state === 'perched' || enemy.state === 'hidden' || enemy.state === 'peeking') return false;
+      const eh = Number.isFinite(enemy.h) ? enemy.h : 24;
+      const playerMidY = this.player.y + this.player.h * 0.5;
+      const playerBottom = this.player.y + this.player.h;
+      const prevBottom = Number.isFinite(this.player.prevBottom)
+        ? this.player.prevBottom
+        : playerBottom - (this.player.vy || 0) * (Number.isFinite(dt) ? dt : 0);
+      const birdTop = enemy.y;
+      const birdCenterY = enemy.y + eh * 0.5;
+      const prevBirdTop = Number.isFinite(enemy.prevY)
+        ? enemy.prevY
+        : enemy.y - (enemy.vy || 0) * (Number.isFinite(dt) ? dt : 0);
+      const birdDy = enemy.y - prevBirdTop;
+      const hitsLowerHalf = birdCenterY >= playerMidY && birdTop >= this.player.y + this.player.h * 0.36;
+      const risingOrFromBelow =
+        birdTop >= playerMidY ||
+        birdDy < -0.05 ||
+        (Number.isFinite(enemy.vy) && enemy.vy < -5) ||
+        prevBirdTop >= prevBottom - 8;
+      return hitsLowerHalf && risingOrFromBelow;
+    }
+
+    /** Derrota un ave de enjambre al golpear desde abajo, otorgando puntos, rebote vertical y gracia sin daño al líder. */
+    defeatFlyingBirdFromBelow(bird, pts = 35, burstColor = '#f8fafc', featherColor = '#94a3b8') {
+      bird.dead = true;
+      const bx = bird.x + bird.w * 0.5;
+      const by = bird.y + bird.h * 0.5;
+      this.score += pts;
+      this.sound.stomp();
+      this.particles.Burst(bx, by, burstColor, 14);
+      this.particles.FeatherBurst(bx, by, featherColor, 8);
+      this.particles.FloatingText(bird.x, bird.y - 6, `+${pts}`, burstColor);
+      this.saveHighScore();
+      this.applyPlayerStompBounce(-380, 0.18);
+    }
+
     /** Otorga inmunidad breve de contacto tras un pisotón válido sin activar parpadeo visual. */
     grantStompGrace(graceSec = 0.15) {
       if (!this.player) return;
       this.player.stompGraceTimer = Math.max(this.player.stompGraceTimer || 0, graceSec);
     }
 
+    /** Detecta si el jugador mantiene presionado/activo el salto (Space) en el instante del impacto. */
+    isJumpHeldForBounce() {
+      const inp = this.input || {};
+      const im = this.inputManager;
+      const scheme =
+        im && typeof im.getControlScheme === 'function' ? im.getControlScheme() : null;
+      const jumpCode = (scheme && scheme.jump) || 'Space';
+      return Boolean(
+        inp.jump ||
+          inp.jumpHeld ||
+          inp.jumpPressed ||
+          (im &&
+            ((typeof im.isActionDown === 'function' && im.isActionDown('jump')) ||
+              (typeof im.isDown === 'function' && (im.isDown('Space') || im.isDown(jumpCode))) ||
+              (im.heldJumpKeys && (im.heldJumpKeys.Space || im.heldJumpKeys.ArrowUp)))) ||
+          (global.Input &&
+            typeof global.Input.isDown === 'function' &&
+            (global.Input.isDown('Space') || global.Input.isDown(jumpCode)))
+      );
+    }
+
     /** Aplica el rebote vertical del pisotón y activa la ventana de inmunidad post-rebote. */
     applyPlayerStompBounce(bounceVy = -380, graceSec = 0.15) {
       if (!this.player) return;
-      this.player.vy = bounceVy;
+      const jumpHeldNow = this.isJumpHeldForBounce();
+      const shortBounceVy = Number.isFinite(bounceVy) ? bounceVy : -380;
+      const highBounceVy =
+        shortBounceVy <= -500 ? shortBounceVy : Math.min(shortBounceVy - 135, -520);
+      this.player.vy = jumpHeldNow ? highBounceVy : shortBounceVy;
+      this.player.onGround = false;
+      this.player.isGrounded = false;
+      this.player.grounded = false;
+      this.player.standingPlatform = null;
+      this.player.coyoteTimer = 0;
+      this.player.jumpBufferTimer = 0;
+      this.player.isCrouching = false;
+      this.player.isGroundPounding = false;
+      this.player.jumpsUsed = 1;
+      this.player.jumpHeld = jumpHeldNow;
       this.grantStompGrace(graceSec);
     }
 
     handleJumpingFishPlayerCollision(fish, dt, meta = {}) {
       if (this.ghostMode) return false;
+      if (this.goalCelebrationActive || this.state === 'level_cinematic') return false;
       const box = meta.box || fish;
       if (!fish || !box || fish.dead || fish.respawnTimer > 0) return false;
       if (!global.Entities.aabbOverlap(this.player, box)) return false;
@@ -7272,12 +8025,14 @@
             }
           } else if (global.Entities && global.Entities.KingCrabEnemy && enemy instanceof global.Entities.KingCrabEnemy) {
             if (enemy.hasArmor && !enemy.armorBroken && enemy.takeHit(this.particles, knockDir, true, true) === 'armor_broken') {
+              enemy.stun(3.1);
               stunnedCount++;
               this.score += 25;
               this.sound.spikeHit();
+              this.particles.Burst(ex, ey, '#fbbf24', 12);
               this.particles.FloatingText(enemy.x - 22, enemy.y - 18, '🦀 ¡CAPARAZÓN ROTO!', '#fde047');
             } else if (enemy.armorBroken) {
-              enemy.stun(3.0);
+              enemy.stun(3.1);
               stunnedCount++;
               this.particles.Burst(ex, ey, '#fbbf24', 10);
             }
@@ -7382,6 +8137,7 @@
         .concat(this.garajonayFoxes)
         .concat(this.gaudiLizard ? [this.gaudiLizard] : [])
         .concat(this.abubillas)
+        .concat(this.blindCrabs)
         .concat(this.hedgehogs)
         .concat(this.boars)
         .concat(this.zigzagPigeons)
@@ -7437,6 +8193,15 @@
             if (enemy.state === 'running' && this.defeatGaudiLizard(enemy, false)) {
               hypnotizedCount++;
             }
+          } else if (global.Entities && global.Entities.BlindCrabEnemy && enemy instanceof global.Entities.BlindCrabEnemy) {
+            enemy.hypnotize(3.5);
+            hypnotizedCount++;
+            this.particles.Burst(ex, ey, '#f43f5e', 10);
+            this.particles.FloatingText(enemy.x - 20, enemy.y - 18, '🦀 ¡ENAMORADO ♥!', '#fb7185');
+          } else if (global.Entities && global.Entities.KingCrabEnemy && enemy instanceof global.Entities.KingCrabEnemy) {
+            enemy.hypnotize(3.5);
+            hypnotizedCount++;
+            this.particles.Burst(ex, ey, '#f43f5e', 10);
           } else {
             enemy.hypnotize(3.0);
             hypnotizedCount++;
@@ -7796,17 +8561,50 @@
       }
     }
 
-    spawnChilePascuaClimaxSwarm() {
+    spawnChileClimaxSwarm(kind = 'frigate') {
+      const swarmKind =
+        kind ||
+        this.chileSwarmKind ||
+        (this.cityKey === 'chile_santiago'
+          ? 'condor'
+          : this.cityKey === 'chile_vina'
+          ? 'pelican'
+          : this.cityKey === 'chile_atacama'
+          ? 'atacama_hawk'
+          : 'frigate');
       this.swarmEventTriggered = true;
       this.swarmAlertTimer = 6.5;
+      this.isChileSwarm = true;
+      this.chileSwarmKind = swarmKind;
       this.sound.alarmSiren();
       this.triggerScreenShake(0.75, 9);
       const kTina = this.getControlKeyBadge('tina', true, 'X');
+      const alertMeta = {
+        condor: {
+          text: `🦅 ¡20 CÓNDORES ANDINOS EN PICADA! ¡USÁ A TINA [${kTina}]! 🦅`,
+          color: '#ef4444'
+        },
+        pelican: {
+          text: `🌊 ¡20 PELÍCANOS PORTEÑOS EN ENJAMBRE! ¡USÁ A TINA [${kTina}]! 🌊`,
+          color: '#38bdf8'
+        },
+        atacama_hawk: {
+          text: `🏜️ ¡20 AGUILUCHOS DE ATACAMA EN PICADA! ¡USÁ A TINA [${kTina}]! 🏜️`,
+          color: '#f59e0b'
+        },
+        frigate: {
+          text: `🦅 ¡20 FRAGATAS DEL PACÍFICO! ¡USÁ A TINA [${kTina}]! 🦅`,
+          color: '#fb923c'
+        }
+      }[swarmKind] || {
+        text: `🦅 ¡20 FRAGATAS DEL PACÍFICO! ¡USÁ A TINA [${kTina}]! 🦅`,
+        color: '#fb923c'
+      };
       this.particles.FloatingText(
         this.player.x - 105,
         this.player.y - 48,
-        `🦅 ¡20 FRAGATAS DEL PACÍFICO! ¡USÁ A TINA [${kTina}]! 🦅`,
-        '#fb923c'
+        alertMeta.text,
+        alertMeta.color
       );
 
       this.swarmFrigates = [];
@@ -7814,11 +8612,15 @@
       for (let i = 0; i < 20; i++) {
         const row = Math.floor(i / 5);
         const col = i % 5;
-        const sx = spawnBaseX + col * 44 + row * 26;
-        const sy = 56 + row * 58 + (col % 2) * 18;
-        const spd = 305 + (i % 5) * 16;
-        this.swarmFrigates.push(new global.Entities.SwarmFrigate(sx, sy, spd));
+        const sx = spawnBaseX + col * 42 + row * 24;
+        const sy = 44 + row * 52 + (col % 2) * 16;
+        const spd = 365 + (i % 5) * 18;
+        this.swarmFrigates.push(new global.Entities.SwarmFrigate(sx, sy, spd, { swarmKind }));
       }
+    }
+
+    spawnChilePascuaClimaxSwarm() {
+      this.spawnChileClimaxSwarm('frigate');
     }
 
     spawnClimaxSwarm() {
@@ -7845,9 +8647,45 @@
       }
     }
 
+    isStandingOnIceSurface() {
+      if (!this.player || typeof this.player.isStandingOnIceSurface !== 'function') return false;
+      const activePlatforms = (this.movingPlatforms || []).concat(this.fallingPlatforms || []);
+      return this.player.isStandingOnIceSurface(this.solids || [], activePlatforms);
+    }
+
+    isLevelCompletionSequenceActive() {
+      if (this.state === 'map') {
+        return Boolean(
+          this.mapScreen &&
+            typeof this.mapScreen.isInputLocked === 'function' &&
+            this.mapScreen.isInputLocked()
+        );
+      }
+      if (
+        this.goalCelebrationActive ||
+        this.state === 'level_cinematic' ||
+        this.state === 'level_clear' ||
+        this.state === 'secret_exit' ||
+        this.state === 'cheat_iris'
+      ) {
+        return true;
+      }
+      if (
+        this.state === 'playing' &&
+        this.player &&
+        this.player.state === 'entering_metro'
+      ) {
+        return true;
+      }
+      return false;
+    }
+
     pauseGame() {
-      if (this.state !== 'playing') return false;
+      if (this.state !== 'playing' || this.isLevelCompletionSequenceActive()) return false;
       this.state = 'paused';
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0; // 'No' por defecto
+      this.lastPauseToggleMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
       this.clearTransientInput();
       this.syncTinaUltimateUI(true);
       if (this.sound) {
@@ -7860,8 +8698,11 @@
 
     resumeGame() {
       if (this.state !== 'paused') return false;
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0;
       this.state = 'playing';
       this.clearTransientInput();
+      if (this.inputManager) this.inputManager.escapePausePulseHeld = false;
       this.syncTinaUltimateUI(true);
       if (this.sound) {
         if (typeof this.sound.resumeMusic === 'function') this.sound.resumeMusic();
@@ -7871,14 +8712,173 @@
       return true;
     }
 
+    openPauseExitConfirm() {
+      if (this.state !== 'paused') return false;
+      this.pauseExitConfirmOpen = true;
+      this.pauseExitConfirmCursor = 0; // Opción 'No' seleccionada por defecto
+      if (this.sound && typeof this.sound.menuSelect === 'function') {
+        this.sound.menuSelect();
+      }
+      return true;
+    }
+
+    cancelPauseExitConfirm() {
+      if (!this.pauseExitConfirmOpen) return false;
+      this.pauseExitConfirmOpen = false;
+      this.pauseExitConfirmCursor = 0;
+      if (this.sound && typeof this.sound.menuSelect === 'function') {
+        this.sound.menuSelect();
+      }
+      return true;
+    }
+
+    movePauseExitConfirmCursor(_delta = 1) {
+      if (this.state !== 'paused' || !this.pauseExitConfirmOpen) return false;
+      this.pauseExitConfirmCursor = this.pauseExitConfirmCursor === 0 ? 1 : 0;
+      if (this.sound && typeof this.sound.menuSelect === 'function') {
+        this.sound.menuSelect();
+      }
+      return true;
+    }
+
+    confirmPauseExitChoice() {
+      if (this.state !== 'paused' || !this.pauseExitConfirmOpen) return false;
+      if (this.pauseExitConfirmCursor === 1) {
+        this.pauseExitConfirmOpen = false;
+        this.pauseExitConfirmCursor = 0;
+        this.returnToMenu(true);
+        return 'exited';
+      }
+      this.cancelPauseExitConfirm();
+      return 'canceled';
+    }
+
+    handlePauseBackStep() {
+      // Regla estricta: Q en pausa NUNCA sale al menú principal; siempre retrocede un paso
+      if (this.state !== 'paused') return false;
+      if (this.pauseExitConfirmOpen) {
+        return this.cancelPauseExitConfirm();
+      }
+      return this.resumeGame();
+    }
+
+    handlePauseEscapeKey() {
+      if (this.state !== 'paused') return false;
+      const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (nowMs - (this.lastPauseToggleMs || 0) < 45) {
+        return false;
+      }
+      if (this.pauseExitConfirmOpen) {
+        return this.cancelPauseExitConfirm();
+      }
+      return this.openPauseExitConfirm();
+    }
+
     togglePause() {
       if (this.state === 'playing') return this.pauseGame();
-      if (this.state === 'paused') return this.resumeGame();
+      if (this.state === 'paused') {
+        if (this.pauseExitConfirmOpen) return this.cancelPauseExitConfirm();
+        return this.resumeGame();
+      }
       return false;
+    }
+
+    setupBackgroundExecution() {
+      if (this._bgVisibilityBound) return;
+      this._bgVisibilityBound = true;
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        this._onVisibilityChange = () => {
+          // Nunca auto-pausar al cambiar de pestaña ni al perder foco; mantener simulación y audio activos
+          if (document.hidden === true) {
+            this.startBackgroundLoop();
+          } else {
+            this.stopBackgroundLoop();
+            if (
+              this.sound &&
+              !this.sound.muted &&
+              this.state !== 'paused' &&
+              this.sound.ctx &&
+              this.sound.ctx.state === 'suspended' &&
+              typeof this.sound.resume === 'function'
+            ) {
+              try {
+                this.sound.resume();
+              } catch (e) {}
+            }
+          }
+        };
+        document.addEventListener('visibilitychange', this._onVisibilityChange);
+        if (document.hidden === true) {
+          this.startBackgroundLoop();
+        }
+      }
+    }
+
+    startBackgroundLoop() {
+      if (this.bgLoopIntervalId !== null) return;
+      if (typeof setInterval !== 'function') return;
+      this.bgLoopIntervalId = setInterval(() => {
+        this.tickBackgroundLoop();
+      }, this.bgLoopIntervalMs || 25);
+    }
+
+    stopBackgroundLoop() {
+      if (this.bgLoopIntervalId !== null) {
+        if (typeof clearInterval === 'function') {
+          clearInterval(this.bgLoopIntervalId);
+        }
+        this.bgLoopIntervalId = null;
+      }
+    }
+
+    tickBackgroundLoop(timestamp) {
+      if (typeof document !== 'undefined' && document.hidden !== true) {
+        this.stopBackgroundLoop();
+        return 0;
+      }
+      if (
+        this.sound &&
+        !this.sound.muted &&
+        this.state !== 'paused' &&
+        this.sound.ctx &&
+        this.sound.ctx.state === 'suspended' &&
+        typeof this.sound.resume === 'function'
+      ) {
+        try {
+          this.sound.resume();
+        } catch (e) {}
+      }
+      return this.stepFrame(timestamp, false);
+    }
+
+    stepFrame(timestamp, shouldRender = true) {
+      const now = Number.isFinite(timestamp)
+        ? timestamp
+        : typeof performance !== 'undefined' && typeof performance.now === 'function'
+          ? performance.now()
+          : Date.now();
+      const prev = Number.isFinite(this.lastTimestamp) ? this.lastTimestamp : now;
+      const dt = Math.min(Math.max(0, (now - prev) / 1000), 0.05);
+      this.lastTimestamp = now;
+      if (this.state !== 'paused') {
+        this.globalAnimTime += dt;
+      }
+
+      try {
+        this.update(dt);
+        if (shouldRender) {
+          this.render();
+        }
+      } catch (err) {
+        console.error('[BarcelonaGame] Error en ciclo de render:', err);
+      }
+      return dt;
     }
 
     loop(timestamp) {
       requestAnimationFrame((ts) => this.loop(ts));
+      if (typeof document !== 'undefined' && document.hidden) { this.startBackgroundLoop(); return; }
+      this.stopBackgroundLoop();
       const now = Number.isFinite(timestamp) ? timestamp : performance.now();
       const prev = Number.isFinite(this.lastTimestamp) ? this.lastTimestamp : now;
       const dt = Math.min(Math.max(0, (now - prev) / 1000), 0.05);
@@ -8091,8 +9091,15 @@
       ) {
         if (this.isCormorantSwarm || this.cityKey === 'ushuaia') {
           this.spawnUshuaiaClimaxSwarm();
-        } else if (this.isFrigateSwarm || this.cityKey === 'chile_pascua') {
-          this.spawnChilePascuaClimaxSwarm();
+        } else if (
+          this.isFrigateSwarm ||
+          this.isChileSwarm ||
+          this.cityKey === 'chile_santiago' ||
+          this.cityKey === 'chile_vina' ||
+          this.cityKey === 'chile_atacama' ||
+          this.cityKey === 'chile_pascua'
+        ) {
+          this.spawnChileClimaxSwarm(this.chileSwarmKind);
         } else if (this.isMosquitoSwarm || this.cityKey === 'rosario') {
           this.spawnRosarioClimaxSwarm();
         } else if (this.isHorneroSwarm || this.cityKey === 'buenosaires') {
@@ -8285,6 +9292,19 @@
 
       this.partner.update(dt, this.player, this.solids, activePlatforms);
       this.tina.update(dt, this.player, this.solids, activePlatforms, this.collectibles);
+      const tinaAlert =
+        this.tina && typeof this.tina.consumeItemAlert === 'function'
+          ? this.tina.consumeItemAlert()
+          : null;
+      if (tinaAlert) {
+        if (this.sound && typeof this.sound.bark === 'function') {
+          this.sound.bark();
+        }
+        if (this.particles) {
+          this.particles.Burst(tinaAlert.x, tinaAlert.y - 12, '#fde047', 8);
+          this.particles.Burst(tinaAlert.x, tinaAlert.y - 12, '#ef4444', 5);
+        }
+      }
       this.updateTinaUltimatePass(dt);
       this.syncTinaUltimateUI();
 
@@ -8501,12 +9521,16 @@
                 c.relicColor || '#fde047'
               );
             }
+            const totalRelicGoal =
+              (res && Number.isFinite(res.totalGoal) && res.totalGoal) ||
+              (global.RELIC_DEFS ? Object.keys(global.RELIC_DEFS).length : 12);
             this.showEventToast(
-              `✨ ¡RELIQUIA OBTENIDA: ${c.relicName || c.cityKey}! (${totalCount}/8)`,
+              `✨ ¡RELIQUIA OBTENIDA: ${c.relicName || c.cityKey}! (${totalCount}/${totalRelicGoal})`,
               c.relicColor || '#fde047',
               3.4
             );
             if (res && res.unlockedSpainSecret) {
+              this.pendingSecretUnlock = { level: 'spain', from: 'palma', to: 'secret_spain' };
               this.showEventToast(
                 '🌅 ¡BONUS SECRETO DE ESPAÑA DESBLOQUEADO: Atardecer en Ibiza!',
                 '#fb923c',
@@ -8514,10 +9538,25 @@
               );
             }
             if (res && res.unlockedArgentinaSecret) {
+              this.pendingSecretUnlock = { level: 'southamerica', from: 'rosario', to: 'secret_argentina' };
               this.showEventToast(
                 '🌊 ¡BONUS SECRETO DE ARGENTINA DESBLOQUEADO: Cataratas del Iguazú!',
                 '#38bdf8',
                 3.8
+              );
+            }
+            if (res && res.unlockedChileSecret) {
+              this.pendingSecretUnlock = { level: 'chile', from: 'chile_santiago', to: 'secret_chile' };
+              this.showEventToast(
+                '🏔️ ¡BONUS SECRETO DE CHILE DESBLOQUEADO: Torres del Paine!',
+                '#38bdf8',
+                3.8
+              );
+            } else if (res && res.unlockedChileRelicsComplete) {
+              this.showEventToast(
+                '🇨🇱 ¡4/4 RELIQUIAS DE CHILE! Completa Chile para abrir Torres del Paine',
+                '#fde047',
+                4.2
               );
             }
             if (res && res.unlockedTinaUltimate) {
@@ -8702,11 +9741,16 @@
 
         if (playerHits(b)) {
           const stomp = this.isPlayerStomp(b, dt);
+          const belowBirdKill = this.isFlyingBirdHitFromBelow(b, dt);
 
-          if (stomp || this.player.isGroundPounding || b.isDisabled()) {
+          if (stomp || belowBirdKill || this.player.isGroundPounding || b.isDisabled()) {
             b.dead = true;
-            if (!this.player.isGroundPounding) {
-              this.applyPlayerStompBounce(-390);
+            if (belowBirdKill || !this.player.isGroundPounding) {
+              if (stomp || belowBirdKill || !this.player.onGround) {
+                this.applyPlayerStompBounce(-390);
+              } else {
+                this.grantStompGrace(0.18);
+              }
             } else {
               this.grantStompGrace(0.15);
             }
@@ -8886,7 +9930,7 @@
             if (wasAirPound) {
               this.player.abilityCooldown = Math.max(
                 this.player.abilityCooldown || 0,
-                this.player.abilityMaxCooldown || 5.0
+                this.player.abilityMaxCooldown || 10.0
               );
               this.triggerScreenShake(0.28, 7);
               if (this.sound && typeof this.sound.earthquakeImpact === 'function') {
@@ -8985,11 +10029,16 @@
 
         if (playerHits(g)) {
           const stomp = this.isPlayerStomp(g, dt);
+          const belowBirdKill = this.isFlyingBirdHitFromBelow(g, dt);
 
-          if (stomp || this.player.isGroundPounding || g.isDisabled()) {
+          if (stomp || belowBirdKill || this.player.isGroundPounding || g.isDisabled()) {
             g.dead = true;
-            if (!this.player.isGroundPounding) {
-              this.applyPlayerStompBounce(-390);
+            if (belowBirdKill || !this.player.isGroundPounding) {
+              if (stomp || belowBirdKill || !this.player.onGround) {
+                this.applyPlayerStompBounce(-390);
+              } else {
+                this.grantStompGrace(0.18);
+              }
             } else {
               this.grantStompGrace(0.15);
             }
@@ -9011,6 +10060,10 @@
         if (sp.dead || sp.scaredFlying) continue;
 
         if (playerHits(sp)) {
+          if (this.isFlyingBirdHitFromBelow(sp, dt)) {
+            this.defeatFlyingBirdFromBelow(sp, 35, '#22c55e', '#16a34a');
+            continue;
+          }
           // Impacto en ráfaga teledirigida: inflige daño y estalla en plumas
           this.particles.Burst(sp.x + sp.w * 0.5, sp.y + sp.h * 0.5, '#22c55e', 14);
           this.particles.FeatherBurst(sp.x + sp.w * 0.5, sp.y + sp.h * 0.5, '#16a34a', 8);
@@ -9120,10 +10173,15 @@
         const ry = r.y + r.h * 0.5;
         if (playerHits(r)) {
           const stomp = this.isPlayerStomp(r, dt);
-          if (stomp || this.player.isGroundPounding || r.isDisabled()) {
+          const belowBirdKill = this.isFlyingBirdHitFromBelow(r, dt);
+          if (stomp || belowBirdKill || this.player.isGroundPounding || r.isDisabled()) {
             r.dead = true;
-            if (!this.player.isGroundPounding) this.applyPlayerStompBounce(-390);
-            else this.grantStompGrace(0.15);
+            if (belowBirdKill || !this.player.isGroundPounding) {
+              if (stomp || belowBirdKill || !this.player.onGround) this.applyPlayerStompBounce(-390);
+              else this.grantStompGrace(0.18);
+            } else {
+              this.grantStompGrace(0.15);
+            }
             this.score += 60;
             this.sound.stomp();
             this.particles.Burst(rx, ry, '#f8fafc', 16);
@@ -9139,31 +10197,76 @@
         const sr = this.swarmRoyalSeagulls[i];
         sr.update(dt, this.player);
         if (sr.dead || sr.scaredFlying) continue;
-        if (playerHits(sr) && !sr.isDisabled()) {
-          this.particles.Burst(sr.x + sr.w * 0.5, sr.y + sr.h * 0.5, '#f8fafc', 14);
-          this.particles.FeatherBurst(sr.x + sr.w * 0.5, sr.y + sr.h * 0.5, '#94a3b8', 8);
-          this.sound.spikeHit();
-          if (this.player.invincibleTimer <= 0.15) {
-            this.damagePlayer(sr.x + sr.w * 0.5);
-            this.player.invincibleTimer = 0.24;
+        if (playerHits(sr)) {
+          if (this.isFlyingBirdHitFromBelow(sr, dt)) {
+            this.defeatFlyingBirdFromBelow(sr, 35, '#f8fafc', '#94a3b8');
+            continue;
           }
-          sr.dead = true;
+          if (!sr.isDisabled()) {
+            this.particles.Burst(sr.x + sr.w * 0.5, sr.y + sr.h * 0.5, '#f8fafc', 14);
+            this.particles.FeatherBurst(sr.x + sr.w * 0.5, sr.y + sr.h * 0.5, '#94a3b8', 8);
+            this.sound.spikeHit();
+            if (this.player.invincibleTimer <= 0.15) {
+              this.damagePlayer(sr.x + sr.w * 0.5);
+              this.player.invincibleTimer = 0.24;
+            }
+            sr.dead = true;
+          }
         }
       }
 
-      // 6b10. ISLAS CANARIAS Y CHILE: Géiseres de Vapor / Agua / Lava
+      // 6b10. ISLAS CANARIAS Y CHILE: Géiseres de Vapor / Lava (daño) vs. Chorros de Agua (empuje físico sin daño)
       for (let i = 0; i < this.geysers.length; i++) {
         const gy = this.geysers[i];
         gy.update(dt, this.sound, this.particles, this.player);
+        const isWater =
+          (typeof gy.isWaterSpout === 'function' && gy.isWaterSpout()) ||
+          gy.kind === 'water_spout';
+        if (isWater) {
+          const pushBox =
+            typeof gy.getPushBox === 'function' ? gy.getPushBox() : gy.getPlumeBox && gy.getPlumeBox();
+          if (pushBox && playerHits(pushBox)) {
+            const playerCx = this.player.x + this.player.w * 0.5;
+            const geyserCx = gy.x + gy.w * 0.5;
+            const relDx = playerCx - geyserCx;
+            let pushDir;
+            if (Math.abs(relDx) >= 2) {
+              // Izquierda del chorro -> empuje hacia atrás (-1); derecha -> hacia adelante (+1)
+              pushDir = relDx > 0 ? 1 : -1;
+            } else if (Math.abs(this.player.vx || 0) > 10) {
+              pushDir = this.player.vx > 0 ? 1 : -1;
+            } else {
+              pushDir = this.player.facing === 'left' ? -1 : 1;
+            }
+            if ((gy.pushCooldown || 0) <= 0) {
+              gy.pushCooldown = 0.24;
+              if (typeof this.player.applyWaterSpoutImpulse === 'function') {
+                this.player.applyWaterSpoutImpulse(pushDir * 290, -515, 0.34);
+              } else {
+                this.player.vy = Math.min(this.player.vy, -515);
+                this.player.vx = pushDir * 290;
+                this.player.onGround = false;
+              }
+              if (this.sound && typeof this.sound.waterSplash === 'function') {
+                this.sound.waterSplash();
+              }
+              if (this.particles) {
+                this.particles.Burst(playerCx, this.player.y + this.player.h * 0.65, '#38bdf8', 14);
+                this.particles.Burst(playerCx, this.player.y + this.player.h * 0.5, '#e0f2fe', 8);
+                this.particles.FloatingText(gy.x - 18, pushBox.y, '💦 ¡CHORRO DE AGUA!', '#38bdf8');
+              }
+            } else {
+              // Mantener elevación sostenida mientras sigue dentro de la columna de agua sin causar daño
+              this.player.vy = Math.min(this.player.vy, -340);
+              this.player.onGround = false;
+            }
+          }
+          continue;
+        }
         const dbox = gy.getDamageBox();
-        if (playerHits(dbox)) {
-          const gLabel =
-            gy.kind === 'water_spout'
-              ? '💦 ¡CHORRO DEL PACÍFICO!'
-              : gy.kind === 'lava_spout'
-                ? '🌋 ¡GÉISER DE MAGMA!'
-                : '💨 ¡VAPOR ARDIENTE!';
-          const gColor = gy.kind === 'water_spout' ? '#38bdf8' : gy.kind === 'lava_spout' ? '#ef4444' : '#fb923c';
+        if (dbox && playerHits(dbox)) {
+          const gLabel = gy.kind === 'lava_spout' ? '🌋 ¡GÉISER DE MAGMA!' : '💨 ¡VAPOR ARDIENTE!';
+          const gColor = gy.kind === 'lava_spout' ? '#ef4444' : '#fb923c';
           this.particles.FloatingText(gy.x - 18, dbox.y, gLabel, gColor);
           this.damagePlayer(gy.x + gy.w * 0.5);
           if (this.state !== 'playing') return;
@@ -9274,10 +10377,15 @@
         const ay = ab.y + ab.h * 0.5;
         if (playerHits(ab)) {
           const stomp = this.isPlayerStomp(ab, dt);
-          if (stomp || this.player.isGroundPounding || ab.isDisabled()) {
+          const belowBirdKill = this.isFlyingBirdHitFromBelow(ab, dt);
+          if (stomp || belowBirdKill || this.player.isGroundPounding || ab.isDisabled()) {
             ab.dead = true;
-            if (!this.player.isGroundPounding) this.applyPlayerStompBounce(-395);
-            else this.grantStompGrace(0.15);
+            if (belowBirdKill || !this.player.isGroundPounding) {
+              if (stomp || belowBirdKill || !this.player.onGround) this.applyPlayerStompBounce(-395);
+              else this.grantStompGrace(0.18);
+            } else {
+              this.grantStompGrace(0.15);
+            }
             this.score += 70;
             this.sound.stomp();
             this.particles.Burst(ax, ay, '#f97316', 18);
@@ -9294,6 +10402,10 @@
         sa.update(dt, this.player);
         if (sa.dead || sa.scaredFlying) continue;
         if (playerHits(sa)) {
+          if (this.isFlyingBirdHitFromBelow(sa, dt)) {
+            this.defeatFlyingBirdFromBelow(sa, 35, '#fb923c', '#ea580c');
+            continue;
+          }
           this.particles.Burst(sa.x + sa.w * 0.5, sa.y + sa.h * 0.5, '#fb923c', 14);
           this.particles.FeatherBurst(sa.x + sa.w * 0.5, sa.y + sa.h * 0.5, '#ea580c', 8);
           this.sound.spikeHit();
@@ -9319,6 +10431,25 @@
               this.player.y = Math.min(this.player.y, bc.y - this.player.h - 2);
               this.applyPlayerStompBounce(-360);
               this.player.isGroundPounding = false;
+              this.player.abilityCooldown = Math.max(
+                this.player.abilityCooldown || 0,
+                this.player.abilityMaxCooldown || 10.0
+              );
+              if (res === 'cracked') {
+                this.score += 25;
+                this.sound.spikeHit();
+                this.saveHighScore();
+              }
+            } else if (bc.hypnotizedTimer > 0) {
+              // Cangrejo blanco enamorado por Andrea: el ataque conecta y afloja el cascarón (1er golpe)
+              const res = bc.shatter(this.particles, knockDir);
+              if (stomp) {
+                this.player.y = Math.min(this.player.y, bc.y - this.player.h - 2);
+                this.applyPlayerStompBounce(-360);
+              } else {
+                this.grantStompGrace(0.2);
+                this.player.vx = -knockDir * 160;
+              }
               if (res === 'cracked') {
                 this.score += 25;
                 this.sound.spikeHit();
@@ -9327,12 +10458,11 @@
             } else {
               this.sound.spikeHit();
               if (stomp) this.player.vy = -310;
-              this.particles.FloatingText(
-                bc.x - 40,
-                bc.y - 18,
-                this.formatControlHintText('🛡️ ¡CORAZA INVULNERABLE! ¡USÁ TERREMOTO [C] O [Z]!'),
-                '#c084fc'
-              );
+              const crabHint =
+                this.player.characterKey === 'andrea'
+                  ? this.formatControlHintText('🛡️ ¡CORAZA DURA! ¡ENAMORÁ [C] O PLANTA [Z]!')
+                  : this.formatControlHintText('🛡️ ¡CORAZA INVULNERABLE! ¡USÁ TERREMOTO [C] O [Z]!');
+              this.particles.FloatingText(bc.x - 40, bc.y - 18, crabHint, '#c084fc');
               this.damagePlayer(bx);
             }
           } else {
@@ -9409,9 +10539,15 @@
         if (sp.dead || sp.scaredFlying) continue;
 
         const spx = sp.x + sp.w * 0.5;
-        if (playerHits(sp) && !sp.isDisabled()) {
-          this.damagePlayer(spx, true);
-          if (this.state !== 'playing') return;
+        if (playerHits(sp)) {
+          if (this.isFlyingBirdHitFromBelow(sp, dt)) {
+            this.defeatFlyingBirdFromBelow(sp, 35, '#94a3b8', '#64748b');
+            continue;
+          }
+          if (!sp.isDisabled()) {
+            this.damagePlayer(spx, true);
+            if (this.state !== 'playing') return;
+          }
         }
       }
 
@@ -9443,7 +10579,8 @@
         const ex = e.x + e.w * 0.5;
         const ey = e.y + e.h * 0.5;
         const stomp = this.isPlayerStomp(e, dt);
-        if (stomp || this.player.isGroundPounding || (allowDisabledKill && e.isDisabled())) {
+        const belowBirdKill = this.isFlyingBirdHitFromBelow(e, dt);
+        if (stomp || belowBirdKill || this.player.isGroundPounding || (allowDisabledKill && e.isDisabled())) {
           if (e.onPole) {
             this.defeatPoleRockero(e, ex - (this.player.x + this.player.w * 0.5), `+${pts}`, burstColor);
           } else {
@@ -9455,8 +10592,11 @@
             if (onDefeat) onDefeat();
             this.saveHighScore();
           }
-          if (!this.player.isGroundPounding) this.applyPlayerStompBounce(-370);
-          else this.grantStompGrace(0.15);
+          if ((belowBirdKill || !this.player.isGroundPounding) && (stomp || belowBirdKill || !this.player.onGround)) {
+            this.applyPlayerStompBounce(-370);
+          } else {
+            this.grantStompGrace(this.player.isGroundPounding ? 0.15 : 0.18);
+          }
           return true;
         }
         return false;
@@ -9658,9 +10798,15 @@
           continue;
         }
         if (sh.scaredFlying) continue;
-        if (playerHits(sh) && !sh.isDisabled()) {
-          this.damagePlayer(sh.x + sh.w * 0.5, true);
-          if (this.state !== 'playing') return;
+        if (playerHits(sh)) {
+          if (this.isFlyingBirdHitFromBelow(sh, dt)) {
+            this.defeatFlyingBirdFromBelow(sh, 35, '#d97706', '#b45309');
+            continue;
+          }
+          if (!sh.isDisabled()) {
+            this.damagePlayer(sh.x + sh.w * 0.5, true);
+            if (this.state !== 'playing') return;
+          }
         }
       }
 
@@ -9819,7 +10965,7 @@
               fb.spawnPuddle.x,
               fb.spawnPuddle.y,
               56,
-              4.2,
+              2.75,
               fb.spawnPuddle.platform || null
             )
           );
@@ -9955,6 +11101,12 @@
         if (playerHits(kc)) {
           const knockDir = kx >= this.player.x + this.player.w * 0.5 ? 1 : -1;
           const stomp = this.isPlayerStomp(kc, dt);
+          const charmedStomp =
+            kc.hypnotizedTimer > 0 &&
+            (stomp ||
+              (!this.player.onGround &&
+                this.player.vy >= -40 &&
+                this.player.y + this.player.h <= kc.y + kc.h * 0.85));
           if (kc.hasArmor && !kc.armorBroken) {
             if (this.player.isGroundPounding) {
               kc.takeHit(this.particles, knockDir, true, true, true);
@@ -9965,13 +11117,13 @@
               this.sound.spikeHit();
               this.particles.FloatingText(kc.x - 24, kc.y - 18, '🦀 ¡CAPARAZÓN ROTO!', '#fde047');
               this.saveHighScore();
-            } else if (stomp && kc.hypnotizedTimer > 0) {
+            } else if (charmedStomp) {
               kc.takeHit(this.particles, knockDir, true, true, true);
               this.player.y = Math.min(this.player.y, kc.y - this.player.h - 2);
-              this.applyPlayerStompBounce(-370);
+              this.applyPlayerStompBounce(-385);
               this.score += 25;
               this.sound.spikeHit();
-              this.particles.FloatingText(kc.x - 24, kc.y - 18, '♥ ¡ARMADURA ROTA!', '#f472b6');
+              this.particles.FloatingText(kc.x - 24, kc.y - 18, '♥ ¡CORAZA ROTA!', '#f472b6');
               this.saveHighScore();
             } else if (stomp) {
               this.player.y = Math.min(this.player.y, kc.y - this.player.h - 2);
@@ -10026,16 +11178,22 @@
         const sc = this.swarmCormorants[i];
         sc.update(dt, this.player);
         if (sc.dead || sc.scaredFlying) continue;
-        if (playerHits(sc) && !sc.isDisabled()) {
-          this.particles.Burst(sc.x + sc.w * 0.5, sc.y + sc.h * 0.5, '#f8fafc', 14);
-          this.particles.FeatherBurst(sc.x + sc.w * 0.5, sc.y + sc.h * 0.5, '#0f172a', 8);
-          this.sound.spikeHit();
-          if (this.player.invincibleTimer <= 0.15) {
-            this.damagePlayer(sc.x + sc.w * 0.5, true);
-            if (this.state !== 'playing') return;
-            this.player.invincibleTimer = 0.24;
+        if (playerHits(sc)) {
+          if (this.isFlyingBirdHitFromBelow(sc, dt)) {
+            this.defeatFlyingBirdFromBelow(sc, 35, '#f8fafc', '#0f172a');
+            continue;
           }
-          sc.dead = true;
+          if (!sc.isDisabled()) {
+            this.particles.Burst(sc.x + sc.w * 0.5, sc.y + sc.h * 0.5, '#f8fafc', 14);
+            this.particles.FeatherBurst(sc.x + sc.w * 0.5, sc.y + sc.h * 0.5, '#0f172a', 8);
+            this.sound.spikeHit();
+            if (this.player.invincibleTimer <= 0.15) {
+              this.damagePlayer(sc.x + sc.w * 0.5, true);
+              if (this.state !== 'playing') return;
+              this.player.invincibleTimer = 0.24;
+            }
+            sc.dead = true;
+          }
         }
       }
 
@@ -10195,7 +11353,7 @@
 
       for (let i = 0; i < this.rapaNuiWarriors.length; i++) {
         const rn = this.rapaNuiWarriors[i];
-        rn.update(dt, this.player);
+        rn.update(dt, this.player, playerSolids);
         if (rn.dead || rn.hitCooldown > 0) continue;
         const rx = rn.x + rn.w * 0.5;
         if (playerHits(rn)) {
@@ -10222,6 +11380,9 @@
             } else if (stomp) {
               this.player.y = Math.min(this.player.y, rn.y - this.player.h - 2);
               this.applyPlayerStompBounce(-370);
+              if (typeof rn.onMaskedHeadBounce === 'function') {
+                rn.onMaskedHeadBounce(this.player, playerSolids);
+              }
               this.sound.spikeHit();
               this.particles.Burst(rx, rn.y + 6, '#94a3b8', 8);
               this.particles.FloatingText(
@@ -10260,22 +11421,50 @@
         const sf = this.swarmFrigates[i];
         sf.update(dt, this.player);
         if (sf.dead || sf.scaredFlying) continue;
-        if (playerHits(sf) && !sf.isDisabled()) {
-          this.particles.Burst(sf.x + sf.w * 0.5, sf.y + sf.h * 0.5, '#f8fafc', 14);
-          this.particles.FeatherBurst(sf.x + sf.w * 0.5, sf.y + sf.h * 0.5, '#1e293b', 8);
-          this.sound.spikeHit();
-          if (this.player.invincibleTimer <= 0.15) {
-            this.damagePlayer(sf.x + sf.w * 0.5, true);
-            if (this.state !== 'playing') return;
-            this.player.invincibleTimer = 0.24;
+        if (playerHits(sf)) {
+          // La bandada final de las 4.ª zonas de Chile NO se anula con rebote aéreo común:
+          // solo se dispersa con el ladrido sónico de La Tina [S].
+          if (!sf.immuneToAirBounce && !sf.isFinalSwarm && this.isFlyingBirdHitFromBelow(sf, dt)) {
+            this.defeatFlyingBirdFromBelow(sf, 35, '#f8fafc', '#1e293b');
+            continue;
           }
-          sf.dead = true;
+          if (!sf.isDisabled()) {
+            const burstCol =
+              sf.swarmKind === 'atacama_hawk'
+                ? '#fb923c'
+                : sf.swarmKind === 'pelican'
+                ? '#e2e8f0'
+                : '#f8fafc';
+            const featherCol =
+              sf.swarmKind === 'atacama_hawk'
+                ? '#9a3412'
+                : sf.swarmKind === 'pelican'
+                ? '#475569'
+                : '#1e293b';
+            if (this.player.invincibleTimer <= 0.15) {
+              this.particles.Burst(sf.x + sf.w * 0.5, sf.y + sf.h * 0.5, burstCol, 14);
+              this.particles.FeatherBurst(sf.x + sf.w * 0.5, sf.y + sf.h * 0.5, featherCol, 8);
+              this.sound.spikeHit();
+              // Empuje hacia atrás que bloquea el avance a la meta si no se ahuyenta con La Tina
+              const knockSourceX = Math.max(sf.x + sf.w * 0.5, this.player.x + this.player.w + 12);
+              this.damagePlayer(knockSourceX, true);
+              if (this.state !== 'playing') return;
+              this.player.invincibleTimer = 0.22;
+              sf.vx = 180 + Math.random() * 120;
+              sf.vy = -170 - Math.random() * 90;
+            }
+          }
         }
       }
 
       // 8. Bandera / Poste de parada de meta del nivel -> Inicia la Cinemática de Fin de Nivel
       const flagBox = this.getGoalFlagHitbox();
-      if (global.Entities.aabbOverlap(this.player, flagBox)) {
+      const bellRopeBox = this.getGoalBellRopeHitbox();
+      if (
+        global.Entities.aabbOverlap(this.player, bellRopeBox) ||
+        global.Entities.aabbOverlap(this.player, flagBox) ||
+        this.hasCrossedGoalMastAxis(this.player)
+      ) {
         this.startLevelClearCinematic();
         return;
       }
@@ -10296,6 +11485,7 @@
       if (this.ghostMode) return;
       if (this.isAbductedByCheat) return;
       if (this.isBiplaneFlightCheat) return;
+      if (this.goalCelebrationActive || this.state === 'level_cinematic') return;
       const res = this.player.takeDamage(sourceX, this.sound, this.particles, isSwarm, {
         reserveItem: this.reservePowerUp,
         onConsumeReserve: () => {
@@ -10326,6 +11516,7 @@
       if (this.ghostMode) return;
       if (this.isAbductedByCheat) return;
       if (this.isBiplaneFlightCheat) return;
+      if (this.goalCelebrationActive || this.state === 'level_cinematic') return;
       if (this.isNoLifeLossBonus()) {
         if (this.player && (this.player.hearts || 0) <= 0) {
           this.player.hearts = Math.max(1, Math.min(3, Number(this.savedHearts) || 3));
@@ -10340,6 +11531,13 @@
     // RENDERIZADO HD 1080p (Escalado 2x sobre espacio lógico 960x540)
     // ========================================================================
     render() {
+      if (typeof document !== 'undefined' && document.body) {
+        const isGp = this.state === 'playing' || this.state === 'paused';
+        if (this._lastInGameplayClass !== isGp) {
+          this._lastInGameplayClass = isGp;
+          document.body.classList.toggle('in-gameplay', isGp);
+        }
+      }
       const ctx = this.ctx;
       ctx.save();
       ctx.scale(RENDER_SCALE, RENDER_SCALE);
@@ -10512,18 +11710,22 @@
       const flagDrawX = this.getGoalFlagDrawX();
       const flagScreenX = flagDrawX - this.cameraX;
       const flagScreenY = this.levelData.flagY - 68;
+      if (this.sprites && typeof this.sprites.setGoalArrivalState === 'function') {
+        this.sprites.setGoalArrivalState(this.getVisualGoalArrivalState());
+      }
       this.sprites.drawFlagHD(ctx, flagScreenX, flagScreenY, this.globalAnimTime, this.cityKey);
 
       const metroScreenX = this.levelData.flagX + 78 - this.cameraX;
       const metroScreenY = this.levelData.flagY + 68;
       const { isBusOrGuagua, isTeideCable, busVariant, nextDestination: nextDest } = this.getGoalStationMeta();
+      const waitingAtTransport = this.state === 'level_cinematic' && !this.goalCelebrationActive;
       if (isTeideCable) {
         this.sprites.drawCableCarStationHD(
           ctx,
           metroScreenX,
           metroScreenY,
           this.globalAnimTime,
-          this.state === 'level_cinematic'
+          waitingAtTransport
         );
       } else if (isBusOrGuagua) {
         this.sprites.drawBusStopHD(
@@ -10532,7 +11734,7 @@
           metroScreenY,
           this.globalAnimTime,
           nextDest,
-          this.state === 'level_cinematic',
+          waitingAtTransport,
           busVariant
         );
       } else {
@@ -10758,7 +11960,10 @@
       const hidePartyForBus =
         (isBusOrGuagua || isTeideCable) && this.state === 'level_cinematic' && this.cinematicPartyHidden;
       const drawBusBehindBoarding =
-        isBusOrGuagua && this.state === 'level_cinematic' && !this.cinematicBusExited;
+        isBusOrGuagua &&
+        this.state === 'level_cinematic' &&
+        !this.goalCelebrationActive &&
+        !this.cinematicBusExited;
 
       if (drawBusBehindBoarding) {
         if (busVariant === 'rosario') {
@@ -10824,6 +12029,78 @@
         );
       }
 
+      if (
+        this.levelData &&
+        typeof this.levelData.theme === 'string' &&
+        this.levelData.theme.indexOf('ch_vina') === 0
+      ) {
+        this.renderVinaForegroundAccent(ctx);
+      }
+
+      if (
+        this.levelData &&
+        this.levelData.theme === 'ch_santiago_plaza' &&
+        typeof this.renderPlazaArmasMonedaForegroundAccent === 'function'
+      ) {
+        this.renderPlazaArmasMonedaForegroundAccent(ctx);
+      }
+
+      if (
+        this.levelData &&
+        this.levelData.theme === 'ch_santiago_cristobal' &&
+        typeof this.renderSanCristobalForegroundAccent === 'function'
+      ) {
+        this.renderSanCristobalForegroundAccent(ctx);
+      }
+
+      if (
+        this.levelData &&
+        this.levelData.theme === 'ch_santiago_lastarria' &&
+        typeof this.renderLastarriaBellavistaForegroundAccent === 'function'
+      ) {
+        this.renderLastarriaBellavistaForegroundAccent(ctx);
+      }
+
+      if (
+        this.levelData &&
+        this.levelData.theme === 'ch_santiago_costanera' &&
+        typeof this.renderCostaneraAndesForegroundAccent === 'function'
+      ) {
+        this.renderCostaneraAndesForegroundAccent(ctx);
+      }
+
+      if (
+        this.levelData &&
+        this.levelData.theme === 'ch_atacama_luna' &&
+        typeof this.renderValleDeLaLunaForegroundAccent === 'function'
+      ) {
+        this.renderValleDeLaLunaForegroundAccent(ctx);
+      }
+
+      if (
+        this.levelData &&
+        this.levelData.theme === 'ch_atacama_tatio' &&
+        typeof this.renderGeiseresDelTatioForegroundAccent === 'function'
+      ) {
+        this.renderGeiseresDelTatioForegroundAccent(ctx);
+      }
+
+      if (
+        this.levelData &&
+        this.levelData.theme === 'ch_pascua_anakena' &&
+        typeof this.renderAnakenaForegroundAccent === 'function'
+      ) {
+        this.renderAnakenaForegroundAccent(ctx);
+      }
+
+      if (
+        this.levelData &&
+        this.levelData.theme === 'ch_bonus_paine' &&
+        typeof this.renderTorresDelPaineForegroundAccent === 'function'
+      ) {
+        this.renderTorresDelPaineForegroundAccent(ctx);
+      }
+
       if (this.isAbductedByCheat) {
         this.drawEtHomeAbduction(ctx);
       }
@@ -10856,7 +12133,11 @@
       }
 
       if (isTeideCable) {
-        if (this.state === 'level_cinematic' && !this.cinematicCableCarExited) {
+        if (
+          this.state === 'level_cinematic' &&
+          !this.goalCelebrationActive &&
+          !this.cinematicCableCarExited
+        ) {
           const isDocked = this.cinematicTimer >= 2.15 && this.cinematicTimer < 3.15;
           const swayAngle = isDocked
             ? Math.sin(this.globalAnimTime * 2.0) * 0.008
@@ -11082,8 +12363,14 @@
           ? `¡NUBE DE MOSQUITOS DEL PARANÁ! ¡ACTIVÁ EL LADRIDO DE LA TINA [${kSwarmTina}] AHORA!`
           : this.isCormorantSwarm
           ? `¡20 CORMORANES AUSTRALES EN ENJAMBRE! ¡ACTIVÁ EL LADRIDO DE LA TINA [${kSwarmTina}] AHORA!`
-          : this.isFrigateSwarm
-          ? `¡20 FRAGATAS DEL PACÍFICO EN ENJAMBRE! ¡ACTIVÁ EL LADRIDO DE LA TINA [${kSwarmTina}] AHORA!`
+          : this.isFrigateSwarm || this.isChileSwarm
+          ? (this.chileSwarmKind === 'condor'
+            ? `¡20 CÓNDORES ANDINOS EN PICADA! ¡ACTIVÁ EL LADRIDO DE LA TINA [${kSwarmTina}] AHORA!`
+            : this.chileSwarmKind === 'pelican'
+            ? `¡20 PELÍCANOS PORTEÑOS EN ENJAMBRE! ¡ACTIVÁ EL LADRIDO DE LA TINA [${kSwarmTina}] AHORA!`
+            : this.chileSwarmKind === 'atacama_hawk'
+            ? `¡20 AGUILUCHOS DE ATACAMA EN PICADA! ¡ACTIVÁ EL LADRIDO DE LA TINA [${kSwarmTina}] AHORA!`
+            : `¡20 FRAGATAS DEL PACÍFICO EN ENJAMBRE! ¡ACTIVÁ EL LADRIDO DE LA TINA [${kSwarmTina}] AHORA!`)
           : this.isCanariasSwarm
           ? `¡20 ABUBILLAS CANARIAS EN PICADA! ¡ACTIVÁ EL LADRIDO DE LA TINA [${kSwarmTina}] AHORA!`
           : this.isPalmaSwarm
@@ -11094,6 +12381,435 @@
         ctx.fillText(swarmText, LOGICAL_W * 0.5, 147);
         ctx.restore();
       }
+    }
+
+    /**
+     * Pase atmosférico y de primer plano sutil para Viña del Mar / Valparaíso (ch_vina_*).
+     * Aporta profundidad cinematográfica (brillo dorado de atardecer en Playa Los Marineros,
+     * brisa salina y cables altos tenues en Valparaíso) sin obstruir jamás plataformas ni personajes.
+     */
+    renderVinaForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || typeof this.levelData.theme !== 'string') return;
+      const theme = this.levelData.theme;
+      if (theme.indexOf('ch_vina') !== 0) return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? this.cameraX : 0;
+
+      ctx.save();
+      if (theme === 'ch_vina_quinta') {
+        // Velo cálido sutil de atardecer dorado-naranja en la franja alta (Playa Los Marineros / Quinta Vergara)
+        const warmVeil = ctx.createLinearGradient(0, 0, 0, 210);
+        warmVeil.addColorStop(0, 'rgba(251, 146, 60, 0.09)');
+        warmVeil.addColorStop(0.55, 'rgba(253, 186, 116, 0.04)');
+        warmVeil.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = warmVeil;
+        ctx.fillRect(0, 0, LOGICAL_W, 210);
+
+        // Motas doradas de brisa marina al atardecer
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
+        for (let i = 0; i < 10; i++) {
+          const mx = ((i * 119 - cam * 1.12 - t * 22) % (LOGICAL_W + 60) + (LOGICAL_W + 60)) % (LOGICAL_W + 60) - 30;
+          const my = 66 + ((i * 37) % 140) + Math.sin(t * 2.1 + i) * 5;
+          ctx.beginPath();
+          ctx.arc(mx, my, 1.6 + (i % 2) * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (theme === 'ch_vina_ascensores') {
+        // Cables aéreos porteños en primer plano ultra-alto y baja opacidad (pf = 1.18, fuera del área jugable)
+        const cableSpan = 720;
+        const off = -(((cam * 1.18) % cableSpan + cableSpan) % cableSpan);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        for (let cx = off - cableSpan; cx < LOGICAL_W + cableSpan; cx += cableSpan) {
+          ctx.moveTo(cx, 54);
+          ctx.quadraticCurveTo(cx + cableSpan * 0.5, 72, cx + cableSpan, 54);
+        }
+        ctx.stroke();
+      } else if (theme === 'ch_vina_reloj') {
+        // Destellos tenues de brisa marina soleada en el cielo alto de Viña del Mar
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.24)';
+        for (let i = 0; i < 8; i++) {
+          const sx = ((i * 143 - cam * 1.08 - t * 18) % (LOGICAL_W + 40) + (LOGICAL_W + 40)) % (LOGICAL_W + 40) - 20;
+          const sy = 70 + ((i * 29) % 110) + Math.sin(t * 1.8 + i) * 4;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // ch_vina_puerto: sutil bruma crepuscular cálida en lo alto + rocío marino rasante sobre la cubierta
+        const duskVeil = ctx.createLinearGradient(0, 0, 0, 175);
+        duskVeil.addColorStop(0, 'rgba(245, 158, 11, 0.065)');
+        duskVeil.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = duskVeil;
+        ctx.fillRect(0, 0, LOGICAL_W, 175);
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Pase atmosférico diurno sutil exclusivo de Santiago Zona 1
+     * (Plaza de Armas y La Moneda, `ch_santiago_plaza`).
+     * Aporta luminosidad azul cívica superior muy contenida y suaves motas de aire santiaguino
+     * en la franja alta sin comprometer nunca el contraste de personajes, monedas ni plataformas.
+     */
+    renderPlazaArmasMonedaForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || this.levelData.theme !== 'ch_santiago_plaza') return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? Math.max(0, this.cameraX) : 0;
+      const worldW =
+        this.levelData && Number.isFinite(this.levelData.width) && this.levelData.width > LOGICAL_W
+          ? this.levelData.width
+          : 6700;
+      const prog = Math.max(0, Math.min(1, cam / Math.max(1, worldW - LOGICAL_W)));
+
+      ctx.save();
+      const skyVeil = ctx.createLinearGradient(0, 0, 0, 140);
+      if (prog > 0.40 && prog < 0.80) {
+        skyVeil.addColorStop(0.0, 'rgba(37, 99, 235, 0.042)');
+        skyVeil.addColorStop(0.55, 'rgba(186, 230, 253, 0.018)');
+        skyVeil.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+      } else {
+        skyVeil.addColorStop(0.0, 'rgba(148, 197, 238, 0.038)');
+        skyVeil.addColorStop(0.55, 'rgba(224, 242, 254, 0.016)');
+        skyVeil.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+      }
+      ctx.fillStyle = skyVeil;
+      ctx.fillRect(0, 0, LOGICAL_W, 140);
+
+      // Motas luminosas suaves de brisa diurna sobre la plaza en la franja superior
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.22)';
+      const moteSpan = LOGICAL_W + 64;
+      for (let i = 0; i < 7; i++) {
+        const mx = (((i * 141 - cam * 1.07 - t * 14) % moteSpan) + moteSpan) % moteSpan - 32;
+        const my = 48 + ((i * 29) % 98) + Math.sin(t * 1.5 + i * 1.3) * 3.8;
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.35 + (i % 2) * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Pase atmosférico sutil exclusivo de Santiago Zona 2 (Cerro San Cristóbal).
+     * Acompaña la transición lumínica del ascenso hacia la hora dorada santiaguina
+     * en la franja superior del cielo sin competir nunca con plataformas ni personajes.
+     */
+    renderSanCristobalForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || this.levelData.theme !== 'ch_santiago_cristobal') return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? Math.max(0, this.cameraX) : 0;
+      const worldW =
+        this.levelData && Number.isFinite(this.levelData.width) && this.levelData.width > LOGICAL_W
+          ? this.levelData.width
+          : 6900;
+      const prog = Math.max(0, Math.min(1, cam / Math.max(1, worldW - LOGICAL_W)));
+      const rawG = Math.max(0, Math.min(1, (prog - 0.28) / 0.56));
+      const goldenMix = rawG * rawG * (3 - 2 * rawG);
+
+      ctx.save();
+      if (goldenMix > 0.05) {
+        const veil = ctx.createLinearGradient(0, 0, 0, 175);
+        veil.addColorStop(0.0, `rgba(253, 186, 116, ${(goldenMix * 0.075).toFixed(3)})`);
+        veil.addColorStop(0.55, `rgba(254, 215, 170, ${(goldenMix * 0.035).toFixed(3)})`);
+        veil.addColorStop(1.0, 'rgba(253, 186, 116, 0)');
+        ctx.fillStyle = veil;
+        ctx.fillRect(0, 0, LOGICAL_W, 175);
+      }
+
+      // Motas luminosas suaves de aire de montaña en la franja alta del Parque Metropolitano
+      ctx.fillStyle = goldenMix > 0.45 ? 'rgba(254, 240, 138, 0.24)' : 'rgba(224, 242, 254, 0.20)';
+      const moteSpan = LOGICAL_W + 60;
+      for (let i = 0; i < 8; i++) {
+        const mx = (((i * 131 - cam * 1.08 - t * 15) % moteSpan) + moteSpan) % moteSpan - 30;
+        const my = 58 + ((i * 31) % 120) + Math.sin(t * 1.7 + i * 1.3) * 4.5;
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.4 + (i % 2) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Pase atmosférico sutil exclusivo de Santiago Zona 3 (Barrio Lastarria y Bellavista).
+     * Acompaña la transición desde la luz patrimonial de Lastarria al atardecer bohemio cálido
+     * de Bellavista (halo crepuscular alto y motas cálidas de farol) sin competir con el gameplay.
+     */
+    renderLastarriaBellavistaForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || this.levelData.theme !== 'ch_santiago_lastarria') return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? Math.max(0, this.cameraX) : 0;
+      const worldW =
+        this.levelData && Number.isFinite(this.levelData.width) && this.levelData.width > LOGICAL_W
+          ? this.levelData.width
+          : 7200;
+      const prog = Math.max(0, Math.min(1, cam / Math.max(1, worldW - LOGICAL_W)));
+      const rawD = Math.max(0, Math.min(1, (prog - 0.26) / 0.60));
+      const duskMix = rawD * rawD * (3 - 2 * rawD);
+
+      ctx.save();
+      if (duskMix > 0.06) {
+        const veil = ctx.createLinearGradient(0, 0, 0, 168);
+        veil.addColorStop(0.0, `rgba(251, 146, 60, ${(duskMix * 0.07).toFixed(3)})`);
+        veil.addColorStop(0.55, `rgba(253, 210, 140, ${(duskMix * 0.032).toFixed(3)})`);
+        veil.addColorStop(1.0, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = veil;
+        ctx.fillRect(0, 0, LOGICAL_W, 168);
+      }
+
+      // Motas luminosas suaves de tarde santiaguina / faroles bohemios en la franja alta
+      ctx.fillStyle = duskMix > 0.45 ? 'rgba(254, 240, 138, 0.24)' : 'rgba(224, 242, 254, 0.18)';
+      const moteSpan = LOGICAL_W + 60;
+      for (let i = 0; i < 8; i++) {
+        const mx = (((i * 127 - cam * 1.07 - t * 14) % moteSpan) + moteSpan) % moteSpan - 30;
+        const my = 56 + ((i * 29) % 118) + Math.sin(t * 1.6 + i * 1.4) * 4.2;
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.4 + (i % 2) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Pase atmosférico nocturno sutil exclusivo de Santiago Zona 4
+     * (Costanera Center y Cordillera de los Andes, `ch_santiago_costanera`).
+     * Aporta halo nocturno superior controlado y finas motas de viento cordillerano helado
+     * en la franja alta sin comprometer nunca la nitidez de personajes, monedas ni cóndores.
+     */
+    renderCostaneraAndesForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || this.levelData.theme !== 'ch_santiago_costanera') return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? Math.max(0, this.cameraX) : 0;
+      const worldW =
+        this.levelData && Number.isFinite(this.levelData.width) && this.levelData.width > LOGICAL_W
+          ? this.levelData.width
+          : 7600;
+      const prog = Math.max(0, Math.min(1, cam / Math.max(1, worldW - LOGICAL_W)));
+      const rawM = Math.max(0, Math.min(1, (prog - 0.38) / 0.34));
+      const mountainMix = rawM * rawM * (3 - 2 * rawM);
+
+      ctx.save();
+
+      // Halo superior ultra sutil (azul eléctrico urbano -> aire helado lunar de alta montaña)
+      const veil = ctx.createLinearGradient(0, 0, 0, 146);
+      if (mountainMix > 0.45) {
+        veil.addColorStop(0.0, `rgba(148, 197, 232, ${(0.045 + mountainMix * 0.025).toFixed(3)})`);
+        veil.addColorStop(0.55, 'rgba(94, 162, 196, 0.020)');
+        veil.addColorStop(1.0, 'rgba(15, 23, 42, 0)');
+      } else {
+        veil.addColorStop(0.0, 'rgba(99, 102, 241, 0.052)');
+        veil.addColorStop(0.55, 'rgba(56, 189, 248, 0.022)');
+        veil.addColorStop(1.0, 'rgba(15, 23, 42, 0)');
+      }
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, LOGICAL_W, 146);
+
+      // Motas sutiles de viento nocturno andino / escarcha alta (baja opacidad en la franja superior)
+      ctx.fillStyle = mountainMix > 0.45 ? 'rgba(224, 242, 254, 0.24)' : 'rgba(191, 219, 254, 0.18)';
+      const moteSpan = LOGICAL_W + 80;
+      for (let i = 0; i < 8; i++) {
+        const mx = (((i * 129 - cam * 1.12 - t * (26 + mountainMix * 16)) % moteSpan) + moteSpan) % moteSpan - 40;
+        const my = 46 + ((i * 27) % 112) + Math.sin(t * 1.9 + i * 1.5) * 4.0;
+        ctx.fillRect(Math.round(mx), Math.round(my), mountainMix > 0.5 ? 2.5 : 1.8, 1.5);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Pase atmosférico sutil exclusivo de Atacama Zona 1 (Valle de la Luna, `ch_atacama_luna`).
+     * Acompaña la transición del viento seco del desierto desde el sol cobalto hasta la hora dorada,
+     * el alpenglow rosado y la noche estrellada de Atacama sin afectar nunca la legibilidad del gameplay.
+     */
+    renderValleDeLaLunaForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || this.levelData.theme !== 'ch_atacama_luna') return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? Math.max(0, this.cameraX) : 0;
+      const worldW =
+        this.levelData && Number.isFinite(this.levelData.width) && this.levelData.width > LOGICAL_W
+          ? this.levelData.width
+          : 7400;
+      const prog = Math.max(0, Math.min(1, cam / Math.max(1, worldW - LOGICAL_W)));
+
+      ctx.save();
+
+      // Velo atmosférico superior ultra sutil sincronizado con las 5 fases lumínicas
+      const veil = ctx.createLinearGradient(0, 0, 0, 148);
+      if (prog >= 0.86) {
+        veil.addColorStop(0.0, 'rgba(116, 164, 124, 0.045)');
+        veil.addColorStop(0.55, 'rgba(216, 112, 146, 0.020)');
+        veil.addColorStop(1.0, 'rgba(15, 23, 42, 0)');
+      } else if (prog >= 0.72) {
+        veil.addColorStop(0.0, 'rgba(244, 132, 118, 0.068)');
+        veil.addColorStop(0.55, 'rgba(251, 186, 116, 0.028)');
+        veil.addColorStop(1.0, 'rgba(244, 132, 118, 0)');
+      } else if (prog >= 0.50) {
+        veil.addColorStop(0.0, 'rgba(245, 176, 86, 0.058)');
+        veil.addColorStop(0.55, 'rgba(253, 215, 160, 0.024)');
+        veil.addColorStop(1.0, 'rgba(245, 176, 86, 0)');
+      } else {
+        veil.addColorStop(0.0, 'rgba(147, 197, 253, 0.036)');
+        veil.addColorStop(0.55, 'rgba(224, 242, 254, 0.014)');
+        veil.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+      }
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, LOGICAL_W, 148);
+
+      // Motas finas de arena y cristal de sal arrastradas por el viento seco de Atacama
+      ctx.fillStyle =
+        prog >= 0.86
+          ? 'rgba(204, 216, 228, 0.22)'
+          : prog >= 0.50
+          ? 'rgba(254, 224, 178, 0.26)'
+          : 'rgba(248, 244, 236, 0.24)';
+      const moteSpan = LOGICAL_W + 80;
+      for (let i = 0; i < 8; i++) {
+        const mx = (((i * 133 - cam * 1.12 - t * 34) % moteSpan) + moteSpan) % moteSpan - 40;
+        const my = 52 + ((i * 29) % 108) + Math.sin(t * 2.1 + i * 1.4) * 3.6;
+        ctx.fillRect(Math.round(mx), Math.round(my), 2.2, 1.4);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Pase atmosférico sutil exclusivo de Atacama Zona 2 (Géiseres del Tatio, `ch_atacama_tatio`).
+     * Acompaña la transición desde la madrugada helada y el primer sol rasante hasta la mañana
+     * nubosa altiplánica y el mediodía cobalto con partículas muy discretas de bruma/rocío termal
+     * ascendente en los bordes sin molestar nunca la legibilidad del gameplay.
+     */
+    renderGeiseresDelTatioForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || this.levelData.theme !== 'ch_atacama_tatio') return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? Math.max(0, this.cameraX) : 0;
+      const worldW =
+        this.levelData && Number.isFinite(this.levelData.width) && this.levelData.width > LOGICAL_W
+          ? this.levelData.width
+          : 6600;
+      const prog = Math.max(0, Math.min(1, cam / Math.max(1, worldW - LOGICAL_W)));
+
+      ctx.save();
+
+      // Velo atmosférico superior ultra sutil con interpolación continua (sin saltos bruscos)
+      const s = prog * prog * (3 - 2 * prog);
+      const veil = ctx.createLinearGradient(0, 0, 0, 140);
+      const vr = Math.round(168 + s * 28);
+      const vg = Math.round(192 + s * 22);
+      const vb = Math.round(218 + s * 18);
+      veil.addColorStop(0.0, `rgba(${vr}, ${vg}, ${vb}, ${(0.044 - s * 0.008).toFixed(3)})`);
+      veil.addColorStop(0.55, `rgba(232, 240, 248, ${(0.018 - s * 0.004).toFixed(3)})`);
+      veil.addColorStop(1.0, 'rgba(232, 240, 248, 0)');
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, LOGICAL_W, 140);
+
+      // Partículas muy discretas de bruma/rocío termal ascendente en los bordes izquierdo y derecho
+      const mr = Math.round(232 + s * 20);
+      const mg = Math.round(240 + s * 10);
+      const mb = Math.round(248 - s * 8);
+      ctx.fillStyle = `rgba(${mr}, ${mg}, ${mb}, 0.21)`;
+      for (let i = 0; i < 8; i++) {
+        const isRightEdge = (i & 1) === 1;
+        const baseX = isRightEdge
+          ? LOGICAL_W - 18 - ((i * 23) % 72)
+          : 16 + ((i * 29) % 72);
+        const mx = baseX + Math.sin(t * 1.4 + i * 1.3) * 6.5;
+        const rise = ((t * (18 + (i % 3) * 5) + i * 47) % 168);
+        const my = 442 - rise;
+        const sz = (i % 3 === 0) ? 2.4 : 1.7;
+        ctx.fillRect(Math.round(mx), Math.round(my), sz, sz);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Pase atmosférico sutil exclusivo de Playa Anakena (`ch_pascua_anakena`).
+     * Brisa costera apenas visible durante el día y motas doradas muy discretas con el ocaso
+     * (progress 0.75 -> 1.0). Cero allocaciones por frame (cadenas constantes + globalAlpha).
+     */
+    renderAnakenaForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || this.levelData.theme !== 'ch_pascua_anakena') return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? Math.max(0, this.cameraX) : 0;
+      const worldW =
+        Number.isFinite(this.levelData.width) && this.levelData.width > LOGICAL_W
+          ? this.levelData.width
+          : 7500;
+      const prog = Math.max(0, Math.min(1, cam / Math.max(1, worldW - LOGICAL_W)));
+      const lin = Math.max(0, Math.min(1, (prog - 0.75) / 0.25));
+      const k = lin * lin * (3 - 2 * lin);
+
+      ctx.save();
+      // Brisa costera: finas estelas horizontales casi imperceptibles
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.09 * (1 - 0.5 * k);
+      for (let i = 0; i < 6; i++) {
+        const bx = ((t * (34 + (i % 3) * 14) + i * 181) % (LOGICAL_W + 120)) - 60;
+        const by = 120 + ((i * 53) % 230) + Math.sin(t * 0.8 + i) * 4;
+        ctx.fillRect(Math.round(bx), Math.round(by), 22 + (i % 3) * 8, 1);
+      }
+      // Motas doradas al atardecer, discretas y sin ensuciar la acción
+      if (k > 0.01) {
+        ctx.fillStyle = '#fde68a';
+        ctx.globalAlpha = 0.34 * k;
+        for (let i = 0; i < 9; i++) {
+          const mx = (i * 109 + Math.sin(t * 0.7 + i * 1.9) * 16 + t * 8) % LOGICAL_W;
+          const my = 60 + ((i * 41) % 260) - ((t * (6 + (i % 3) * 3) + i * 37) % 60);
+          ctx.fillRect(Math.round(mx), Math.round(my), (i % 3 === 0) ? 2 : 1, (i % 3 === 0) ? 2 : 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    /**
+     * Pase atmosférico ultra sutil exclusivo del Nivel Bonus de Chile: Torres del Paine (`ch_bonus_paine`).
+     * Motas ligeras de viento patagónico y brillo glaciar que se entibian suavemente con el alpenglow
+     * (progress 0.65 -> 1.0). Cero allocaciones por frame (cadenas constantes + globalAlpha).
+     */
+    renderTorresDelPaineForegroundAccent(ctx) {
+      if (!ctx || !this.levelData || this.levelData.theme !== 'ch_bonus_paine') return;
+      const t = Number.isFinite(this.globalAnimTime) ? this.globalAnimTime : 0;
+      const cam = Number.isFinite(this.cameraX) ? Math.max(0, this.cameraX) : 0;
+      const worldW =
+        Number.isFinite(this.levelData.width) && this.levelData.width > LOGICAL_W
+          ? this.levelData.width
+          : 4200;
+      const prog = Math.max(0, Math.min(1, cam / Math.max(1, worldW - LOGICAL_W)));
+      const lin = Math.max(0, Math.min(1, (prog - 0.65) / 0.35));
+      const k = lin * lin * (3 - 2 * lin);
+
+      ctx.save();
+      // Ráfagas finas de viento patagónico austral (casi imperceptibles, cero obstrucción)
+      ctx.fillStyle = '#e0f2fe';
+      ctx.globalAlpha = 0.08 * (1 - 0.35 * k);
+      for (let i = 0; i < 6; i++) {
+        const wx = ((t * (42 + (i % 3) * 16) + i * 173) % (LOGICAL_W + 140)) - 70;
+        const wy = 96 + ((i * 57) % 248) + Math.sin(t * 0.9 + i * 1.4) * 5;
+        ctx.fillRect(Math.round(wx), Math.round(wy), 24 + (i % 3) * 10, 1);
+      }
+      // Motas ligeras de brillo glaciar en suspensión
+      ctx.fillStyle = '#f0f9ff';
+      ctx.globalAlpha = 0.24 * (1 - 0.45 * k);
+      for (let i = 0; i < 8; i++) {
+        const gx = ((i * 127 + t * (16 + (i % 3) * 5) + Math.sin(t * 0.8 + i) * 12) % LOGICAL_W + LOGICAL_W) % LOGICAL_W;
+        const gy = 74 + ((i * 47 + Math.round(t * (7 + (i % 3) * 3))) % 280);
+        const sz = i % 3 === 0 ? 2 : 1;
+        ctx.fillRect(Math.round(gx), Math.round(gy), sz, sz);
+      }
+      // Brillo dorado-cobrizo de alpenglow en el cierre (progress 0.65 -> 1.0)
+      if (k > 0.01) {
+        ctx.fillStyle = '#fed7aa';
+        ctx.globalAlpha = 0.30 * k;
+        for (let i = 0; i < 7; i++) {
+          const ax = ((i * 139 + t * (12 + (i % 2) * 6) + Math.cos(t * 0.7 + i * 1.7) * 14) % LOGICAL_W + LOGICAL_W) % LOGICAL_W;
+          const ay = 68 + ((i * 43) % 240) - ((t * (5 + (i % 3) * 2) + i * 29) % 48);
+          const sz = i % 2 === 0 ? 2 : 1;
+          ctx.fillRect(Math.round(ax), Math.round(ay), sz, sz);
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
     /**
@@ -11112,7 +12828,12 @@
       const isChileBus = this.isChileBusCity();
       const isRosario = this.isRosarioCity();
       const isBuenosAires = this.normalizeCityKey(this.cityKey) === 'buenosaires';
-      const secretPlace = this.activeSecretKey === 'secret_spain' ? 'Ibiza' : 'Iguazú';
+      const secretPlace =
+        this.activeSecretKey === 'secret_spain'
+          ? 'Ibiza'
+          : this.activeSecretKey === 'secret_chile'
+          ? 'Torres del Paine'
+          : 'Iguazú';
       const metroHeader =
         isSecretBonus
           ? `✨ BONUS FRENÉTICO · ${secretPlace.toUpperCase()}`
@@ -11330,7 +13051,7 @@
         ctx.fillText('♥', hx, hy + 16);
       }
 
-      // 2. Medidor de Habilidad del Líder (cooldown 5s)
+      // 2. Medidor de Habilidad del Líder (cooldown 10s)
       const kHudSkill = this.getControlKeyBadge('skill', true, 'C');
       const kHudTina = this.getControlKeyBadge('tina', true, 'X');
       const kHudShoot = this.getControlKeyBadge('shoot', true, 'Z');
@@ -11345,7 +13066,7 @@
           ? `💥 TERREMOTO [${kHudSkill}]`
           : `💖 POSE [${kHudSkill}]`;
       const cd = this.player.abilityCooldown;
-      const maxCd = this.player.abilityMaxCooldown;
+      const maxCd = this.player.abilityMaxCooldown || 10.0;
       const ready = cd <= 0;
 
       ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
@@ -11361,7 +13082,7 @@
       ctx.fillText(skillLabel, 95, 22);
 
       const barW = 114;
-      const progress = ready ? 1 : 1 - cd / maxCd;
+      const progress = ready ? 1 : Math.max(0, Math.min(1, 1 - cd / Math.max(0.001, maxCd)));
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(95, 29, barW, 10);
       ctx.fillStyle = ready ? '#22c55e' : '#f59e0b';
@@ -11478,7 +13199,11 @@
         : '#cbd5e1';
 
       const cityHudCode = this.isSecretBonusLevel
-        ? (this.activeSecretKey === 'secret_spain' ? 'IBIZA ✨' : 'IGUAZÚ ✨')
+        ? (this.activeSecretKey === 'secret_spain'
+            ? 'IBIZA ✨'
+            : this.activeSecretKey === 'secret_chile'
+            ? 'PAINE ✨'
+            : 'IGUAZÚ ✨')
         : this.cityKey === 'madrid'
           ? 'MADRID'
           : this.cityKey === 'palma'
@@ -11602,12 +13327,13 @@
         ctx.restore();
       }
 
-      // 6b. Fila Sub-HUD derecha (y = 64): Contador de Reliquias (X/8) y Definitiva de La Tina
+      // 6b. Fila Sub-HUD derecha (y = 64): Contador de Reliquias (X/12) y Definitiva de La Tina
       {
         const rowY = 64;
         const pillH = 22;
         const rightEdge = this.ghostMode ? 776 : LOGICAL_W - 16;
 
+        const totalRelicGoal = global.RELIC_DEFS ? Object.keys(global.RELIC_DEFS).length : 12;
         let relicCount = 0;
         if (global.WorldProgress) {
           if (typeof global.WorldProgress.hasRelic === 'function' && global.RELIC_DEFS) {
@@ -11616,7 +13342,7 @@
               if (global.WorldProgress.hasRelic(rKeys[rk])) relicCount++;
             }
           } else if (typeof global.WorldProgress.getRelicCount === 'function') {
-            relicCount = Math.max(0, Math.min(8, Number(global.WorldProgress.getRelicCount()) || 0));
+            relicCount = Math.max(0, Math.min(totalRelicGoal, Number(global.WorldProgress.getRelicCount()) || 0));
           }
         }
 
@@ -11712,24 +13438,24 @@
             global.WorldProgress.hasRelic(normCity)
         );
         const relicLabel =
-          relicCount >= 8
-            ? '🏺 RELIQUIAS 8/8 ★'
+          relicCount >= totalRelicGoal
+            ? `🏺 RELIQUIAS ${totalRelicGoal}/${totalRelicGoal} ★`
             : cityRelicDone
-              ? `🏺 RELIQUIAS ${relicCount}/8 ✓`
-              : `🏺 RELIQUIAS ${relicCount}/8`;
+              ? `🏺 RELIQUIAS ${relicCount}/${totalRelicGoal} ✓`
+              : `🏺 RELIQUIAS ${relicCount}/${totalRelicGoal}`;
         const relicW = Math.ceil(ctx.measureText(relicLabel).width) + 16;
         const relicX = ultX - 8 - relicW;
 
         ctx.fillStyle = 'rgba(9, 13, 22, 0.86)';
-        ctx.strokeStyle = relicCount >= 8 ? '#fde047' : 'rgba(251, 191, 36, 0.72)';
-        ctx.lineWidth = relicCount >= 8 ? 1.6 : 1.25;
+        ctx.strokeStyle = relicCount >= totalRelicGoal ? '#fde047' : 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = relicCount >= totalRelicGoal ? 1.6 : 1.25;
         ctx.beginPath();
         ctx.roundRect(relicX, rowY, relicW, pillH, 6);
         ctx.fill();
         ctx.stroke();
 
         ctx.textAlign = 'center';
-        ctx.fillStyle = relicCount >= 8 ? '#fef08a' : '#fde68a';
+        ctx.fillStyle = relicCount >= totalRelicGoal ? '#fef08a' : '#fde68a';
         ctx.fillText(relicLabel, relicX + relicW * 0.5, rowY + pillH * 0.5 + 0.5);
         ctx.restore();
       }
@@ -11808,7 +13534,7 @@
       ctx.fillStyle = titleGrad;
       ctx.fillText('AVENTURAS POR EL MUNDO', LOGICAL_W * 0.5, 44);
 
-      // Esquina superior derecha: badge v3.9 (justo arriba del botón circular de mute)
+      // Esquina superior derecha: badge v3.9c (justo arriba del botón circular de mute)
       ctx.fillStyle = 'rgba(13, 21, 38, 0.9)';
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
       ctx.lineWidth = 1.6;
@@ -12695,12 +14421,65 @@
 
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('[P / ENTER / ESPACIO / ESC] Continuar', LOGICAL_W * 0.5, 245);
+      ctx.fillText('[P / Q / ENTER / ESPACIO] Continuar', LOGICAL_W * 0.5, 245);
       ctx.fillText('[R] Reiniciar nivel actual', LOGICAL_W * 0.5, 292);
       ctx.fillStyle = '#38bdf8';
-      ctx.fillText('[V] Volver al Mapa de Zonas', LOGICAL_W * 0.5, 339);
+      ctx.fillText('[W] Volver al Mapa de Zonas', LOGICAL_W * 0.5, 339);
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText('[BACKSPACE / Q] Salir al menú inicial', LOGICAL_W * 0.5, 386);
+      ctx.fillText('[ESC] Salir al menú principal', LOGICAL_W * 0.5, 386);
+
+      if (this.pauseExitConfirmOpen) {
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(230, 174, 500, 206, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 19px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('¿Seguro que querés salir al menú principal?', LOGICAL_W * 0.5, 224);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('Elegí una opción (por defecto: No)', LOGICAL_W * 0.5, 256);
+
+        const isNoFocused = this.pauseExitConfirmCursor === 0;
+        const isYesFocused = this.pauseExitConfirmCursor === 1;
+
+        // Botón "No" (izquierda, foco inicial por defecto)
+        ctx.fillStyle = isNoFocused ? '#16a34a' : '#1e293b';
+        ctx.strokeStyle = isNoFocused ? '#fde047' : '#64748b';
+        ctx.lineWidth = isNoFocused ? 3 : 2;
+        ctx.beginPath();
+        ctx.roundRect(285, 294, 180, 50, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(isNoFocused ? '▶ No ◀' : 'No', 375, 325);
+
+        // Botón "Sí" (derecha)
+        ctx.fillStyle = isYesFocused ? '#dc2626' : '#1e293b';
+        ctx.strokeStyle = isYesFocused ? '#fde047' : '#64748b';
+        ctx.lineWidth = isYesFocused ? 3 : 2;
+        ctx.beginPath();
+        ctx.roundRect(495, 294, 180, 50, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(isYesFocused ? '▶ Sí ◀' : 'Sí', 585, 325);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('◀ / ▶ o A / D elegir · ENTER / ESPACIO confirmar · Q / ESC cancelar', LOGICAL_W * 0.5, 366);
+      }
+
       ctx.restore();
     }
 
@@ -12853,6 +14632,8 @@
         isSecretBonus
           ? (this.activeSecretKey === 'secret_spain'
               ? '🌅 ¡BONUS IBIZA COMPLETADO!'
+              : this.activeSecretKey === 'secret_chile'
+              ? '🏔️ ¡BONUS TORRES DEL PAINE COMPLETADO!'
               : '🌊 ¡BONUS IGUAZÚ COMPLETADO!')
           : isTeideCable
           ? '🏆 ¡ESPAÑA COMPLETADA AL 100%!'
@@ -12991,10 +14772,10 @@
       const isLastOfCity = this.levelIndex + 1 >= this.getCityLevels().length;
       ctx.fillText(
         isTeideCable
-          ? 'Presioná ENTER / ESPACIO o hacé clic para viajar a Sudamérica 🌎 ▶'
+          ? 'Presioná ESPACIO o hacé clic para viajar a Sudamérica 🌎 ▶'
           : isLastOfCity
-          ? 'Presioná ENTER / ESPACIO o hacé clic para volver al Mapa 🗺 ▶'
-          : 'Presioná ENTER / ESPACIO o hacé clic para volver al Submapa 🗺 ▶',
+          ? 'Presioná ESPACIO o hacé clic para volver al Mapa 🗺 ▶'
+          : 'Presioná ESPACIO o hacé clic para volver al Submapa 🗺 ▶',
         LOGICAL_W * 0.5,
         468
       );
@@ -13244,6 +15025,8 @@
       ctx.restore();
     }
   }
+
+  global.BarcelonaGame = BarcelonaGame;
 
   function bootstrapBarcelonaGame() {
     if (window.__barcelonaGame) return;

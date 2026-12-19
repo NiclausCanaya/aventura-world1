@@ -5,7 +5,7 @@
  * Incluye:
  * 1. Trío en Simultáneo: Player (Líder: Nico o Andrea), PartnerCompanion y
  *    TinaCompanion (La Tina).
- * 2. Habilidades del Líder (Cooldown 5s):
+ * 2. Habilidades del Líder (Cooldown 10s):
  *    - Nico: Ground Pound / Terremoto (Aire + S/↓) -> grietas, escombros y stun 3s.
  *    - Andrea: Pose Hipnótica (Tecla E) -> onda y partículas de ♥, hipnosis 3s.
  * 3. La Tina (Tecla G / botón 🐾, Cooldown 30s + IA Autónoma 120-150px):
@@ -31,7 +31,7 @@
   const ANGEL_WING_JUMP_FORCE = -505;
   const SLOW_SPEED_FACTOR = 0.50; // Aire helado del Pingüino Pecho Frío: velocidad horizontal
   const SLOW_JUMP_FACTOR = 0.85;  // Aire helado del Pingüino Pecho Frío: impulso de salto (permite saltar otro proyectil sin stunlock)
-  const ABILITY_COOLDOWN_MAX = 5.0;
+  const ABILITY_COOLDOWN_MAX = 10.0;
   const TINA_COOLDOWN_MAX = 30.0;
   const ELECTRIC_FIELD_RADIUS = 68;
   // Offset vertical (y) al colgarse para que las manos alzadas (localY = -32) sujeten el cable sobre la cabeza
@@ -160,6 +160,20 @@
     }
   }
 
+  const ICE_SURFACE_STYLES = new Set(['ice', 'fragile_ice', 'glacier_ice', 'frozen_ice']);
+
+  function isIceSurface(surface) {
+    if (!surface || typeof surface !== 'object') return false;
+    if (surface.isIce === true) return true;
+    if (surface.isIce === false) return false;
+    const mat = typeof surface.material === 'string' ? surface.material.trim().toLowerCase() : '';
+    if (mat === 'ice' || mat === 'fragile_ice') return true;
+    const typ = typeof surface.type === 'string' ? surface.type.trim().toLowerCase() : '';
+    if (typ === 'ice' || typ === 'fragile_ice') return true;
+    const st = typeof surface.style === 'string' ? surface.style.trim().toLowerCase() : '';
+    return ICE_SURFACE_STYLES.has(st);
+  }
+
   // ==========================================================================
   // LÍDER DEL GRUPO (NICO O ANDREA)
   // ==========================================================================
@@ -212,7 +226,7 @@
       this.wingFlapTimer = 0;
       this.shootCooldown = 0;
 
-      // Habilidades Especiales (Cooldown 5s)
+      // Habilidades Especiales (Cooldown 10s)
       this.abilityCooldown = 0;
       this.abilityMaxCooldown = ABILITY_COOLDOWN_MAX;
       this.isGroundPounding = false;
@@ -223,11 +237,15 @@
       this.animState = 'idle';
       this.state = 'active'; // 'active' | 'entering_metro'
       this.hiddenInMetro = false;
+      this.goalCelebrating = false;
       this.ghostMode = false;
       this.standingPlatform = null;
+      this.onIceSurface = false;
       this.platformVx = 0;
       this.platformVy = 0;
       this.airPlatformVx = 0;
+      this.waterPushVx = 0;
+      this.waterPushTimer = 0;
       this.hangingRope = null;
       this.ropeCooldown = 0;
       this.isHanging = false;
@@ -241,6 +259,43 @@
         return { x: this.x, y: this.y + 18, w: this.w, h: this.h - 18 };
       }
       return { x: this.x, y: this.y, w: this.w, h: this.h };
+    }
+
+    getStandingSurface(solids = [], movingPlatforms = []) {
+      if (!this.onGround) return null;
+      const footLeft = this.x + 2;
+      const footRight = this.x + this.w - 2;
+      const feetY = this.y + this.h;
+      const matchesFeet = (p) =>
+        Boolean(
+          p &&
+            p.state !== 'respawning' &&
+            !p.broken &&
+            footRight > p.x &&
+            footLeft < p.x + p.w &&
+            Math.abs(feetY - p.y) <= 8
+        );
+
+      if (this.standingPlatform && matchesFeet(this.standingPlatform)) {
+        return this.standingPlatform;
+      }
+      if (Array.isArray(movingPlatforms)) {
+        for (let i = 0; i < movingPlatforms.length; i++) {
+          if (matchesFeet(movingPlatforms[i])) return movingPlatforms[i];
+        }
+      }
+      if (Array.isArray(solids)) {
+        for (let i = 0; i < solids.length; i++) {
+          if (matchesFeet(solids[i])) return solids[i];
+        }
+      }
+      return this.standingPlatform || null;
+    }
+
+    isStandingOnIceSurface(solids = [], movingPlatforms = []) {
+      if (!this.onGround) return false;
+      const surface = this.getStandingSurface(solids, movingPlatforms);
+      return isIceSurface(surface);
     }
 
     hasElectricField() {
@@ -317,6 +372,28 @@
     applySlow(sec = 2.0) {
       if (this.ghostMode) return;
       this.slowTimer = Math.max(this.slowTimer, sec);
+    }
+
+    /**
+     * Aplica un impulso físico de chorro vertical de agua (empuje hacia arriba + lateral)
+     * SIN causar daño, SIN restar corazones/power-ups y SIN otorgar invulnerabilidad.
+     */
+    applyWaterSpoutImpulse(pushVx, launchVy = -515, duration = 0.34) {
+      clearActorHangingState(this);
+      const safePushVx = Number.isFinite(pushVx) ? pushVx : 0;
+      const safeLaunchVy = Number.isFinite(launchVy) ? launchVy : -515;
+      const safeDur = Math.max(0.12, Number.isFinite(duration) ? duration : 0.34);
+      this.vy = Math.min(this.vy, safeLaunchVy);
+      this.vx = safePushVx;
+      this.waterPushVx = safePushVx;
+      this.waterPushTimer = Math.max(this.waterPushTimer || 0, safeDur);
+      this.onGround = false;
+      this.standingPlatform = null;
+      this.coyoteTimer = 0;
+      this.isCrouching = false;
+      this.isGroundPounding = false;
+      this.jumpHeld = false;
+      this.jumpsUsed = Math.max(1, this.jumpsUsed);
     }
 
     activateSmoothie() {
@@ -412,6 +489,8 @@
       this.vy = 0;
       this.onGround = false;
       this.standingPlatform = null;
+      this.waterPushVx = 0;
+      this.waterPushTimer = 0;
       this.invincibleTimer = 1.5;
       this.hurtTimer = 0;
       this.isGroundPounding = false;
@@ -420,6 +499,7 @@
       this.jumpsUsed = 0;
       this.state = 'active';
       this.hiddenInMetro = false;
+      this.goalCelebrating = false;
     }
 
     /**
@@ -511,6 +591,7 @@
       if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
       if (this.stompGraceTimer > 0) this.stompGraceTimer = Math.max(0, this.stompGraceTimer - dt);
       if (this.hurtTimer > 0) this.hurtTimer = Math.max(0, this.hurtTimer - dt);
+      if (this.waterPushTimer > 0) this.waterPushTimer = Math.max(0, this.waterPushTimer - dt);
       this.justLandedGroundPoundThisFrame = false;
       if (this.abilityCooldown > 0) this.abilityCooldown = Math.max(0, this.abilityCooldown - dt);
       if (this.poseTimer > 0) this.poseTimer = Math.max(0, this.poseTimer - dt);
@@ -636,6 +717,7 @@
       ) {
         if (!this.onGround) {
           this.isGroundPounding = true;
+          this.abilityCooldown = this.abilityMaxCooldown;
           this.vx = 0;
           this.vy = GROUND_POUND_SPEED;
           if (sound) sound.groundPoundStart();
@@ -669,6 +751,14 @@
       const jumpScale = this.slowTimer > 0 ? SLOW_JUMP_FACTOR : 1.0;
       const moveSpeed = BASE_SPEED * speedMult;
 
+      let moveDirInput = 0;
+      if (typeof input.analogX === 'number' && Math.abs(input.analogX) > 0.15) {
+        moveDirInput = Math.sign(input.analogX) * Math.min(1, Math.abs(input.analogX) / 0.65);
+      } else {
+        if (moveLeftDown) moveDirInput -= 1;
+        if (moveRightDown) moveDirInput += 1;
+      }
+
       if (this.isGroundPounding) {
         this.vx = 0;
         this.vy = GROUND_POUND_SPEED;
@@ -676,23 +766,15 @@
           particles.Sparkle(this.x + Math.random() * this.w, this.y, '#fbbf24');
         }
       } else if (this.hurtTimer <= 0) {
-        let dir = 0;
-        if (typeof input.analogX === 'number' && Math.abs(input.analogX) > 0.15) {
-          // Soporte suave de Joystick Analógico: inclinación gradual y velocidad plena a partir del 60%
-          const scaled = Math.sign(input.analogX) * Math.min(1, Math.abs(input.analogX) / 0.65);
-          dir = scaled;
-        } else {
-          if (moveLeftDown) dir -= 1;
-          if (moveRightDown) dir += 1;
-        }
+        const dir = moveDirInput;
 
         const isSandGround = !!(physicsModifiers && physicsModifiers.sandMode && this.onGround);
+        const _levelIceHint = !!(physicsModifiers && (physicsModifiers.isIceLevel || physicsModifiers.iceMode));
         const isIceGround = !!(
-          physicsModifiers &&
-          (physicsModifiers.isIceLevel || physicsModifiers.iceMode) &&
           this.onGround &&
-          !isSandGround
+          this.isStandingOnIceSurface(solids, movingPlatforms)
         );
+        this.onIceSurface = isIceGround && (_levelIceHint || true);
         const isSaltGround = !!(
           this.onGround &&
           !isSandGround &&
@@ -701,7 +783,13 @@
             (this.standingPlatform && this.standingPlatform.style === 'salt'))
         );
 
-        if (isIceGround) {
+        if (this.waterPushTimer > 0) {
+          // Empuje lateral físico de chorro de agua (permite control aéreo parcial sin anular el desplazamiento)
+          const airControl = Math.abs(dir) > 0.05 ? dir * moveSpeed * 0.28 : 0;
+          this.vx = this.waterPushVx + airControl;
+          this.waterPushVx *= Math.pow(0.28, dt);
+          if (Math.abs(this.waterPushVx) < 4) this.waterPushVx = 0;
+        } else if (isIceGround) {
           // Física unificada de hielo en Ushuaia: gobierna de pie, agachado, arranque y contrafrenado
           // Fricción mínima idéntica (~0.965 por frame a 60 Hz) tanto de pie como agachado
           const iceFriction = Math.pow(0.965, dt * 60);
@@ -771,41 +859,23 @@
             this.facing = dir > 0 ? 'right' : 'left';
           }
         } else if (Math.abs(dir) > 0.05) {
-          if (isSandGround) {
-            const targetVx = dir * moveSpeed * 0.88;
-            const sandAccel = 1 - Math.exp(-dt * 5.2);
-            this.vx += (targetVx - this.vx) * sandAccel;
-            if (particles && Math.random() < 0.35) {
-              particles.Sparkle(
-                this.x + (dir > 0 ? 4 : this.w - 4),
-                this.y + this.h - 2,
-                '#fbbf24'
-              );
-            }
-          } else if (isSaltGround) {
-            // Salar de Atacama: costra de sal blanca cristalina con deslizamiento ligero y chispas salinas
-            const targetVx = dir * moveSpeed * 1.1;
-            const saltAccel = 1 - Math.exp(-dt * 7.6);
-            this.vx += (targetVx - this.vx) * saltAccel;
-            if (particles && Math.random() < 0.34) {
-              particles.Sparkle(
-                this.x + (dir > 0 ? 4 : this.w - 4),
-                this.y + this.h - 2,
-                Math.random() < 0.5 ? '#f8fafc' : '#e0f2fe'
-              );
-            }
-          } else {
-            this.vx = dir * moveSpeed;
+          this.vx = dir * moveSpeed;
+          if (isSandGround && particles && Math.random() < 0.35) {
+            particles.Sparkle(
+              this.x + (dir > 0 ? 4 : this.w - 4),
+              this.y + this.h - 2,
+              '#fbbf24'
+            );
+          } else if (isSaltGround && particles && Math.random() < 0.34) {
+            particles.Sparkle(
+              this.x + (dir > 0 ? 4 : this.w - 4),
+              this.y + this.h - 2,
+              Math.random() < 0.5 ? '#f8fafc' : '#e0f2fe'
+            );
           }
           this.facing = dir > 0 ? 'right' : 'left';
         } else {
-          if (isSaltGround) {
-            this.vx *= Math.pow(0.16, dt);
-          } else if (isSandGround) {
-            this.vx *= Math.pow(0.045, dt);
-          } else {
-            this.vx *= Math.pow(0.001, dt);
-          }
+          this.vx *= Math.pow(0.001, dt);
           if (Math.abs(this.vx) < 8) this.vx = 0;
         }
 
@@ -852,6 +922,7 @@
           if (companions) {
             companions.forEach((c) => {
               if (c.isGrounded) c.queueJump();
+              else if (typeof c.queueAirJump === 'function') c.queueAirJump();
             });
           }
           if (particles) particles.Dust(this.x + this.w / 2, this.y + this.h);
@@ -867,6 +938,7 @@
           if (companions) {
             companions.forEach((c) => {
               if (c.isGrounded) c.queueJump();
+              else if (typeof c.queueAirJump === 'function') c.queueAirJump();
             });
           }
           if (particles) {
@@ -926,6 +998,7 @@
       const prevBodyTopY = this.y + crouchOffsetY;
       this.y += this.vy * dt;
       const wasGroundPounding = this.isGroundPounding;
+      const wasOnGroundBeforeY = this.onGround;
       this.onGround = false;
       this.standingPlatform = null;
 
@@ -974,6 +1047,8 @@
               this.vy = 0;
               this.onGround = true;
               this.airPlatformVx = 0;
+              this.waterPushVx = 0;
+              this.waterPushTimer = 0;
               this.jumpsUsed = 0;
               this.standingPlatform = p;
               if (p.isMoving || p.isFallingPlatform) {
@@ -988,9 +1063,11 @@
                 this.vy = 0;
                 this.onGround = true;
                 this.airPlatformVx = 0;
+                this.waterPushVx = 0;
+                this.waterPushTimer = 0;
                 this.jumpsUsed = 0;
+                this.standingPlatform = p;
                 if (p.isMoving || p.isFallingPlatform) {
-                  this.standingPlatform = p;
                   if (p.onSteppedOn) p.onSteppedOn();
                 }
               } else if (this.vy < 0 && (bodyTopY >= p.y + p.h - 18 || prevBodyTopY >= p.y + p.h - 12)) {
@@ -1007,6 +1084,16 @@
               }
             }
           }
+        }
+      }
+
+      // Al aterrizar desde el aire sobre madera, metal, piedra u otro material NO helado, recuperar agarre firme inmediato
+      this.onIceSurface = this.onGround ? this.isStandingOnIceSurface(solids, movingPlatforms) : false;
+      if (!wasOnGroundBeforeY && this.onGround && !this.onIceSurface && this.hurtTimer <= 0 && !wasGroundPounding) {
+        if (this.isCrouching || Math.abs(moveDirInput) <= 0.05) {
+          this.vx = 0;
+        } else {
+          this.vx = moveDirInput * moveSpeed;
         }
       }
 
@@ -1068,10 +1155,19 @@
 
     draw(ctx, sprites, cameraX, solids, movingPlatforms) {
       if (this.hiddenInMetro) return;
+      const suppressInvulnBlink = Boolean(
+        this.goalCelebrating ||
+          this.state === 'goal_celebration' ||
+          this.state === 'entering_metro'
+      );
       if (!this.dead && this.state !== 'entering_metro') {
         drawProjectedShadow(ctx, this.x, this.y + this.h, this.w, solids, movingPlatforms, cameraX);
 
-        if (this.invincibleTimer > 0 && Math.floor(this.invincibleTimer * 18) % 2 === 0) {
+        if (
+          !suppressInvulnBlink &&
+          this.invincibleTimer > 0 &&
+          Math.floor(this.invincibleTimer * 18) % 2 === 0
+        ) {
           return;
         }
       }
@@ -1447,16 +1543,62 @@
       this.hiddenInMetro = false;
       this.dropThroughTimer = 0;
       this.jumpQueue = [];
+      this.airJumpQueue = [];
+      this.jumpsUsed = 0;
+      this.airJumpCooldown = 0;
+      // Alas sincronizadas automáticamente con el líder; Plantas estrictamente exclusivas del líder
+      this.activePowerUp = null;
+      this.angelWingsActive = false;
+      this.wingFlapTimer = 0;
+      this.plantActive = false;
+      this.calamaresActive = false;
       this.standingPlatform = null;
       this.platformVx = 0;
       this.platformVy = 0;
       this.airPlatformVx = 0;
+      this.waterPushVx = 0;
+      this.waterPushTimer = 0;
       this.hangingRope = null;
       this.ropeCooldown = 0;
       this.isHanging = false;
       this.onCable = false;
       this.onZipline = false;
       this.onVine = false;
+    }
+
+    hasAngelWings() {
+      return Boolean(this.angelWingsActive);
+    }
+
+    hasPlant() {
+      return false;
+    }
+
+    hasCalamares() {
+      return false;
+    }
+
+    getMaxJumps() {
+      // Doble salto nativo para el acompañante; Triple Salto si espeja las Alas del líder
+      return this.hasAngelWings() ? 3 : 2;
+    }
+
+    syncWingsWithLeader(leader) {
+      const leaderHasWings = Boolean(
+        leader &&
+          !leader.dead &&
+          typeof leader.hasAngelWings === 'function' &&
+          leader.hasAngelWings()
+      );
+      this.angelWingsActive = leaderHasWings;
+      this.activePowerUp = leaderHasWings ? 'angel_wings' : null;
+      // Regla estricta: las plantas NUNCA se equipan, dibujan ni activan en el personaje secundario
+      this.plantActive = false;
+      this.calamaresActive = false;
+      if (!leaderHasWings) {
+        this.wingFlapTimer = 0;
+        if (this.jumpsUsed > 2) this.jumpsUsed = 2;
+      }
     }
 
     getActiveHitbox() {
@@ -1473,12 +1615,61 @@
       this.onGround = false;
       this.isGrounded = false;
       this.standingPlatform = null;
+      this.jumpsUsed = 1;
+      this.airJumpCooldown = 0.14;
+      return true;
+    }
+
+    canTriggerWingAirJump(leader) {
+      if (!this.hasAngelWings() || !leader) return true;
+      // Prohibir disparar 2.º/3.er salto o impulso extra de alas si ya está a la altura o por encima del líder
+      if (this.y <= leader.y + 20) return false;
+      if (this.vy < -140) return false;
+      return true;
+    }
+
+    performAirJump(force = null, leader = null) {
+      if (this.isGrounded) return false;
+      if (this.hasAngelWings() && leader && !this.canTriggerWingAirJump(leader)) {
+        return false;
+      }
+      const maxJumps = this.getMaxJumps();
+      if (this.jumpsUsed === 0) this.jumpsUsed = 1;
+      if (this.jumpsUsed >= maxJumps) return false;
+      this.jumpsUsed += 1;
+      let airForce;
+      if (force !== null) {
+        airForce = force;
+      } else if (this.hasAngelWings()) {
+        const belowLeader = leader ? this.y - leader.y : 120;
+        airForce =
+          belowLeader < 92
+            ? Math.max(ANGEL_WING_JUMP_FORCE, -310 - Math.max(0, belowLeader) * 2.0)
+            : ANGEL_WING_JUMP_FORCE;
+      } else {
+        airForce = JUMP_FORCE * 0.96;
+      }
+      this.vy = airForce;
+      this.onGround = false;
+      this.isGrounded = false;
+      this.standingPlatform = null;
+      this.airJumpCooldown = 0.18;
+      if (this.hasAngelWings()) {
+        this.wingFlapTimer = 0.35;
+      }
       return true;
     }
 
     queueJump() {
       if (!this.isGrounded) return;
       this.jumpQueue = [0.08];
+    }
+
+    queueAirJump() {
+      if (this.isGrounded) return;
+      if (this.jumpsUsed < this.getMaxJumps()) {
+        this.airJumpQueue = [0.07];
+      }
     }
 
     resetNear(leader, solids = null, movingPlatforms = null) {
@@ -1500,10 +1691,21 @@
       this.hiddenInMetro = false;
       this.dropThroughTimer = 0;
       this.jumpQueue = [];
+      this.airJumpQueue = [];
+      this.jumpsUsed = 0;
+      this.airJumpCooldown = 0;
+      this.syncWingsWithLeader(leader);
     }
 
     update(dt, leader, solids, movingPlatforms) {
       this.animTimer += dt;
+      this.syncWingsWithLeader(leader);
+      if (this.wingFlapTimer > 0) {
+        this.wingFlapTimer = Math.max(0, this.wingFlapTimer - dt);
+      }
+      if (this.airJumpCooldown > 0) {
+        this.airJumpCooldown = Math.max(0, this.airJumpCooldown - dt);
+      }
       if (this.dropThroughTimer > 0) {
         this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
       }
@@ -1516,6 +1718,26 @@
           this.jumpQueue.splice(i, 1);
           if (this.isGrounded) {
             this.jump(JUMP_FORCE * 0.96);
+          } else if (
+            this.jumpsUsed < this.getMaxJumps() &&
+            this.airJumpCooldown <= 0 &&
+            this.canTriggerWingAirJump(leader)
+          ) {
+            this.performAirJump(null, leader);
+          }
+        }
+      }
+
+      for (let i = this.airJumpQueue.length - 1; i >= 0; i--) {
+        this.airJumpQueue[i] -= dt;
+        if (this.airJumpQueue[i] <= 0) {
+          this.airJumpQueue.splice(i, 1);
+          if (
+            !this.isGrounded &&
+            this.jumpsUsed < this.getMaxJumps() &&
+            this.canTriggerWingAirJump(leader)
+          ) {
+            this.performAirJump(null, leader);
           }
         }
       }
@@ -1541,18 +1763,84 @@
         this.facing = leader.facing;
       }
 
-      if (this.isGrounded && leader.y + 30 < this.y && Math.abs(diffX) < 115) {
-        this.jump(JUMP_FORCE);
+      if (this.isGrounded) {
+        if (leader.y + 24 < this.y && Math.abs(diffX) < 165) {
+          this.jump(JUMP_FORCE);
+        } else if (Math.abs(diffX) > 28 && leader.y <= this.y + 40) {
+          // Detectar vacío/pozo adelante para saltar junto al líder en lugar de caer
+          const probeAheadX = this.x + this.w * 0.5 + Math.sign(diffX) * (this.w * 0.5 + 14);
+          const feetY = this.y + this.h;
+          let groundAhead = false;
+          for (let i = 0; i < allPlatforms.length; i++) {
+            const p = allPlatforms[i];
+            if (!p || p.state === 'respawning' || p.broken || p.fallen) continue;
+            if (probeAheadX >= p.x && probeAheadX <= p.x + p.w && Math.abs(p.y - feetY) <= 16) {
+              groundAhead = true;
+              break;
+            }
+          }
+          if (!groundAhead) {
+            this.jump(JUMP_FORCE);
+          }
+        }
+      } else if (this.jumpsUsed < this.getMaxJumps() && this.airJumpCooldown <= 0) {
+        // Doble salto en el aire (y 3.er salto con alas sincronizadas) para alcanzar las mismas alturas y vigas que el líder
+        const winged = this.hasAngelWings();
+        const allowWingAir = !winged || this.canTriggerWingAirJump(leader);
+        const needsHeightForLeader =
+          leader &&
+          leader.y + (winged ? 20 : 12) < this.y &&
+          Math.abs(diffX) < 240 &&
+          this.vy >= -95;
+        const fallingTooLow =
+          leader &&
+          this.vy > 55 &&
+          (this.y > leader.y + 28 || (!winged && this.y > 410));
+        const wingBoostAcrossGap =
+          winged &&
+          allowWingAir &&
+          this.vy > 35 &&
+          Math.abs(diffX) > 76 &&
+          leader &&
+          this.y > leader.y + 20;
+        if (allowWingAir && (needsHeightForLeader || fallingTooLow || wingBoostAcrossGap)) {
+          this.performAirJump(null, leader);
+        }
       }
 
       applyAirPlatformInertia(this, dt);
       this.x += this.vx * dt;
       applyCompanionFollowEdgeGuard(this, allPlatforms, formation, leader, targetX);
-      // La gravedad siempre aplica hasta que toque una superficie sólida
-      this.vy = Math.min(MAX_FALL_SPEED, this.vy + GRAVITY * dt);
+      // Gravedad y control suave de techo vertical cuando lleva las alas del líder
+      const aboveLeader = leader ? leader.y - this.y : 0;
+      if (this.hasAngelWings() && leader && !this.isGrounded && aboveLeader > 16) {
+        if (this.vy < 0) {
+          const damp = Math.max(0, 1 - (aboveLeader - 16) / 24);
+          this.vy *= damp;
+          if (aboveLeader >= 36) {
+            this.vy = Math.max(this.vy, 0);
+          }
+        }
+      }
+      const maxFallCap =
+        this.hasAngelWings() &&
+        this.vy > 0 &&
+        leader &&
+        aboveLeader <= 10 &&
+        (leader.y < this.y + 18 || Math.abs(diffX) > 54)
+          ? 260
+          : MAX_FALL_SPEED;
+      this.vy = Math.min(maxFallCap, this.vy + GRAVITY * dt);
 
       const prevBottom = this.y + this.h;
       this.y += this.vy * dt;
+      if (this.hasAngelWings() && leader && !this.isGrounded) {
+        const maxWingCeilY = leader.y - 42;
+        if (this.y < maxWingCeilY) {
+          this.y = maxWingCeilY;
+          if (this.vy < 35) this.vy = 35;
+        }
+      }
       this.onGround = false;
       this.isGrounded = false;
       this.standingPlatform = null;
@@ -1575,6 +1863,8 @@
           this.vy = 0;
           this.onGround = true;
           this.isGrounded = true;
+          this.jumpsUsed = 0;
+          this.airJumpQueue = [];
           this.airPlatformVx = 0;
           if (p.isMoving || p.isFallingPlatform) this.standingPlatform = p;
         }
@@ -1590,7 +1880,9 @@
         this.vy = 0;
         this.onGround = false;
         this.isGrounded = false;
+        this.jumpsUsed = 0;
         this.jumpQueue = [];
+        this.airJumpQueue = [];
       }
     }
 
@@ -1599,6 +1891,25 @@
       if (this.state !== 'entering_metro') {
         drawProjectedShadow(ctx, this.x, this.y + this.h, this.w, solids, movingPlatforms, cameraX);
       }
+      const screenX = this.x - cameraX;
+      const showWings = this.hasAngelWings() && this.state !== 'entering_metro';
+
+      if (showWings) {
+        ctx.save();
+        const cx = screenX + this.w * 0.5;
+        const cy = this.y + this.h * 0.5;
+        const pulse = 0.32 + 0.14 * Math.sin(this.animTimer * 8);
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 36);
+        grad.addColorStop(0, `rgba(254, 240, 138, ${pulse})`);
+        grad.addColorStop(0.65, `rgba(186, 230, 253, ${pulse * 0.55})`);
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       const animState =
         this.state === 'entering_metro'
           ? 'entering_metro'
@@ -1615,13 +1926,13 @@
       sprites.drawCharacterHD(
         ctx,
         this.characterKey,
-        this.x - cameraX,
+        screenX,
         this.y,
         this.facing,
         animState,
         this.animTimer,
-        false,
-        0
+        showWings,
+        showWings ? this.wingFlapTimer : 0
       );
     }
   }
@@ -1670,18 +1981,24 @@
 
       // Cooldown de 55s para el Ataque Definitivo del Biplano de La Tina
       this.barkTimer = 0;
+      this.ultimateBarkTimer = 0;
       this.ultimateCooldown = 0;
       this.ultimateMaxCooldown = 55;
       this.ultimatePassActive = false;
 
       // IA de búsqueda de proximidad (120-150px), Doble Salto y Pathfinding anti-atascos
       this.detectionRadius = 142;
+      this.maxSingleJumpHeight = 96;
       this.targetItem = null;
       this.rescueItem = null;
+      this.stepTargetPlatform = null;
       this.jumpsUsed = 0;
       this.maxJumps = 2;
       this.doubleJumpDone = false;
       this.stuckJumpCount = 0;
+      this.failedItemJumpAttempts = 0;
+      this.itemBestY = Infinity;
+      this.jumpTrackedItem = null;
       this.headBonkCount = 0;
       this.lastJumpX = 0;
       this.lastJumpY = 0;
@@ -1691,7 +2008,18 @@
       this.detourTargetX = 0;
       this.detourTimer = 0;
       this.itemSearchTimer = 0;
+      this.alertExclamationTimer = 0;
+      this.alertWaveTimer = 0;
+      this.alertWaveDuration = 0.55;
+      this.pendingItemAlert = null;
+      this.returningToLeader = false;
       this.ignoredItems = new Map();
+    }
+
+    consumeItemAlert() {
+      const ev = this.pendingItemAlert;
+      this.pendingItemAlert = null;
+      return ev;
     }
 
     jump(force = -510, trackingElevated = false) {
@@ -1700,6 +2028,7 @@
       this.lastJumpX = this.x;
       this.lastJumpY = this.y;
       this.jumpedForElevated = Boolean(trackingElevated);
+      this.jumpTrackedItem = trackingElevated && this.targetItem && !this.targetItem.collected ? this.targetItem : null;
       this.vy = force + inertiaVy;
       this.onGround = false;
       this.isGrounded = false;
@@ -1773,6 +2102,8 @@
       this.standingPlatform = null;
       this.jumpQueue = [];
       this.targetItem = null;
+      this.rescueItem = null;
+      this.stepTargetPlatform = null;
       this.ledgeState = null;
       this.ledgePlatform = null;
       this.ledgeTimer = 0;
@@ -1780,12 +2111,20 @@
       this.jumpsUsed = 0;
       this.doubleJumpDone = false;
       this.stuckJumpCount = 0;
+      this.failedItemJumpAttempts = 0;
+      this.itemBestY = this.y;
+      this.jumpTrackedItem = null;
       this.headBonkCount = 0;
       this.jumpedForElevated = false;
       this.detourPlatform = null;
       this.detourTimer = 0;
       this.itemSearchTimer = 0;
       this.barkTimer = 0;
+      this.ultimateBarkTimer = 0;
+      this.alertExclamationTimer = 0;
+      this.alertWaveTimer = 0;
+      this.pendingItemAlert = null;
+      this.returningToLeader = false;
       this.ultimatePassActive = false;
       this.ignoredItems.clear();
     }
@@ -1865,6 +2204,235 @@
         }
       }
       return best;
+    }
+
+    findNextSteppingPlatform(allPlatforms, item, goalPlat = null) {
+      if (!item || !allPlatforms || allPlatforms.length === 0) return null;
+      const feetY = this.y + this.h;
+      const myCx = this.x + this.w * 0.5;
+      const itemW = item.w || 24;
+      const itemH = item.h || 24;
+      const itemCx = item.x + itemW * 0.5;
+      const itemFeetY = item.y + itemH;
+      const maxJumpH = this.maxSingleJumpHeight || 96;
+
+      // Filtrar plataformas activas cercanas al corredor entre Tina y el ítem
+      const minX = Math.min(this.x, item.x) - 360;
+      const maxX = Math.max(this.x + this.w, item.x + itemW) + 360;
+      const cands = [];
+      for (let i = 0; i < allPlatforms.length; i++) {
+        const p = allPlatforms[i];
+        if (!this.isPlatformActive(p)) continue;
+        if (p.oneWay && this.dropThroughTimer > 0) continue;
+        if ((p.w || 0) < 24) continue;
+        if (p.x + p.w < minX || p.x > maxX) continue;
+        cands.push(p);
+      }
+      if (cands.length === 0) return null;
+
+      // Plataforma/superficie actual sobre la que está parada La Tina
+      let curPlat = null;
+      for (let i = 0; i < cands.length; i++) {
+        const p = cands[i];
+        if (
+          this.x + this.w - 4 > p.x &&
+          this.x + 4 < p.x + p.w &&
+          Math.abs(p.y - feetY) <= 24
+        ) {
+          if (!curPlat || Math.abs(p.y - feetY) < Math.abs(curPlat.y - feetY)) {
+            curPlat = p;
+          }
+        }
+      }
+      const startSurface = curPlat
+        ? { x: curPlat.x, y: curPlat.y, w: curPlat.w, ref: curPlat }
+        : { x: this.x - 120, y: feetY, w: this.w + 240, ref: null };
+
+      const horizGap = (a, b) => {
+        if (b.x > a.x + a.w) return b.x - (a.x + a.w);
+        if (a.x > b.x + b.w) return a.x - (b.x + b.w);
+        return 0;
+      };
+
+      const canJumpStep = (src, dst) => {
+        if (dst === src.ref) return false;
+        const dy = src.y - dst.y; // positivo = subir
+        const gap = horizGap(src, dst);
+        if (dy >= 14 && dy <= maxJumpH + 2) {
+          const maxHGap = Math.max(76, 178 - dy * 0.72);
+          return gap <= maxHGap;
+        }
+        // Salto lateral / escalón suave al mismo nivel para acercarse a la escalera
+        if (Math.abs(dy) < 14 && gap > 0 && gap <= 135) {
+          return true;
+        }
+        return false;
+      };
+
+      const canReachItemFrom = (p) => {
+        if (goalPlat && p === goalPlat) return true;
+        const dyItem = p.y - itemFeetY;
+        const hItem = itemCx < p.x ? p.x - itemCx : (itemCx > p.x + p.w ? itemCx - (p.x + p.w) : 0);
+        return dyItem >= -48 && dyItem <= maxJumpH + 14 && hItem <= 125;
+      };
+
+      // BFS multi-escalón desde la superficie actual hasta una plataforma desde la cual se alcance el ítem
+      const visited = new Set();
+      if (curPlat) visited.add(curPlat);
+      const queue = [{ surf: startSurface, firstStep: null, depth: 0 }];
+      let bestChainFirst = null;
+      let bestChainScore = Infinity;
+
+      while (queue.length > 0) {
+        const node = queue.shift();
+        if (node.depth >= 5) continue;
+
+        for (let i = 0; i < cands.length; i++) {
+          const p = cands[i];
+          if (visited.has(p)) continue;
+          if (!canJumpStep(node.surf, p)) continue;
+
+          const first = node.firstStep || p;
+          if (canReachItemFrom(p)) {
+            const firstCx = first.x + first.w * 0.5;
+            const score = node.depth * 220 + Math.abs(firstCx - myCx) + (first.y < feetY - 12 ? 0 : 90);
+            if (score < bestChainScore) {
+              bestChainScore = score;
+              bestChainFirst = first;
+            }
+            visited.add(p);
+            continue;
+          }
+
+          visited.add(p);
+          queue.push({ surf: { x: p.x, y: p.y, w: p.w, ref: p }, firstStep: first, depth: node.depth + 1 });
+        }
+      }
+
+      if (bestChainFirst) {
+        return bestChainFirst;
+      }
+
+      // Respaldo: mejor plataforma intermedia alcanzable en un salto normal que nos acerque vertical y horizontalmente al ítem
+      let fallback = null;
+      let fallbackScore = Infinity;
+      for (let i = 0; i < cands.length; i++) {
+        const p = cands[i];
+        if (p === curPlat) continue;
+        const dy = startSurface.y - p.y;
+        if (dy < 16 || dy > maxJumpH + 2) continue;
+        if (p.y < item.y - 24) continue;
+        const gap = horizGap(startSurface, p);
+        const maxHGap = Math.max(76, 178 - dy * 0.72);
+        if (gap > maxHGap) continue;
+        const pCx = p.x + p.w * 0.5;
+        const distToItemX = Math.abs(pCx - itemCx);
+        const distToMeX = Math.abs(pCx - myCx);
+        const score = distToItemX * 1.15 + distToMeX * 0.45 - dy * 0.8;
+        if (score < fallbackScore) {
+          fallbackScore = score;
+          fallback = p;
+        }
+      }
+      return fallback;
+    }
+
+    abortUnreachableItem(leader, formation, reason = 'stuck', distToLeader = 0) {
+      const aborted = this.targetItem || this.rescueItem;
+      if (aborted) {
+        // Bloquear temporalmente ~15s para no volver a quedarse trabada con el mismo ítem
+        this.ignoredItems.set(aborted, this.animTimer + 15.0);
+      }
+
+      // Alerta visual (!) y sonora corta SIN consumir el cooldown de la habilidad [S] (growlCooldown)
+      this.alertExclamationTimer = 2.1;
+      this.alertWaveTimer = this.alertWaveDuration;
+      this.pendingItemAlert = {
+        x: this.x + this.w * 0.5,
+        y: this.y,
+        reason,
+        item: aborted || null
+      };
+
+      if (this.isGrounded && !this.ledgeState) {
+        this.vy = -210;
+        this.onGround = false;
+        this.isGrounded = false;
+      }
+
+      this.targetItem = null;
+      this.rescueItem = null;
+      this.stepTargetPlatform = null;
+      this.detourPlatform = null;
+      this.detourTimer = 0;
+      this.itemSearchTimer = 0;
+      this.failedItemJumpAttempts = 0;
+      this.stuckJumpCount = 0;
+      this.headBonkCount = 0;
+      this.jumpedForElevated = false;
+      this.jumpTrackedItem = null;
+      this.itemBestY = this.y;
+      this.returningToLeader = true;
+    }
+
+    computeSteppingMove(stepPlat, allPlatforms, goalX) {
+      if (!stepPlat) return null;
+      const curSpan = findSupportingSurfaceSpan(this, allPlatforms);
+      if (curSpan && stepPlat.x > curSpan.right - 14) {
+        const launchX = Math.max(curSpan.left + 2, curSpan.right - this.w - 6);
+        const landX = stepPlat.x + Math.min(22, Math.max(4, (stepPlat.w - this.w) * 0.45));
+        if (this.isGrounded) {
+          if (this.x >= launchX - 24) {
+            this.jump(-530, true);
+            return { targetX: landX, suppressVerticalJump: false };
+          }
+          return { targetX: launchX, suppressVerticalJump: true };
+        }
+        return { targetX: landX, suppressVerticalJump: false };
+      }
+      if (curSpan && stepPlat.x + stepPlat.w < curSpan.left + 14) {
+        const launchX = Math.min(curSpan.right - this.w - 2, curSpan.left + 6);
+        const landX =
+          stepPlat.x + stepPlat.w - this.w - Math.min(22, Math.max(4, (stepPlat.w - this.w) * 0.45));
+        if (this.isGrounded) {
+          if (this.x <= launchX + 24) {
+            this.jump(-530, true);
+            return { targetX: landX, suppressVerticalJump: false };
+          }
+          return { targetX: launchX, suppressVerticalJump: true };
+        }
+        return { targetX: landX, suppressVerticalJump: false };
+      }
+      if (stepPlat.oneWay) {
+        const minAimX = stepPlat.x + 4;
+        const maxAimX = Math.max(minAimX, stepPlat.x + stepPlat.w - this.w - 4);
+        const preferredX = Math.max(minAimX, Math.min(maxAimX, goalX));
+        const insideStepHoriz =
+          this.x + this.w >= stepPlat.x - 16 && this.x <= stepPlat.x + stepPlat.w + 16;
+        if (insideStepHoriz && Math.abs(this.x - preferredX) <= 44) {
+          if (this.isGrounded) {
+            this.jump(-525, true);
+          }
+          return { targetX: preferredX, suppressVerticalJump: false };
+        }
+        return { targetX: preferredX, suppressVerticalJump: true };
+      }
+      const leftLaunchX = stepPlat.x - this.w - 10;
+      const rightLaunchX = stepPlat.x + stepPlat.w + 10;
+      const cornerX =
+        Math.abs(this.x - leftLaunchX) <= Math.abs(this.x - rightLaunchX)
+          ? leftLaunchX
+          : rightLaunchX;
+      if (Math.abs(this.x - cornerX) <= 32) {
+        if (this.isGrounded) {
+          this.jump(-525, true);
+        }
+        return {
+          targetX: cornerX === leftLaunchX ? stepPlat.x + 6 : stepPlat.x + stepPlat.w - this.w - 6,
+          suppressVerticalJump: false
+        };
+      }
+      return { targetX: cornerX, suppressVerticalJump: true };
     }
 
     startLedgeGrab(p, side) {
@@ -1953,6 +2521,9 @@
       if (this.dropThroughTimer > 0) this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
       if (this.growlTimer > 0) this.growlTimer = Math.max(0, this.growlTimer - dt);
       if (this.barkTimer > 0) this.barkTimer = Math.max(0, this.barkTimer - dt);
+      if (this.ultimateBarkTimer > 0) this.ultimateBarkTimer = Math.max(0, this.ultimateBarkTimer - dt);
+      if (this.alertExclamationTimer > 0) this.alertExclamationTimer = Math.max(0, this.alertExclamationTimer - dt);
+      if (this.alertWaveTimer > 0) this.alertWaveTimer = Math.max(0, this.alertWaveTimer - dt);
       if (this.goldenBoostTimer > 0) this.goldenBoostTimer = Math.max(0, this.goldenBoostTimer - dt);
       if (this.growlCooldown > 0) {
         const cooldownScale = this.goldenBoostTimer > 0 ? 2.0 : 1.0;
@@ -1962,6 +2533,16 @@
         this.ultimateCooldown = Math.max(0, this.ultimateCooldown - dt);
       }
       if (this.ledgeCooldown > 0) this.ledgeCooldown = Math.max(0, this.ledgeCooldown - dt);
+
+      if (this.ultimatePassActive) {
+        this.targetItem = null;
+        this.rescueItem = null;
+        this.returningToLeader = false;
+        this.ledgeState = null;
+        this.ledgePlatform = null;
+        this.detourPlatform = null;
+        return;
+      }
 
       const allPlatforms = solids.concat(movingPlatforms || []);
 
@@ -2010,6 +2591,9 @@
               this.jumpsUsed = 0;
               this.doubleJumpDone = false;
               this.stuckJumpCount = 0;
+              this.failedItemJumpAttempts = 0;
+              this.itemBestY = Math.min(this.itemBestY, this.y);
+              this.stepTargetPlatform = null;
               this.headBonkCount = 0;
               this.detourPlatform = null;
             }
@@ -2069,6 +2653,8 @@
         for (let i = 0; i < collectibles.length; i++) {
           const c = collectibles[i];
           if (!isPowerUpCollectible(c)) continue;
+          const blockedUntil = this.ignoredItems.get(c) || 0;
+          if (blockedUntil > this.animTimer) continue;
           const surfaceY =
             typeof c.getLandingSurfaceY === 'function'
               ? c.getLandingSurfaceY(solids, movingPlatforms)
@@ -2108,45 +2694,37 @@
           this.targetItem = this.rescueItem;
           this.itemSearchTimer = 0;
           this.stuckJumpCount = 0;
+          this.failedItemJumpAttempts = 0;
+          this.itemBestY = this.y;
+          this.stepTargetPlatform = null;
           this.headBonkCount = 0;
           this.detourPlatform = null;
         }
       } else if (leaderMovingAwayFast) {
-        // Si el líder se aleja demasiado rápido, aborta la búsqueda normal y vuelve a la formación
+        // Si el líder se aleja demasiado rápido, aborta la búsqueda normal y vuelve físicamente a la formación
+        if (this.targetItem) {
+          this.returningToLeader = true;
+        }
         this.targetItem = null;
+        this.stepTargetPlatform = null;
+        this.failedItemJumpAttempts = 0;
         this.itemSearchTimer = 0;
       } else if (collectibles && collectibles.length > 0) {
         if (this.targetItem && this.targetItem.collected) {
+          this.returningToLeader = true;
           this.targetItem = null;
           this.itemSearchTimer = 0;
           this.stuckJumpCount = 0;
+          this.failedItemJumpAttempts = 0;
+          this.stepTargetPlatform = null;
           this.headBonkCount = 0;
           this.detourPlatform = null;
         }
         if (this.targetItem && !this.targetItem.collected) {
           this.itemSearchTimer += dt;
           if (this.itemSearchTimer >= 4.0) {
-            // Ítem inaccesible tras 4s: cancelar búsqueda y volver junto al líder activo
-            this.ignoredItems.set(this.targetItem, this.animTimer + 6.0);
-            this.targetItem = null;
-            this.itemSearchTimer = 0;
-            this.detourPlatform = null;
-            this.stuckJumpCount = 0;
-            this.headBonkCount = 0;
-            this.jumpedForElevated = false;
-            if (distToLeader > 250) {
-              this.x = formation.targetTinaX;
-              this.y =
-                formation.leaderSpan
-                  ? formation.leaderSpan.y - this.h - 2
-                  : leader.y + 14;
-              this.vy = 0;
-              this.vx = 0;
-              this.onGround = false;
-              this.isGrounded = false;
-              this.jumpsUsed = 0;
-              this.doubleJumpDone = false;
-            }
+            // Ítem inaccesible tras 4s: alerta visual/sonora corta, ignorar ~15s y volver junto al líder activo
+            this.abortUnreachableItem(leader, formation, 'timeout', distToLeader);
           }
         }
         if (!this.targetItem) {
@@ -2185,11 +2763,26 @@
             this.targetItem = bestCandidate;
             this.itemSearchTimer = 0;
             this.stuckJumpCount = 0;
+            this.failedItemJumpAttempts = 0;
+            this.itemBestY = this.y;
+            this.stepTargetPlatform = null;
             this.headBonkCount = 0;
           }
         }
       } else {
         this.itemSearchTimer = 0;
+      }
+
+      // Comprobación global de atasco (3 intentos fallidos) o lejanía del líder (> 400px) para cualquier ítem perseguido
+      if (this.targetItem && !this.targetItem.collected) {
+        if (this.failedItemJumpAttempts >= 3 || distToLeader > 400) {
+          this.abortUnreachableItem(
+            leader,
+            formation,
+            this.failedItemJumpAttempts >= 3 ? 'failed_jumps' : 'leader_far',
+            distToLeader
+          );
+        }
       }
 
       const hasActiveItem = Boolean(this.targetItem && !this.targetItem.collected);
@@ -2239,47 +2832,115 @@
           targetX = this.targetItem.x;
           itemPlat = this.findPlatformForElevatedItem(allPlatforms, this.targetItem);
           const verticalGap = itemPlat ? this.y + this.h - itemPlat.y : 0;
+          const itemAboveSingleJump =
+            this.targetItem.y < this.y - this.maxSingleJumpHeight ||
+            (itemPlat && verticalGap > this.maxSingleJumpHeight);
 
-          if (itemPlat && verticalGap > 24 && (!itemPlat.oneWay || verticalGap > 74)) {
-            // Si la plataforma es alta o sólida, se acerca a la esquina lateral para saltar y agarrarse al borde
-            const leftLaunchX = itemPlat.x - this.w * 0.65;
-            const rightLaunchX = itemPlat.x + itemPlat.w - this.w * 0.35;
-            const cornerX =
-              Math.abs(this.x - leftLaunchX) <= Math.abs(this.x - rightLaunchX)
-                ? leftLaunchX
-                : rightLaunchX;
-            if (Math.abs(this.x - cornerX) <= 34) {
-              if (this.isGrounded && !suppressVerticalJump) {
-                this.jump(-525, true);
+          if (itemAboveSingleJump) {
+            const stepPlat = this.findNextSteppingPlatform(allPlatforms, this.targetItem, itemPlat);
+            this.stepTargetPlatform = stepPlat;
+            if (stepPlat) {
+              const stepMove = this.computeSteppingMove(stepPlat, allPlatforms, this.targetItem.x);
+              if (stepMove) {
+                targetX = stepMove.targetX;
+                suppressVerticalJump = stepMove.suppressVerticalJump;
               }
-              targetX = cornerX === leftLaunchX ? itemPlat.x + 4 : itemPlat.x + itemPlat.w - this.w - 4;
-            } else {
-              targetX = cornerX;
-            }
-          } else if (
-            this.isGrounded &&
-            !suppressVerticalJump &&
-            this.targetItem.y + 12 < this.y &&
-            Math.abs(targetX - this.x) < 75
-          ) {
-            const blocking = this.findOverheadBlockingPlatform(allPlatforms, 170);
-            if (blocking && !blocking.oneWay && this.stuckJumpCount >= 2) {
-              this.beginPlatformDetour(blocking, leader, wantedX);
-              targetX = this.detourTargetX;
-            } else {
+            } else if (itemPlat && verticalGap > 24) {
+              const leftLaunchX = itemPlat.x - this.w * 0.65;
+              const rightLaunchX = itemPlat.x + itemPlat.w - this.w * 0.35;
+              const cornerX =
+                Math.abs(this.x - leftLaunchX) <= Math.abs(this.x - rightLaunchX)
+                  ? leftLaunchX
+                  : rightLaunchX;
+              if (Math.abs(this.x - cornerX) <= 34) {
+                if (this.isGrounded && !suppressVerticalJump) {
+                  this.jump(-525, true);
+                }
+                targetX = cornerX === leftLaunchX ? itemPlat.x + 4 : itemPlat.x + itemPlat.w - this.w - 4;
+              } else {
+                targetX = cornerX;
+              }
+            } else if (this.isGrounded && !suppressVerticalJump && Math.abs(targetX - this.x) < 75) {
               this.jump(-520, true);
+            }
+          } else {
+            this.stepTargetPlatform = null;
+            if (itemPlat && verticalGap > 24 && (!itemPlat.oneWay || verticalGap > 74)) {
+              // Si la plataforma es alta o sólida, se acerca a la esquina lateral para saltar y agarrarse al borde
+              const leftLaunchX = itemPlat.x - this.w * 0.65;
+              const rightLaunchX = itemPlat.x + itemPlat.w - this.w * 0.35;
+              const cornerX =
+                Math.abs(this.x - leftLaunchX) <= Math.abs(this.x - rightLaunchX)
+                  ? leftLaunchX
+                  : rightLaunchX;
+              if (Math.abs(this.x - cornerX) <= 34) {
+                if (this.isGrounded && !suppressVerticalJump) {
+                  this.jump(-525, true);
+                }
+                targetX = cornerX === leftLaunchX ? itemPlat.x + 4 : itemPlat.x + itemPlat.w - this.w - 4;
+              } else {
+                targetX = cornerX;
+              }
+            } else if (
+              this.isGrounded &&
+              !suppressVerticalJump &&
+              this.targetItem.y + 12 < this.y &&
+              Math.abs(targetX - this.x) < 75
+            ) {
+              const blocking = this.findOverheadBlockingPlatform(allPlatforms, 170);
+              if (blocking && !blocking.oneWay && this.stuckJumpCount >= 2) {
+                this.beginPlatformDetour(blocking, leader, wantedX);
+                targetX = this.detourTargetX;
+              } else {
+                this.jump(-520, true);
+              }
             }
           }
         } else {
           targetX = wantedX;
+          if (this.returningToLeader && leader.y < this.y - this.maxSingleJumpHeight) {
+            const leaderGoal = {
+              x: formation.targetTinaX,
+              y: leader.y,
+              w: leader.w || 24,
+              h: leader.h || 44
+            };
+            const leaderPlat = formation.leaderSpan ? formation.leaderSpan.plat : null;
+            const stepPlat = this.findNextSteppingPlatform(allPlatforms, leaderGoal, leaderPlat);
+            this.stepTargetPlatform = stepPlat;
+            if (stepPlat) {
+              const stepMove = this.computeSteppingMove(stepPlat, allPlatforms, formation.targetTinaX);
+              if (stepMove) {
+                targetX = stepMove.targetX;
+                suppressVerticalJump = stepMove.suppressVerticalJump;
+              }
+            }
+          } else {
+            this.stepTargetPlatform = null;
+          }
+          if (
+            this.returningToLeader &&
+            this.isGrounded &&
+            leader.y > this.y + 32 &&
+            Math.abs(this.x - formation.targetTinaX) <= 95
+          ) {
+            const curSpan = findSupportingSurfaceSpan(this, allPlatforms);
+            if (curSpan && curSpan.plat && curSpan.plat.oneWay) {
+              this.dropThroughTimer = 0.24;
+              this.onGround = false;
+              this.isGrounded = false;
+              this.standingPlatform = null;
+            }
+          }
         }
       }
 
       const diffX = targetX - this.x;
       if (Math.abs(diffX) > 6) {
-        const followSpeed = this.rescueItem
-          ? Math.min(500, Math.abs(diffX) * 6.8 + 190)
-          : Math.min(410, Math.abs(diffX) * 5.4 + 105);
+        const followSpeed =
+          this.rescueItem || this.returningToLeader
+            ? Math.min(500, Math.abs(diffX) * 6.8 + 190)
+            : Math.min(410, Math.abs(diffX) * 5.4 + 105);
         this.vx = Math.sign(diffX) * followSpeed;
         this.facing = diffX > 0 ? 'right' : 'left';
       } else {
@@ -2288,8 +2949,8 @@
         if (!hasActiveItem && !this.detourPlatform) this.facing = leader.facing;
       }
 
-      // Salto proactivo al rescatar el Power-Up [W] si hay un hueco o está cayendo cerca en el aire
-      if (this.rescueItem && !this.detourPlatform && !suppressVerticalJump) {
+      // Salto proactivo sobre pozos/huecos al rescatar un Power-Up o al regresar físicamente hacia el líder
+      if ((this.rescueItem || this.returningToLeader) && !this.detourPlatform) {
         const probeX = this.x + (diffX >= 0 ? this.w + 18 : -18);
         let hasGroundAhead = false;
         for (let i = 0; i < allPlatforms.length; i++) {
@@ -2300,9 +2961,22 @@
             break;
           }
         }
-        if (this.isGrounded && ((!hasGroundAhead && Math.abs(diffX) > 30) || (Math.abs(diffX) < 110 && this.rescueItem.y + 8 < this.y + this.h))) {
-          this.jump(-525, true);
-        } else if (!this.isGrounded && this.jumpsUsed === 0 && this.y > this.rescueItem.y - 6 && this.vy > 40) {
+        const directCloseJump =
+          Boolean(this.rescueItem) &&
+          !suppressVerticalJump &&
+          !this.stepTargetPlatform &&
+          Math.abs(diffX) < 110 &&
+          this.rescueItem.y + 8 < this.y + this.h;
+        if (this.isGrounded && ((!hasGroundAhead && Math.abs(diffX) > 24) || directCloseJump)) {
+          this.jump(-525, Boolean(this.rescueItem));
+        } else if (
+          !this.isGrounded &&
+          !suppressVerticalJump &&
+          this.jumpsUsed < this.maxJumps &&
+          this.vy > 40 &&
+          ((this.rescueItem && this.y > this.rescueItem.y - 6) ||
+            (this.returningToLeader && !hasGroundAhead && this.y + this.h > leader.y + 12))
+        ) {
           this.doubleJump(-495);
         }
       }
@@ -2331,8 +3005,11 @@
         this.jumpsUsed === 1 &&
         this.jumpsUsed < this.maxJumps
       ) {
+        const clearingStepPlatform = Boolean(
+          this.stepTargetPlatform && this.y + this.h <= this.stepTargetPlatform.y + 4
+        );
         const seekingHigher =
-          (hasActiveItem && this.targetItem.y + 18 < this.y) ||
+          (hasActiveItem && !clearingStepPlatform && this.targetItem.y + 18 < this.y) ||
           (!hasActiveItem && leader.y + 36 < this.y);
         if (
           seekingHigher &&
@@ -2402,15 +3079,36 @@
         }
       }
 
-      // Al aterrizar, evalúa si quedó atascada saltando en el mismo lugar debajo de una plataforma
+      // Al aterrizar, evalúa si ganó altura o si quedó atascada saltando sin progresar hacia el ítem
       if (!wasGrounded && this.isGrounded) {
         if (this.jumpedForElevated) {
           const targetStillHigher =
-            (hasActiveItem && this.targetItem.y + 18 < this.y) ||
+            (hasActiveItem && this.targetItem.y + 12 < this.y + this.h) ||
             (!hasActiveItem && leader.y + 36 < this.y);
-          if (this.y < this.lastJumpY - 18) {
+          if (this.y < this.lastJumpY - 14) {
             this.stuckJumpCount = 0;
             this.headBonkCount = 0;
+            this.failedItemJumpAttempts = 0;
+            this.itemBestY = Math.min(this.itemBestY, this.y);
+            this.stepTargetPlatform = null;
+          } else if (
+            hasActiveItem &&
+            this.jumpTrackedItem === this.targetItem &&
+            this.targetItem.y + 12 < this.y + this.h
+          ) {
+            this.failedItemJumpAttempts++;
+            if (this.failedItemJumpAttempts >= 3) {
+              this.abortUnreachableItem(leader, formation, 'failed_jumps', distToLeader);
+            } else {
+              this.stuckJumpCount++;
+              if (this.stuckJumpCount >= 2 && !this.detourPlatform) {
+                const blocking =
+                  this.findOverheadBlockingPlatform(allPlatforms, 190) || itemPlat;
+                if (blocking && !blocking.oneWay) {
+                  this.beginPlatformDetour(blocking, leader, wantedX);
+                }
+              }
+            }
           } else if (
             targetStillHigher &&
             this.y >= this.lastJumpY - 12 &&
@@ -2427,6 +3125,7 @@
           }
         }
         this.jumpedForElevated = false;
+        this.jumpTrackedItem = null;
       }
 
       // Detección de borde (<16px de distancia vertical a esquina lateral de plataforma)
@@ -2435,42 +3134,36 @@
       }
 
       const rescueActive = Boolean(this.rescueItem && !this.rescueItem.collected);
+      if (
+        this.returningToLeader &&
+        !hasActiveItem &&
+        !rescueActive &&
+        Math.abs(this.x - formation.targetTinaX) <= 34 &&
+        Math.abs((this.y + this.h) - (leader.y + (leader.h || 44))) <= 42
+      ) {
+        this.returningToLeader = false;
+      }
+
+      if (!hasActiveItem && !rescueActive && Math.abs(this.x - leader.x) > 360) {
+        this.returningToLeader = true;
+      }
+
+      // Regla estricta: prohibido teletransportar por distancia horizontal; La Tina siempre regresa corriendo y saltando.
       if (rescueActive && this.y > 630) {
-        // Si cayó al vacío cruzando un abismo al rescatar un ítem lejano, reubicar sobre el ítem sin cancelar el rescate
-        this.x = this.rescueItem.x;
-        this.y = Math.max(40, this.rescueItem.y - 24);
-        this.vy = 0;
+        this.y = 456 - this.h;
+        this.vy = -535;
         this.onGround = false;
         this.isGrounded = false;
-        this.jumpsUsed = 0;
+        this.jumpsUsed = 1;
         this.doubleJumpDone = false;
-        this.stuckJumpCount = 0;
-        this.headBonkCount = 0;
-        this.detourPlatform = null;
-        this.jumpQueue = [];
-        this.ledgeState = null;
-        this.ledgePlatform = null;
-      } else if ((!rescueActive && Math.abs(this.x - leader.x) > 360) || this.y > 630) {
-        this.x = formation.targetTinaX;
-        this.y =
-          formation.leaderSpan
-            ? formation.leaderSpan.y - this.h - 2
-            : leader.y + 14;
-        this.vy = 0;
-        this.vx = 0;
+      } else if (this.y > 490 && this.vy > 0) {
+        // Si empieza a caer en un pozo durante el recorrido/retorno, impulsa salto real desde su posición X actual sin teletransportar
+        this.y = 456 - this.h;
+        this.vy = -535;
         this.onGround = false;
         this.isGrounded = false;
-        this.jumpsUsed = 0;
+        this.jumpsUsed = 1;
         this.doubleJumpDone = false;
-        this.stuckJumpCount = 0;
-        this.headBonkCount = 0;
-        this.detourPlatform = null;
-        this.jumpQueue = [];
-        this.targetItem = null;
-        this.rescueItem = null;
-        this.itemSearchTimer = 0;
-        this.ledgeState = null;
-        this.ledgePlatform = null;
       }
     }
 
@@ -2503,6 +3196,78 @@
         Boolean(this.targetItem),
         poseOpts
       );
+
+      if (this.alertWaveTimer > 0) {
+        ctx.save();
+        const prog = 1 - Math.max(0, Math.min(1, this.alertWaveTimer / Math.max(0.01, this.alertWaveDuration)));
+        const mouthX = screenX + (this.facing === 'right' ? this.w - 2 : 2);
+        const mouthY = screenY + 9;
+        const dirAng = this.facing === 'right' ? 0 : Math.PI;
+        for (let r = 0; r < 2; r++) {
+          const rp = Math.max(0, prog - r * 0.18);
+          if (rp <= 0) continue;
+          const rad = 8 + rp * 34;
+          const alpha = Math.max(0, (1 - rp) * 0.85);
+          ctx.strokeStyle = r === 0 ? `rgba(253, 224, 71, ${alpha.toFixed(2)})` : `rgba(239, 68, 68, ${(alpha * 0.8).toFixed(2)})`;
+          ctx.lineWidth = 2.4 - rp * 1.1;
+          ctx.beginPath();
+          ctx.arc(mouthX, mouthY, rad, dirAng - 0.72, dirAng + 0.72);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (this.alertExclamationTimer > 0) {
+        ctx.save();
+        const fadeAlpha = Math.min(1, this.alertExclamationTimer * 2.2);
+        const bob = Math.sin(this.animTimer * 15) * 3;
+        const cx = screenX + this.w * 0.5;
+        const cy = screenY - 22 + bob;
+        ctx.globalAlpha = fadeAlpha;
+
+        // Halo cálido dorado/rojo detrás del signo de exclamación
+        const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 16);
+        glow.addColorStop(0, 'rgba(253, 224, 71, 0.75)');
+        glow.addColorStop(0.55, 'rgba(239, 68, 68, 0.35)');
+        glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Emblema circular flotante con '!' dorado/rojo
+        ctx.fillStyle = '#991b1b';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 15px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', cx, cy + 0.5);
+        ctx.restore();
+      }
+
+      if (this.ultimateBarkTimer > 0) {
+        ctx.save();
+        const bubbleX = screenX - 18;
+        const bubbleY = screenY - 28 - Math.sin(this.animTimer * 14) * 3;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(bubbleX, bubbleY, 92, 21, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 11px "Segoe UI", sans-serif';
+        ctx.fillText('¡GUAU! ¡GUAU!', bubbleX + 6, bubbleY + 14.5);
+        ctx.restore();
+      }
 
       if (this.growlTimer > 0) {
         ctx.save();
@@ -2638,7 +3403,7 @@
   }
 
   class Pigeon {
-    constructor(x, y, minX, maxX, speed = 65, levelIndex = 0, alwaysReactive = false) {
+    constructor(x, y, minX, maxX, speed = 65, levelIndex = 0, _alwaysReactive = false) {
       this.x = x;
       this.y = y - 22;
       this.w = 28;
@@ -2646,7 +3411,7 @@
       this.minX = minX;
       this.maxX = maxX;
       this.levelIndex = levelIndex;
-      this.alwaysReactive = !!alwaysReactive;
+      this.alwaysReactive = false;
       this.baseSpeed = Math.abs(speed) * getLevelSpeedScale(levelIndex);
       this.vx = this.baseSpeed;
       this.vy = 0;
@@ -2722,20 +3487,8 @@
 
       if (this.isDisabled()) return;
 
-      // Patrulla horizontal independiente y predecible (solo alwaysReactive explícito reacciona al líder)
-      let currentSpeed = this.baseSpeed;
-      if (this.alwaysReactive && leader) {
-        const dx = leader.x + leader.w * 0.5 - (this.x + this.w * 0.5);
-        const dy = Math.abs(leader.y - this.y);
-        if (Math.abs(dx) < 280 && dy < 135) {
-          const jumpBoost = !leader.onGround ? 1.82 : 1.48;
-          currentSpeed = this.baseSpeed * jumpBoost;
-          if (Math.abs(dx) > 10) {
-            this.facing = dx >= 0 ? 'right' : 'left';
-          }
-        }
-      }
-
+      // Patrulla horizontal fija, lineal y predecible entre [minX, maxX] (100% independiente de la posición del jugador)
+      const currentSpeed = this.baseSpeed;
       const dir = this.facing === 'right' ? 1 : -1;
       this.vx = dir * currentSpeed;
       this.x += this.vx * dt;
@@ -2880,6 +3633,8 @@
       this.vx = 0;
       this.facing = 'left';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -2909,6 +3664,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.animTimer += dt;
 
       if (this.scaredFlying) {
@@ -4392,6 +5148,8 @@
       this.vy = 0;
       this.facing = 'right';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -4420,6 +5178,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.animTimer += dt;
       if (this.stunTimer > 0) this.stunTimer = Math.max(0, this.stunTimer - dt);
       if (this.hypnotizedTimer > 0) this.hypnotizedTimer = Math.max(0, this.hypnotizedTimer - dt);
@@ -4494,6 +5253,8 @@
       this.vy = 0;
       this.facing = 'left';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -4524,6 +5285,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.animTimer += dt;
       if (this.stunTimer > 0) this.stunTimer = Math.max(0, this.stunTimer - dt);
       if (this.hypnotizedTimer > 0) this.hypnotizedTimer = Math.max(0, this.hypnotizedTimer - dt);
@@ -4898,6 +5660,8 @@
       this.vy = 0;
       this.facing = 'left';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -4931,6 +5695,7 @@
 
     update(dt) {
       if (this.dead) return;
+      this.prevY = this.y;
       if (this.slowTimer > 0) this.slowTimer = Math.max(0, this.slowTimer - dt);
       const spdScale = this.slowTimer > 0 ? SLOW_SPEED_FACTOR : 1.0;
       this.animTimer += dt * (this.slowTimer > 0 ? 0.55 : 1.0);
@@ -5003,6 +5768,8 @@
       this.vy = 70;
       this.facing = 'left';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -5033,6 +5800,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.animTimer += dt;
       if (this.stunTimer > 0) this.stunTimer = Math.max(0, this.stunTimer - dt);
       if (this.hypnotizedTimer > 0) this.hypnotizedTimer = Math.max(0, this.hypnotizedTimer - dt);
@@ -5097,6 +5865,8 @@
       this.vy = 0;
       this.facing = 'right';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -5126,6 +5896,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.animTimer += dt;
 
       if (this.scaredFlying) {
@@ -5205,6 +5976,8 @@
       this.vy = 80;
       this.facing = 'left';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -5234,6 +6007,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.animTimer += dt;
 
       if (this.scaredFlying) {
@@ -5335,6 +6109,8 @@
       this.h = finalH;
       this.speed = finalSpeed;
       this.style = finalStyle;
+      if (cfg && typeof cfg.material === 'string') this.material = cfg.material;
+      if (cfg && typeof cfg.isIce === 'boolean') this.isIce = cfg.isIce;
       this.isMoving = true;
       this.oneWay = true;
 
@@ -6804,10 +7580,20 @@
       this.state = 'idle'; // 'idle' | 'warning' | 'erupting'
       this.animTimer = Math.random() * 4;
       this.justErupted = false;
+      this.pushCooldown = 0;
+    }
+
+    isWaterSpout() {
+      return this.kind === 'water_spout';
+    }
+
+    isDamagingKind() {
+      return !this.isWaterSpout();
     }
 
     update(dt, sound, particles, leader) {
       this.animTimer += dt;
+      if (this.pushCooldown > 0) this.pushCooldown = Math.max(0, this.pushCooldown - dt);
       const prevState = this.state;
       this.timer = (this.timer + dt) % this.cyclePeriod;
       const eruptStart = this.cyclePeriod - this.eruptDuration;
@@ -6838,7 +7624,7 @@
       }
     }
 
-    getDamageBox() {
+    getPlumeBox() {
       if (this.state !== 'erupting' || this.currentHeight < 22) return null;
       return {
         x: this.x + 5,
@@ -6846,6 +7632,17 @@
         w: this.w - 10,
         h: this.currentHeight - 10
       };
+    }
+
+    getDamageBox() {
+      // Vapor y lava conservan daño; los chorros de agua NO dañan (solo impulsan físicamente)
+      if (this.isWaterSpout()) return null;
+      return this.getPlumeBox();
+    }
+
+    getPushBox() {
+      if (!this.isWaterSpout()) return null;
+      return this.getPlumeBox();
     }
 
     draw(ctx, sprites, cameraX) {
@@ -6876,7 +7673,9 @@
       this.minX = minX;
       this.maxX = maxX;
       this.levelIndex = levelIndex;
-      this.patrolSpeed = Math.abs(speed) * getLevelSpeedScale(levelIndex);
+      // En Canarias 4/4 (Pico del Teide, levelIndex = 3) iguala exactamente la escala de Canarias 3/4 (levelIndex = 2)
+      const effectiveSpeedLevelIdx = Math.min(2, Math.max(0, levelIndex));
+      this.patrolSpeed = Math.abs(speed) * getLevelSpeedScale(effectiveSpeedLevelIdx);
       this.chargeSpeed = this.patrolSpeed * 2.25;
       this.vx = this.patrolSpeed;
       this.vy = 0;
@@ -7567,6 +8366,8 @@
       this.timer = Math.random() * 6;
       this.animTimer = Math.random() * 5;
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -7603,6 +8404,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.animTimer += dt;
       if (this.scaredFlying) {
         this.x += this.vx * dt;
@@ -7697,6 +8499,8 @@
       this.swoopAmp = swoopAmp;
       this.timer = Math.random() * 10;
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.isSwarm = true;
       this.isDiving = false;
@@ -7712,6 +8516,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.timer += dt;
       if (this.scaredFlying) {
         this.x += this.vx * dt;
@@ -7764,14 +8569,15 @@
       this.shellBroken = false;
       this.stompImmune = true;
       this.barkImmune = true;
-      this.canHypnotize = false;
+      this.canHypnotize = true;
       initHeavyHitFields(this, 2);
       this.stunTimer = 0;
+      this.hypnotizedTimer = 0;
       this.animTimer = Math.random() * 5;
     }
 
     isDisabled() {
-      return this.stunTimer > 0;
+      return this.stunTimer > 0 || this.hypnotizedTimer > 0;
     }
 
     stun(seconds = 2.5) {
@@ -7785,9 +8591,10 @@
       return false;
     }
 
-    hypnotize() {
-      // Ciego: inmune a la hipnosis visual de Andrea
-      return false;
+    hypnotize(seconds = 3.5) {
+      if (this.dead) return false;
+      this.hypnotizedTimer = Math.max(this.hypnotizedTimer, seconds);
+      return true;
     }
 
     triggerBounce() {}
@@ -7824,8 +8631,9 @@
       if (this.dead) return;
       this.animTimer += dt;
       if (this.stunTimer > 0) this.stunTimer = Math.max(0, this.stunTimer - dt);
+      if (this.hypnotizedTimer > 0) this.hypnotizedTimer = Math.max(0, this.hypnotizedTimer - dt);
       if (tickHeavyHitFields(this, dt)) return;
-      if (this.stunTimer > 0) return;
+      if (this.stunTimer > 0 || this.hypnotizedTimer > 0) return;
       const dir = this.facing === 'right' ? 1 : -1;
       this.vx = dir * this.baseSpeed;
       this.x += this.vx * dt;
@@ -7849,8 +8657,8 @@
       ctx.translate(-cameraX, 0);
       sprites.drawBlindCrabHD(ctx, this, this.animTimer);
       ctx.restore();
-      if (this.stunTimer > 0) {
-        drawEnemyStatusOverlay(ctx, sx, this.y, this.w, this.stunTimer, 0, this.animTimer);
+      if (this.stunTimer > 0 || this.hypnotizedTimer > 0) {
+        drawEnemyStatusOverlay(ctx, sx, this.y, this.w, this.stunTimer, this.hypnotizedTimer, this.animTimer);
       }
     }
   }
@@ -8510,6 +9318,74 @@
     }
   }
 
+  /**
+   * Patrulla horizontal independiente y predefinida entre [minX, maxX] (sin auto-aim ni persecución al líder),
+   * respetando además los bordes reales de su plataforma de apoyo.
+   */
+  function patrolBoundedOnPlatform(e, dt, moveSpeed, aiCtx = null) {
+    if (e.turnCooldown > 0) e.turnCooldown = Math.max(0, e.turnCooldown - dt);
+    const allPlatforms = getActiveAIPlatforms(aiCtx);
+    const supSpan = e.onGround && allPlatforms.length > 0 ? findContiguousGroundSpan(allPlatforms, e) : null;
+    const ew = e.w || 30;
+    let boundMin = Number.isFinite(e.minX) ? e.minX : e.x - 100;
+    let boundMax = Number.isFinite(e.maxX) ? e.maxX : e.x + ew + 100;
+    if (supSpan) {
+      boundMin = Math.max(boundMin, supSpan.x + 4);
+      boundMax = Math.min(boundMax, supSpan.x + supSpan.w - 4);
+    }
+    if (boundMax - boundMin <= ew + 2) {
+      e.vx = 0;
+      if (supSpan) {
+        e.x = Math.max(supSpan.x + 2, Math.min(supSpan.x + supSpan.w - ew - 2, e.x));
+      }
+      return;
+    }
+
+    const spd = Math.max(18, Math.abs(moveSpeed)) * (e.slowTimer > 0 ? SLOW_SPEED_FACTOR : 1.0);
+    let dir = e.facing === 'right' ? 1 : -1;
+    e.vx = dir * spd;
+    e.x += e.vx * dt;
+
+    if (e.x <= boundMin) {
+      e.x = boundMin;
+      dir = 1;
+      e.facing = 'right';
+      e.vx = spd;
+      e.turnCooldown = 0.2;
+    } else if (e.x + ew >= boundMax) {
+      e.x = boundMax - ew;
+      dir = -1;
+      e.facing = 'left';
+      e.vx = -spd;
+      e.turnCooldown = 0.2;
+    }
+
+    if (!e.onGround || e.vy !== 0) {
+      const prevBottom = e.y + e.h;
+      e.vy = Math.min(MAX_FALL_SPEED, (e.vy || 0) + GRAVITY * dt);
+      e.y += e.vy * dt;
+      e.onGround = false;
+      for (let i = 0; i < allPlatforms.length; i++) {
+        const p = allPlatforms[i];
+        if (!p) continue;
+        if (
+          e.vy >= 0 &&
+          e.x + ew - 3 > p.x &&
+          e.x + 3 < p.x + p.w &&
+          prevBottom <= p.y + 18 &&
+          e.y + e.h >= p.y &&
+          e.y + e.h <= p.y + 28
+        ) {
+          e.y = p.y - e.h;
+          e.vy = 0;
+          e.onGround = true;
+          break;
+        }
+      }
+      if (e.y > 540) e.dead = true;
+    }
+  }
+
   class TrapitoEnemy {
     constructor(x, y, aiOpts = null) {
       this.x = x;
@@ -8957,22 +9833,42 @@
       }
       if (tickEnemyStatus(this, dt) || knockingBack) return;
 
-      updateTacticalGroundAI(this, dt, leader, aiCtx, {
-        forcePatrol: true,
-        minSpeed: this.hasDrum ? 48 : 62
-      });
-      if (leader) {
-        this.facing = leader.x >= this.x ? 'right' : 'left';
-      }
-      if (this.hasDrum) {
-        const cfg = getArgentinaAIConfig(this.aiTier, this.aiCity);
-        this.beatTimer -= dt;
-        if (this.beatTimer <= 0) {
-          this.beatTimer = (2.35 * cfg.cooldownMult) * (this.partnerBoost ? 0.86 : 1.0);
-          if (leader && Math.abs((leader.x + leader.w * 0.5) - (this.x + this.w * 0.5)) < 460) {
-            this.pulseTimer = 0.45;
-            this.soundWaves.push({ r: 16, maxR: 210 });
-            this.justStruckWave = true;
+      const cityKey = (aiCtx && aiCtx.cityKey) || this.aiCity || 'buenosaires';
+      const cfg = getArgentinaAIConfig(this.aiTier, cityKey);
+      if (cfg.isRosario) {
+        // En Rosario: patrulla fija y legible sin auto-aim ni seguimiento al líder
+        const patrolSpd = (this.hasDrum ? Math.max(48, this.baseSpeed) : Math.max(62, this.baseSpeed * 1.15)) * cfg.speedMult;
+        patrolBoundedOnPlatform(this, dt, patrolSpd, aiCtx);
+        if (this.hasDrum) {
+          this.beatTimer -= dt;
+          if (this.beatTimer <= 0) {
+            this.beatTimer = 2.35 * cfg.cooldownMult;
+            const camX = aiCtx && Number.isFinite(aiCtx.cameraX) ? aiCtx.cameraX : null;
+            const inView = camX === null || (this.x + this.w >= camX - 120 && this.x <= camX + 1080);
+            if (inView) {
+              this.pulseTimer = 0.45;
+              this.soundWaves.push({ r: 16, maxR: 210 });
+              this.justStruckWave = true;
+            }
+          }
+        }
+      } else {
+        updateTacticalGroundAI(this, dt, leader, aiCtx, {
+          forcePatrol: true,
+          minSpeed: this.hasDrum ? 48 : 62
+        });
+        if (leader) {
+          this.facing = leader.x >= this.x ? 'right' : 'left';
+        }
+        if (this.hasDrum) {
+          this.beatTimer -= dt;
+          if (this.beatTimer <= 0) {
+            this.beatTimer = (2.35 * cfg.cooldownMult) * (this.partnerBoost ? 0.86 : 1.0);
+            if (leader && Math.abs((leader.x + leader.w * 0.5) - (this.x + this.w * 0.5)) < 460) {
+              this.pulseTimer = 0.45;
+              this.soundWaves.push({ r: 16, maxR: 210 });
+              this.justStruckWave = true;
+            }
           }
         }
       }
@@ -9052,20 +9948,35 @@
       if (this.dead) return;
       if (tickEnemyStatus(this, dt)) return;
 
-      updateTacticalGroundAI(this, dt, leader, aiCtx, { minSpeed: 38 });
-      const cfg = getArgentinaAIConfig(this.aiTier, this.aiCity);
-      if (leader) {
-        const leadDist = cfg.tier >= 3 ? (leader.vx || 0) * 0.28 : 0;
-        const dx = (leader.x + leader.w * 0.5 + leadDist) - (this.x + this.w * 0.5);
-        this.facing = dx >= 0 ? 'right' : 'left';
+      const cityKey = (aiCtx && aiCtx.cityKey) || this.aiCity || 'buenosaires';
+      const cfg = getArgentinaAIConfig(this.aiTier, cityKey);
+      if (cfg.isRosario) {
+        // En Rosario: recorrido de patrulla independiente y lanzamiento en trayectoria fija sin auto-aim al líder
+        patrolBoundedOnPlatform(this, dt, Math.max(38, this.baseSpeed) * cfg.speedMult, aiCtx);
         this.throwCooldown -= dt;
-        const throwRange = 430 + (cfg.tier - 1) * 32;
-        if (this.throwCooldown <= 0 && Math.abs(dx) < throwRange) {
-          this.throwCooldown = Math.max(2.8, Math.min(3.4, 3.4 * cfg.cooldownMult * (this.partnerBoost ? 0.92 : 1.0)));
+        const camX = aiCtx && Number.isFinite(aiCtx.cameraX) ? aiCtx.cameraX : null;
+        const inView = camX === null || (this.x + this.w >= camX - 80 && this.x <= camX + 1040);
+        if (this.throwCooldown <= 0 && inView) {
+          this.throwCooldown = Math.max(2.8, Math.min(3.4, 3.4 * cfg.cooldownMult));
           this.throwAnim = 0.28;
-          const dir = dx >= 0 ? 1 : -1;
-          const speedX = Math.max(145, Math.min(310, Math.abs(dx) * 0.85));
-          this.pendingThrow = new NewspaperProjectile(this.x + this.w * 0.5, this.y + 10, dir * speedX, -365);
+          const dir = this.facing === 'right' ? 1 : -1;
+          this.pendingThrow = new NewspaperProjectile(this.x + this.w * 0.5, this.y + 10, dir * 205, -365);
+        }
+      } else {
+        updateTacticalGroundAI(this, dt, leader, aiCtx, { minSpeed: 38 });
+        if (leader) {
+          const leadDist = cfg.tier >= 3 ? (leader.vx || 0) * 0.28 : 0;
+          const dx = (leader.x + leader.w * 0.5 + leadDist) - (this.x + this.w * 0.5);
+          this.facing = dx >= 0 ? 'right' : 'left';
+          this.throwCooldown -= dt;
+          const throwRange = 430 + (cfg.tier - 1) * 32;
+          if (this.throwCooldown <= 0 && Math.abs(dx) < throwRange) {
+            this.throwCooldown = Math.max(2.8, Math.min(3.4, 3.4 * cfg.cooldownMult * (this.partnerBoost ? 0.92 : 1.0)));
+            this.throwAnim = 0.28;
+            const dir = dx >= 0 ? 1 : -1;
+            const speedX = Math.max(145, Math.min(310, Math.abs(dx) * 0.85));
+            this.pendingThrow = new NewspaperProjectile(this.x + this.w * 0.5, this.y + 10, dir * speedX, -365);
+          }
         }
       }
     }
@@ -9182,6 +10093,8 @@
         }
       }
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.scaredTimer = 0;
       this.stunTimer = 0;
@@ -9216,8 +10129,19 @@
 
     launchAttack(leader, aiCtx = null) {
       const tier = (aiCtx && aiCtx.aiTier) || this.aiTier || 1;
+      const cityKey = (aiCtx && aiCtx.cityKey) || this.aiCity || 'buenosaires';
       const cx = this.x + this.w * 0.5;
       const cy = this.y + this.h * 0.5;
+      if (cityKey === 'rosario') {
+        // En Rosario: picada diagonal fija y legible sin auto-aim ni cálculo sobre la posición del líder
+        const fixedDir = this.fixedSwoopDir || -1;
+        this.state = 'attacking';
+        this.stateTimer = 0;
+        this.vx = fixedDir * this.speed * 0.86;
+        this.vy = this.speed * 0.51;
+        this.facing = fixedDir >= 0 ? 'right' : 'left';
+        return;
+      }
       const leadOffset = tier >= 2 && leader ? (leader.vx || 0) * (tier >= 4 ? 0.24 : 0.14) : 0;
       const tx = leader ? leader.x + leader.w * 0.5 + leadOffset : cx - 180;
       const ty = leader ? leader.y + leader.h * 0.45 : cy + 120;
@@ -9272,6 +10196,7 @@
 
     update(dt, leader, cameraX = 0, aiCtx = null) {
       if (this.dead) return;
+      this.prevY = this.y;
       this.animTimer += dt;
       if (this.scaredFlying) {
         this.x += this.vx * dt;
@@ -9309,13 +10234,20 @@
         return;
       }
 
+      const tier = (aiCtx && aiCtx.aiTier) || this.aiTier || 1;
+      const cityKey = (aiCtx && aiCtx.cityKey) || this.aiCity || 'buenosaires';
+      const isRosarioHornero = cityKey === 'rosario';
+
       // Estado 1: Asoma pico y ojitos dentro del nido durante ~1.0s como aviso visual
       if (this.state === 'peeking') {
         if (this.nest) {
           const nestCx = this.nest.x + this.nest.w * 0.5;
           this.x = nestCx - this.w * 0.5;
           this.y = this.nest.y + this.nest.h * 0.35;
-          if (leader) {
+          if (isRosarioHornero) {
+            this.fixedSwoopDir = -1;
+            this.facing = 'left';
+          } else if (leader) {
             this.facing = (leader.x + leader.w * 0.5) >= nestCx ? 'right' : 'left';
           }
         }
@@ -9324,7 +10256,7 @@
         this.stateTimer -= dt;
         if (this.stateTimer <= 0) {
           this.state = 'perched';
-          this.stateTimer = 0;
+          this.stateTimer = isRosarioHornero ? 0.75 : 0;
           if (this.nest) {
             this.x = this.nest.x + this.nest.w * 0.5 - this.w * 0.5;
             this.y = this.nest.y - this.h + 4;
@@ -9333,7 +10265,7 @@
         return;
       }
 
-      // Estado 2: Posado en guardia arriba del techo del nido esperando rango lateral/diagonal válido
+      // Estado 2: Posado en guardia arriba del techo del nido
       if (this.state === 'perched') {
         if (this.nest) {
           const nestCx = this.nest.x + this.nest.w * 0.5;
@@ -9342,7 +10274,14 @@
           this.y = this.nest.y - this.h + 4;
           this.vx = 0;
           this.vy = 0;
-          if (leader) {
+          if (isRosarioHornero) {
+            this.facing = 'left';
+            this.stateTimer -= dt;
+            const inDeadZone = leader ? this.isPlayerInVerticalDeadZone(leader, this.nest) : false;
+            if (this.stateTimer <= 0 && !inDeadZone) {
+              this.launchAttack(null, aiCtx);
+            }
+          } else if (leader) {
             const pCx = leader.x + leader.w * 0.5;
             const pCy = leader.y + leader.h * 0.45;
             this.facing = pCx >= nestCx ? 'right' : 'left';
@@ -9353,16 +10292,14 @@
             }
           }
         } else {
-          this.launchAttack(leader, aiCtx);
+          this.launchAttack(isRosarioHornero ? null : leader, aiCtx);
         }
         if (this.state === 'perched') return;
       }
 
-      const tier = (aiCtx && aiCtx.aiTier) || this.aiTier || 1;
-      const cityKey = (aiCtx && aiCtx.cityKey) || this.aiCity || 'buenosaires';
       const cfg = getArgentinaAIConfig(tier, cityKey);
 
-      if (leader && (this.isHoming || (tier >= 3 && this.y < leader.y + 10))) {
+      if (!isRosarioHornero && leader && (this.isHoming || (tier >= 3 && this.y < leader.y + 10))) {
         const cx = this.x + this.w * 0.5;
         const cy = this.y + this.h * 0.5;
         const leadX = tier >= 4 ? (leader.vx || 0) * 0.16 : 0;
@@ -9552,17 +10489,18 @@
         this.cooldownTimer = Math.max(0, this.cooldownTimer - dt);
       }
 
-      if (!leader) return;
+      const tier = (aiCtx && aiCtx.aiTier) || this.aiTier || 1;
+      const cityKey = (aiCtx && aiCtx.cityKey) || this.aiCity || 'buenosaires';
+      const isRosarioNest = cityKey === 'rosario';
+      if (!isRosarioNest && !leader) return;
       const sx = this.x - cameraX;
       if (sx < -80 || sx > 1040) return;
 
-      const tier = (aiCtx && aiCtx.aiTier) || this.aiTier || 1;
-      const cityKey = (aiCtx && aiCtx.cityKey) || this.aiCity || 'buenosaires';
       const nestCx = this.x + this.w * 0.5;
       const nestCy = this.y + this.h * 0.5;
-      const leadOffset = tier >= 2 ? (leader.vx || 0) * (tier >= 4 ? 0.24 : 0.14) : 0;
-      const targetX = leader.x + leader.w * 0.5 + leadOffset;
-      const targetY = leader.y + leader.h * 0.45;
+      const leadOffset = !isRosarioNest && tier >= 2 && leader ? (leader.vx || 0) * (tier >= 4 ? 0.24 : 0.14) : 0;
+      const targetX = !isRosarioNest && leader ? leader.x + leader.w * 0.5 + leadOffset : nestCx - 180;
+      const targetY = !isRosarioNest && leader ? leader.y + leader.h * 0.45 : nestCy + 110;
 
       if (this.cooldownTimer <= 0 && this.scaredTimer <= 0 && !this.activeHornero) {
         this.cooldownTimer = this.cooldown;
@@ -9659,7 +10597,7 @@
       return true;
     }
 
-    update(dt, leader, aiCtx = null) {
+    update(dt, _leader = null, aiCtx = null) {
       this.pendingThrow = null;
       if (this.throwAnim > 0) this.throwAnim = Math.max(0, this.throwAnim - dt);
       if (this.dead) return;
@@ -9680,18 +10618,19 @@
       }
       this.swayPhase += dt;
 
+      const cfg = getArgentinaAIConfig(this.aiTier, this.aiCity);
       if (!this.onPole) {
-        updateTacticalGroundAI(this, dt, leader, aiCtx, { minSpeed: 36 });
+        // Rockero borracho "en la suya": patrulla horizontal independiente en su propio recorrido sin perseguir ni mirar al líder
+        patrolBoundedOnPlatform(this, dt, Math.max(34, this.baseSpeed) * (0.9 + cfg.speedMult * 0.1), aiCtx);
       } else {
         this.vx = 0;
         this.vy = 0;
+        this.facing = 'left';
       }
-      const cfg = getArgentinaAIConfig(this.aiTier, this.aiCity);
-      if (leader && !this.isDisabled()) {
-        const predictOffset = cfg.tier >= 3 ? (leader.vx || 0) * 0.34 : 0;
-        const dx = (leader.x + leader.w * 0.5 + predictOffset) - (this.x + this.w * 0.5);
-        this.facing = dx >= 0 ? 'right' : 'left';
-        const throwRange = (this.onPole ? 510 : 470) + (cfg.tier - 1) * 35;
+
+      if (!this.isDisabled()) {
+        const camX = aiCtx && Number.isFinite(aiCtx.cameraX) ? aiCtx.cameraX : null;
+        const inCameraRange = camX === null || (this.x + this.w >= camX - 120 && this.x <= camX + 1080);
         if (this.throwWindup > 0) {
           this.throwWindup = Math.max(0, this.throwWindup - dt);
           if (this.throwWindup <= 0) {
@@ -9706,35 +10645,29 @@
               )
             );
             this.throwAnim = 0.34;
-            const dir = dx >= 0 ? 1 : -1;
-            const dist = Math.abs(dx);
+            const dir = this.onPole ? -1 : (this.facing === 'right' ? 1 : -1);
             if (this.onPole) {
-              // Desde lo alto de la farola costanera, arroja el porrón hacia adelante y abajo
+              // Desde lo alto de la farola costanera, revolea botellas en su propio arco fijo hacia adelante y abajo
               const throwY = this.y + 18;
-              const speedX = Math.max(105, Math.min(285, dist * 0.92 + (Math.random() - 0.5) * 32));
-              const speedY = leader.y > this.y + 20 ? -185 : -330;
               this.pendingThrow = new BeerBottleProjectile(
                 this.x + (dir > 0 ? this.w - 4 : 4),
                 throwY,
-                dir * speedX,
-                speedY
+                dir * 175,
+                -210
               );
             } else {
-              // Balística aproximada con menor dispersión en Tier 3-4
-              const flightTime = 0.55 + Math.min(0.45, dist / 900);
-              const wobble = (Math.random() - 0.5) * (cfg.tier >= 3 ? 34 : 68);
-              const speedX = Math.max(125, Math.min(330, dist / flightTime + wobble));
+              // Trayectoria parabólica fija en su propia dirección de marcha (sin apuntado teledirigido al líder)
               this.pendingThrow = new BeerBottleProjectile(
                 this.x + this.w * 0.5,
                 this.y + 12,
-                dir * speedX,
-                cfg.tier >= 3 ? -415 : -400
+                dir * 195,
+                -395
               );
             }
           }
         } else {
           this.throwCooldown -= dt;
-          if (this.throwCooldown <= 0 && Math.abs(dx) < throwRange) {
+          if (this.throwCooldown <= 0 && inCameraRange) {
             this.throwWindup = this.throwWindupDuration;
           }
         }
@@ -9822,6 +10755,13 @@
       this.vx = -this.baseSpeed;
       this.aiTier = Math.max(1, Math.min(4, Number(aiOpts && aiOpts.aiTier) || 3));
       this.aiCity = (aiOpts && aiOpts.cityKey) || 'rosario';
+      // Máquina de estados con histéresis de pasada: evita vibrar o tildarse bajo vigas/plataformas
+      this.aiState = 'CHASE'; // 'CHASE' | 'OVERSHOOT'
+      this.commitThreshold = 62;
+      this.reacquireDistance = 185;
+      this.lockedDir = -1;
+      this.overshootTraveled = 0;
+      this.prevDxSign = 0;
     }
 
     isDisabled() { return this.stunTimer > 0 || this.hypnotizedTimer > 0; }
@@ -9834,29 +10774,200 @@
       if (this.blowAnim > 0) this.blowAnim = Math.max(0, this.blowAnim - dt);
       if (this.dead) return;
       if (tickEnemyStatus(this, dt)) return;
-      if (!leader) return;
 
       const tier = (aiCtx && aiCtx.aiTier) || this.aiTier || 3;
       const cityKey = (aiCtx && aiCtx.cityKey) || this.aiCity || 'rosario';
       const cfg = getArgentinaAIConfig(tier, cityKey);
 
-      const dx = (leader.x + leader.w * 0.5) - (this.x + this.w * 0.5);
-      const dy = (leader.y + leader.h * 0.5) - (this.y + this.h * 0.5);
-      if (this.minX !== null && this.maxX !== null && this.maxX > this.minX + this.w && this.blowAnim <= 0) {
-        patrolBetweenBounds(this, dt);
+      if (cfg.isRosario) {
+        // En Rosario: patrulla independiente sin girar magnéticamente hacia el líder
+        if (this.minX !== null && this.maxX !== null && this.maxX > this.minX + this.w && this.blowAnim <= 0) {
+          patrolBetweenBounds(this, dt);
+        }
+        this.fireCooldown -= dt * (this.slowTimer > 0 ? SLOW_SPEED_FACTOR : 1.0);
+        const camX = aiCtx && Number.isFinite(aiCtx.cameraX) ? aiCtx.cameraX : null;
+        const inView = camX === null || (this.x + this.w >= camX - 80 && this.x <= camX + 1040);
+        if (this.fireCooldown <= 0 && inView) {
+          this.fireCooldown = Math.max(1.85, 2.75 * cfg.cooldownMult);
+          this.blowAnim = 0.5;
+          const dir = this.facing === 'right' ? 1 : -1;
+          const originX = dir > 0 ? this.x + this.w : this.x;
+          this.pendingBlast = new ColdBlastProjectile(originX, this.y + 14, dir, 1.14, this);
+        }
+        return;
       }
-      if (this.blowAnim > 0 || (Math.abs(dx) < 360 && Math.abs(dy) < 160)) {
-        this.facing = dx >= 0 ? 'right' : 'left';
+
+      if (!leader) {
+        if (this.minX !== null && this.maxX !== null && this.maxX > this.minX + this.w && this.blowAnim <= 0) {
+          patrolBetweenBounds(this, dt);
+        }
+        return;
       }
-      this.fireCooldown -= dt * (this.slowTimer > 0 ? SLOW_SPEED_FACTOR : 1.0);
+
+      const spdScale = this.slowTimer > 0 ? SLOW_SPEED_FACTOR : 1.0;
+      const leaderCx = leader.x + (Number.isFinite(leader.w) ? leader.w : 28) * 0.5;
+      const leaderCy = leader.y + (Number.isFinite(leader.h) ? leader.h : 46) * 0.5;
+      const penguinCx = this.x + this.w * 0.5;
+      const dx = leaderCx - penguinCx;
+      const dy = leaderCy - (this.y + this.h * 0.5);
+      const absDx = Math.abs(dx);
+      const curDxSign = dx > 0.001 ? 1 : dx < -0.001 ? -1 : 0;
+
+      // Resolver límites efectivos de plataforma/pared para rebote limpio sin quedarse trabado
+      let effMinX = this.minX;
+      let effMaxX = this.maxX;
+      const solidsList = aiCtx && Array.isArray(aiCtx.solids) ? aiCtx.solids : null;
+      if ((effMinX === null || effMaxX === null) && solidsList) {
+        const footY = this.y + this.h;
+        for (let i = 0; i < solidsList.length; i++) {
+          const s = solidsList[i];
+          if (!s) continue;
+          if (Math.abs(s.y - footY) <= 8 && penguinCx >= s.x && penguinCx <= s.x + s.w) {
+            if (effMinX === null) effMinX = s.x;
+            if (effMaxX === null) effMaxX = s.x + s.w;
+            break;
+          }
+        }
+      }
+
+      if (this.aiState !== 'OVERSHOOT') {
+        this.aiState = 'CHASE';
+        const crossedLeader =
+          this.prevDxSign !== 0 && curDxSign !== 0 && curDxSign !== this.prevDxSign;
+        if (absDx <= this.commitThreshold || crossedLeader) {
+          // Fase OVERSHOOT: bloquea su dirección actual y pasa de largo sin vibrar bajo plataformas
+          const currentMoveDir =
+            this.vx > 0.01 ? 1 : this.vx < -0.01 ? -1 : (this.facing === 'right' ? 1 : -1);
+          this.aiState = 'OVERSHOOT';
+          this.lockedDir = currentMoveDir;
+          this.facing = currentMoveDir > 0 ? 'right' : 'left';
+          this.overshootTraveled = 0;
+        } else {
+          const chaseDir = dx >= 0 ? 1 : -1;
+          if (effMinX !== null && this.x <= effMinX + 0.5 && chaseDir < 0) {
+            this.aiState = 'OVERSHOOT';
+            this.lockedDir = 1;
+            this.facing = 'right';
+            this.overshootTraveled = 0;
+          } else if (
+            effMaxX !== null &&
+            effMaxX > (effMinX !== null ? effMinX : -Infinity) + this.w &&
+            this.x + this.w >= effMaxX - 0.5 &&
+            chaseDir > 0
+          ) {
+            this.aiState = 'OVERSHOOT';
+            this.lockedDir = -1;
+            this.facing = 'left';
+            this.overshootTraveled = 0;
+          } else {
+            this.lockedDir = chaseDir;
+            this.facing = chaseDir > 0 ? 'right' : 'left';
+          }
+        }
+      }
+
+      const activeDir = this.aiState === 'OVERSHOOT' ? this.lockedDir : (this.facing === 'right' ? 1 : -1);
+      this.facing = activeDir > 0 ? 'right' : 'left';
+      // En OVERSHOOT avanza siempre sin frenar debajo de vigas; en CHASE respeta animación de soplo lejos del umbral
+      const canMove = this.aiState === 'OVERSHOOT' || this.blowAnim <= 0;
+      const prevX = this.x;
+      this.vx = canMove ? activeDir * this.baseSpeed * spdScale : 0;
+      this.x += this.vx * dt;
+
+      let hitBoundary = false;
+      let bouncedDir = activeDir;
+      if (effMinX !== null && this.x <= effMinX) {
+        this.x = effMinX;
+        if (activeDir < 0) {
+          hitBoundary = true;
+          bouncedDir = 1;
+        }
+      } else if (
+        effMaxX !== null &&
+        effMaxX > (effMinX !== null ? effMinX : -Infinity) + this.w &&
+        this.x + this.w >= effMaxX
+      ) {
+        this.x = effMaxX - this.w;
+        if (activeDir > 0) {
+          hitBoundary = true;
+          bouncedDir = -1;
+        }
+      }
+
+      if (!hitBoundary && solidsList) {
+        for (let i = 0; i < solidsList.length; i++) {
+          const s = solidsList[i];
+          if (!s || s.oneWay) continue;
+          if (this.y + this.h <= s.y + 4 || this.y >= s.y + s.h - 4) continue;
+          if (this.x < s.x + s.w && this.x + this.w > s.x) {
+            if (activeDir > 0) {
+              this.x = s.x - this.w;
+              hitBoundary = true;
+              bouncedDir = -1;
+            } else {
+              this.x = s.x + s.w;
+              hitBoundary = true;
+              bouncedDir = 1;
+            }
+            break;
+          }
+        }
+      }
+
+      const dxAfter = leaderCx - (this.x + this.w * 0.5);
+      const absDxAfter = Math.abs(dxAfter);
+      const afterSign = dxAfter > 0.001 ? 1 : dxAfter < -0.001 ? -1 : 0;
+
+      if (this.aiState === 'CHASE') {
+        const crossedStep = curDxSign !== 0 && afterSign !== 0 && afterSign !== curDxSign;
+        if (absDxAfter <= this.commitThreshold || crossedStep) {
+          this.aiState = 'OVERSHOOT';
+          this.lockedDir = hitBoundary ? bouncedDir : activeDir;
+          this.facing = this.lockedDir > 0 ? 'right' : 'left';
+          this.overshootTraveled = Math.abs(this.x - prevX);
+        } else if (hitBoundary) {
+          this.aiState = 'OVERSHOOT';
+          this.lockedDir = bouncedDir;
+          this.facing = bouncedDir > 0 ? 'right' : 'left';
+          this.overshootTraveled = 0;
+        }
+      } else {
+        this.overshootTraveled += Math.abs(this.x - prevX);
+        const pastLeaderDist = -dxAfter * this.lockedDir;
+        if (hitBoundary) {
+          this.lockedDir = bouncedDir;
+          this.facing = bouncedDir > 0 ? 'right' : 'left';
+          this.vx = this.lockedDir * this.baseSpeed * spdScale;
+          this.overshootTraveled = 0;
+          if (absDxAfter > this.commitThreshold) {
+            this.aiState = 'CHASE';
+          }
+        } else if (
+          absDxAfter > this.commitThreshold &&
+          (pastLeaderDist >= this.reacquireDistance ||
+            this.overshootTraveled >= this.reacquireDistance + this.commitThreshold * 1.5)
+        ) {
+          // Completó la pasada de largo -> vuelve a CHASE y re-apunta al líder
+          this.aiState = 'CHASE';
+          this.overshootTraveled = 0;
+          this.lockedDir = dxAfter >= 0 ? 1 : -1;
+          this.facing = this.lockedDir > 0 ? 'right' : 'left';
+        }
+      }
+
+      this.prevDxSign = afterSign;
+
+      this.fireCooldown -= dt * spdScale;
       const range = 520 + (cfg.tier - 1) * 35;
-      if (this.fireCooldown <= 0 && Math.abs(dx) < range && Math.abs(dy) < 175) {
+      if (this.fireCooldown <= 0 && absDxAfter < range && Math.abs(dy) < 175) {
         this.fireCooldown = Math.max(1.85, 2.75 * cfg.cooldownMult);
         this.blowAnim = 0.5;
-        this.facing = dx >= 0 ? 'right' : 'left';
-        const dir = dx >= 0 ? 1 : -1;
-        const originX = dir > 0 ? this.x + this.w : this.x;
-        this.pendingBlast = new ColdBlastProjectile(originX, this.y + 14, dir, cfg.isRosario ? 1.14 : 1.0, this);
+        // En OVERSHOOT mantiene bloqueada su orientación sin girar hacia atrás
+        const fireDir =
+          this.aiState === 'OVERSHOOT' ? this.lockedDir : (dxAfter >= 0 ? 1 : -1);
+        this.facing = fireDir > 0 ? 'right' : 'left';
+        const originX = fireDir > 0 ? this.x + this.w : this.x;
+        this.pendingBlast = new ColdBlastProjectile(originX, this.y + 14, fireDir, 1.0, this);
       }
     }
 
@@ -9883,6 +10994,11 @@
   }
 
   function tickJumpingFishCooldownAndStatus(fish, dt, submergedY) {
+    if (fish.permanentlyDefeated) {
+      fish.dead = true;
+      fish.y = submergedY;
+      return 'waiting_respawn';
+    }
     if (fish.dead || fish.respawnTimer > 0) {
       fish.respawnTimer = Math.max(0, fish.respawnTimer - dt);
       fish.y = submergedY;
@@ -9983,13 +11099,9 @@
       if (phase === 'status_ended') {
         this.vy = Math.max(0, this.vy);
       }
-      const tier = (aiCtx && aiCtx.aiTier) || this.aiTier || 2;
       if (this.state === 'wait') {
+        // Salto vertical rítmico y predecible según waitTime/phase (sin reaccionar al salto del líder)
         this.timer -= dt;
-        // Tier 2+ Rosario: acelera emboscada si el jugador salta sobre el canal cerca
-        if (tier >= 2 && leader && !leader.onGround && Math.abs((leader.x + leader.w * 0.5) - this.centerX) < 135) {
-          this.timer = Math.min(this.timer, 0.24);
-        }
         this.y = this.waterY + 90;
         if (this.timer <= 0) {
           this.state = 'jump';
@@ -10067,17 +11179,18 @@
     }
   }
 
-  // Mosquito del Enjambre de Arroyito: enemigo 'homing' masivo que busca ineludiblemente al jugador
+  // Mosquito del Enjambre de Arroyito: oleada horizontal predefinida y legible sin auto-aim al jugador
   class SwarmMosquito {
     constructor(x, y, speed = 185, aiOpts = null) {
       this.w = 14;
       this.h = 12;
       this.x = x;
       this.y = y;
+      this.baseY = y;
       this.aiTier = Math.max(1, Math.min(4, Number(aiOpts && aiOpts.aiTier) || 4));
       this.aiCity = (aiOpts && aiOpts.cityKey) || 'rosario';
       const cfg = getArgentinaAIConfig(this.aiTier, this.aiCity);
-      this.speed = speed * (cfg.isRosario ? 1.12 : 1.0);
+      this.speed = speed * (cfg.isRosario ? 1.04 : 1.0);
       this.vx = -this.speed;
       this.vy = 0;
       this.phase = Math.random() * 10;
@@ -10086,7 +11199,7 @@
       this.scaredFlying = false;
       this.scatterTimer = 0;
       this.isSwarm = true;
-      this.isHoming = true;
+      this.isHoming = false;
     }
 
     isDisabled() { return this.scaredFlying; }
@@ -10105,7 +11218,7 @@
       return true;
     }
 
-    update(dt, leader) {
+    update(dt, _leader = null, cameraX = null) {
       if (this.dead) return;
       this.timer += dt;
       if (this.scaredFlying) {
@@ -10115,25 +11228,16 @@
         if (this.scatterTimer <= 0 || this.y < -140) this.dead = true;
         return;
       }
-      if (!leader) return;
 
-      const leadOffsetX = this.aiTier >= 4 ? (leader.vx || 0) * 0.14 : 0;
-      const tx = leader.x + leader.w * 0.5 + leadOffsetX;
-      const ty = leader.y + leader.h * 0.45;
-      const dx = tx - (this.x + this.w * 0.5);
-      const dy = ty - (this.y + this.h * 0.5);
-      const dist = Math.hypot(dx, dy) || 1;
-      const diveMult = dist < 240 && this.aiTier >= 4 ? 1.16 : 1.0;
-      const jitterX = Math.sin(this.timer * 11 + this.phase) * 85;
-      const jitterY = Math.cos(this.timer * 9 + this.phase * 1.7) * 85;
-      const desiredVx = (dx / dist) * this.speed * diveMult + jitterX;
-      const desiredVy = (dy / dist) * this.speed * diveMult + jitterY;
-      const k = Math.min(1, dt * (this.aiTier >= 4 ? 4.8 : 3.4));
-      this.vx += (desiredVx - this.vx) * k;
-      this.vy += (desiredVy - this.vy) * k;
+      // Barrido horizontal constante con ondulación sinusoidal fija (cero vector de persecución al líder)
+      const prevY = this.y;
+      this.vx = -this.speed;
       this.x += this.vx * dt;
-      this.y += this.vy * dt;
-      if (this.x < leader.x - 720) this.dead = true;
+      this.y = this.baseY + Math.sin(this.timer * 7.2 + this.phase) * 24;
+      this.vy = dt > 0 ? (this.y - prevY) / dt : 0;
+      if (Number.isFinite(cameraX) && this.x + this.w < cameraX - 180) {
+        this.dead = true;
+      }
     }
 
     draw(ctx, sprites, cameraX) {
@@ -10231,7 +11335,7 @@
   }
 
   class FernetPuddleHazard {
-    constructor(centerX, y, w = 56, life = 4.2, attachedPlatform = null) {
+    constructor(centerX, y, w = 56, life = 2.75, attachedPlatform = null) {
       this.w = w;
       this.h = 10;
       this.x = centerX - w * 0.5;
@@ -10301,7 +11405,29 @@
     return false;
   }
 
-  function moveBelgranoFreePatrol(e, dt, moveSpeed, aiCtx, flipOnObstacle = true) {
+  function hasLowerPlatformBelow(platforms, probeX, feetY) {
+    for (let i = 0; i < platforms.length; i++) {
+      const p = platforms[i];
+      if (!p || p.state === 'falling' || p.state === 'respawning' || p.broken || p.fallen) continue;
+      if (probeX >= p.x && probeX <= p.x + p.w && p.y > feetY + 6) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function findBelgranoSupportPlatform(platforms, cx, feetY) {
+    for (let i = 0; i < platforms.length; i++) {
+      const p = platforms[i];
+      if (!p || p.state === 'falling' || p.state === 'respawning' || p.broken || p.fallen) continue;
+      if (cx >= p.x - 4 && cx <= p.x + p.w + 4 && Math.abs(p.y - feetY) <= 12) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  function moveBelgranoFreePatrol(e, dt, moveSpeed, aiCtx, flipOnObstacle = true, allowDropOff = false) {
     const dir = e.facing === 'right' ? 1 : -1;
     const spdScale = e.slowTimer > 0 ? SLOW_SPEED_FACTOR : 1.0;
     const stepVx = dir * Math.abs(moveSpeed) * spdScale;
@@ -10345,13 +11471,17 @@
     }
 
     // 3. Borde de suelo/plataforma adelante: punto frontal (x + w/2 + dir * (w/2 + 6), y + h + 4)
-    if (platforms.length > 0) {
+    if (platforms.length > 0 && e.onGround !== false) {
       const probeX = nextX + e.w * 0.5 + dir * (e.w * 0.5 + 6);
       const probeY = feetY + 4;
       if (!hasGroundSupportAt(platforms, probeX, probeY, feetY)) {
-        if (flipOnObstacle) e.facing = dir > 0 ? 'left' : 'right';
-        e.vx = flipOnObstacle ? -dir * Math.abs(moveSpeed) * spdScale : 0;
-        return false;
+        // Si perdió el fernet (enojado) sobre una viga elevada con suelo debajo, puede bajar/caer para perseguir
+        const canDropToLower = allowDropOff && hasLowerPlatformBelow(platforms, probeX, feetY);
+        if (!canDropToLower) {
+          if (flipOnObstacle) e.facing = dir > 0 ? 'left' : 'right';
+          e.vx = flipOnObstacle ? -dir * Math.abs(moveSpeed) * spdScale : 0;
+          return false;
+        }
       }
     }
 
@@ -10366,19 +11496,30 @@
       this.h = 58;
       this.x = x;
       this.y = y - this.h;
+      this.vy = 0;
+      this.onGround = true;
+      this.canJump = false;
       this.freeRoam = true;
       this.aiTier = (aiOpts && aiOpts.aiTier) || 1;
       this.aiCity = (aiOpts && aiOpts.cityKey) || 'cordoba';
       const cfg = getArgentinaAIConfig(this.aiTier, this.aiCity);
       this.baseSpeed = Math.abs(speed) * cfg.speedMult * 1.04;
-      this.vx = -this.baseSpeed;
+      this.calmSpeed = this.baseSpeed * 0.55;
+      this.vx = -this.calmSpeed;
       this.facing = 'left';
       this.dead = false;
+      initHeavyHitFields(this, 2);
 
-      // Fase 1: armado con botella cortada de Fernet (hp = 2); Fase 2: Modo Furia sin Fernet (hp = 1, +0.25 velocidad)
+      // Fase 1: armado con Fernet (hp = 2, sin auto-aim, paso lento, pausa de trago 7-8s y ataque a distancia); Fase 2: Modo Furia sin Fernet (hp = 1, velocidad +25% y persecución activa)
       this.hasFernetBottle = true;
       this.enraged = false;
-      initHeavyHitFields(this, 2);
+      this.autoAimActive = false;
+      this.rangedTurnCooldown = 0;
+      this.spottedPlayerInRange = false;
+      this.drinkingFernet = false;
+      this.drinkTimer = 0;
+      this.drinkDuration = 1.35;
+      this.drinkCooldown = 7.0 + Math.random() * 1.0;
       this.throwCooldown = 1.05 + Math.random() * 0.85;
       this.throwAnim = 0;
       this.pendingThrow = null;
@@ -10392,15 +11533,26 @@
       this.animTimer = Math.random() * 6;
     }
 
+    resetDrinkCooldown() {
+      this.drinkCooldown = 7.0 + Math.random() * 1.0;
+    }
+
+    interruptDrinking() {
+      this.drinkingFernet = false;
+      this.drinkTimer = 0;
+    }
+
     isDisabled() {
       return this.stunTimer > 0 || this.hypnotizedTimer > 0;
     }
 
     stun(seconds = 2.4) {
+      this.interruptDrinking();
       this.stunTimer = Math.max(this.stunTimer, seconds);
     }
 
     hypnotize(seconds = 3.0) {
+      this.interruptDrinking();
       this.hypnotizedTimer = Math.max(this.hypnotizedTimer, seconds);
     }
 
@@ -10412,8 +11564,10 @@
 
     loseFernetAndEnrage(knockDir = null) {
       if (!this.hasFernetBottle) return false;
+      this.interruptDrinking();
       this.hasFernetBottle = false;
       this.enraged = true;
+      this.autoAimActive = true;
       this.hp = 1;
       this.pendingThrow = null; // Proyectiles ya lanzados en game.fernetBottles siguen su trayectoria
       this.disarmTimer = 0.45;
@@ -10441,6 +11595,7 @@
     takeHit(knockDir = 1, clearDisable = true, ignoreCooldown = false) {
       if (this.dead) return 'none';
       if (!ignoreCooldown && this.hitCooldown > 0) return 'ignored';
+      this.interruptDrinking();
       if (clearDisable) {
         this.stunTimer = 0;
         this.hypnotizedTimer = 0;
@@ -10455,7 +11610,7 @@
     }
 
     punchHitbox() {
-      if (this.hasFernetBottle || this.punchTimer <= 0 || this.isDisabled() || this.dead) return null;
+      if (this.hasFernetBottle || this.drinkingFernet || this.punchTimer <= 0 || this.isDisabled() || this.dead) return null;
       const reachW = 22;
       return {
         x: this.facing === 'right' ? this.x + this.w - 4 : this.x - reachW + 4,
@@ -10463,6 +11618,68 @@
         w: reachW,
         h: 28
       };
+    }
+
+    updateVerticalFall(dt, aiCtx) {
+      const platforms = getActiveAIPlatforms(aiCtx);
+      if (platforms.length === 0) {
+        this.vy = 0;
+        this.onGround = true;
+        return;
+      }
+      const feetY = this.y + this.h;
+      const centerX = this.x + this.w * 0.5;
+      const leftFootX = this.x + 6;
+      const rightFootX = this.x + this.w - 6;
+
+      if (this.hasFernetBottle) {
+        // Con vaso de fernet jamás abandona su viga/suelo ni cae
+        this.vy = 0;
+        this.onGround = true;
+        return;
+      }
+
+      if (this.onGround) {
+        const hasFootSupport =
+          hasGroundSupportAt(platforms, centerX, feetY + 4, feetY) ||
+          hasGroundSupportAt(platforms, leftFootX, feetY + 4, feetY) ||
+          hasGroundSupportAt(platforms, rightFootX, feetY + 4, feetY);
+        if (!hasFootSupport) {
+          this.onGround = false;
+        } else {
+          this.vy = 0;
+          return;
+        }
+      }
+
+      // Solo descenso vertical por gravedad (vy >= 0 siempre: sin salto ni retorno vertical)
+      const prevBottom = this.y + this.h;
+      this.vy = Math.max(0, Math.min(MAX_FALL_SPEED, Math.max(0, this.vy) + GRAVITY * dt));
+      this.y += this.vy * dt;
+
+      let landedPlat = null;
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        if (!p || p.state === 'falling' || p.state === 'respawning' || p.broken || p.fallen) continue;
+        if (
+          this.x + this.w - 4 > p.x &&
+          this.x + 4 < p.x + p.w &&
+          prevBottom <= p.y + 12 &&
+          this.y + this.h >= p.y
+        ) {
+          if (!landedPlat || p.y < landedPlat.y) {
+            landedPlat = p;
+          }
+        }
+      }
+
+      if (landedPlat) {
+        this.y = landedPlat.y - this.h;
+        this.vy = 0;
+        this.onGround = true;
+      } else if (this.y > 600) {
+        this.dead = true;
+      }
     }
 
     update(dt, leader = null, aiCtx = null) {
@@ -10481,10 +11698,13 @@
       if (this.punchCooldown > 0) this.punchCooldown = Math.max(0, this.punchCooldown - dt);
 
       const knockingBack = tickHeavyHitFields(this, dt);
+      this.updateVerticalFall(dt, aiCtx);
+      if (this.dead) return;
       if (tickEnemyStatus(this, dt) || knockingBack) return;
 
       if (this.disarmTimer > 0) {
         this.disarmTimer = Math.max(0, this.disarmTimer - dt);
+        this.vx = 0;
         return;
       }
 
@@ -10493,48 +11713,128 @@
       const cx = this.x + this.w * 0.5;
       const dx = leader ? (leader.x + leader.w * 0.5) - cx : 9999;
       const dy = leader ? (leader.y + leader.h * 0.5) - (this.y + this.h * 0.5) : 9999;
+      const platforms = getActiveAIPlatforms(aiCtx);
+      const supportPlat = findBelgranoSupportPlatform(platforms, cx, this.y + this.h);
+      const onElevatedBeam = Boolean(supportPlat && (supportPlat.oneWay || supportPlat.y < 448));
 
       if (this.hasFernetBottle) {
-        // FASE 1: recorrido libre sobre su superficie y lanzamiento de Fernet
-        moveBelgranoFreePatrol(this, dt, this.baseSpeed, aiCtx, true);
+        // ESTADO 1 (Normal con Fernet): sin auto-aim permanente ni rush cuerpo a cuerpo; pausa breve cada 7-8s para tomar fernet
+        this.autoAimActive = false;
+
+        if (this.drinkingFernet) {
+          this.vx = 0;
+          this.pendingThrow = null;
+          this.drinkTimer -= dt;
+          if (this.drinkTimer <= 0) {
+            this.drinkingFernet = false;
+            this.drinkTimer = 0;
+            this.resetDrinkCooldown();
+          }
+          return;
+        }
+
+        this.drinkCooldown -= dt;
+        if (this.drinkCooldown <= 0 && this.throwAnim <= 0) {
+          this.drinkingFernet = true;
+          this.drinkTimer = this.drinkDuration;
+          this.vx = 0;
+          this.pendingThrow = null;
+          return;
+        }
+
+        if (this.rangedTurnCooldown > 0) {
+          this.rangedTurnCooldown = Math.max(0, this.rangedTurnCooldown - dt);
+        }
         this.throwCooldown -= dt;
-        if (leader && !leader.dead && Math.abs(dx) < Math.max(430, cfg.detectRange) && Math.abs(dy) < 235) {
-          if (Math.abs(dx) > 16) this.facing = dx >= 0 ? 'right' : 'left';
+        const detectRange = Math.max(460, cfg.detectRange);
+        const inDetectRange = Boolean(
+          leader && !leader.dead && Math.abs(dx) < detectRange && Math.abs(dy) < 235
+        );
+
+        if (!inDetectRange) {
+          this.spottedPlayerInRange = false;
+          moveBelgranoFreePatrol(this, dt, this.calmSpeed, aiCtx, true, false);
+        } else {
+          if (!this.spottedPlayerInRange) {
+            this.spottedPlayerInRange = true;
+            this.throwCooldown = Math.min(this.throwCooldown, 0.28);
+          }
+          if (!onElevatedBeam && this.rangedTurnCooldown <= 0 && Math.abs(dx) > 52) {
+            const nextFacing = dx >= 0 ? 'right' : 'left';
+            if (nextFacing !== this.facing) {
+              this.facing = nextFacing;
+              this.rangedTurnCooldown = 0.75;
+            }
+          }
           if (this.throwCooldown <= 0) {
+            if (onElevatedBeam && Math.abs(dx) > 12) {
+              this.facing = dx >= 0 ? 'right' : 'left';
+            }
             this.throwCooldown = (2.15 + Math.random() * 0.45) * cfg.cooldownMult;
-            this.throwAnim = 0.34;
-            const dir = dx >= 0 ? 1 : -1;
-            const dist = Math.abs(dx);
-            const flightTime = 0.58 + Math.min(0.42, dist / 860);
-            const speedX = Math.max(120, Math.min(310, dist / flightTime));
+            this.throwAnim = 0.42;
+            const dir = this.facing === 'right' ? 1 : -1;
+            const fixedThrowSpeedX = 215;
             this.pendingThrow = new FernetBottleProjectile(
               cx + dir * 12,
               this.y + 14,
-              dir * speedX,
-              -395
+              dir * fixedThrowSpeedX,
+              -385
             );
+          }
+          // Sobre vigas elevadas con fernet: patrulla estrictamente de ida y vuelta entre bordes sin bajarse nunca
+          if (this.throwAnim > 0) {
+            this.vx = 0;
+          } else if (onElevatedBeam) {
+            moveBelgranoFreePatrol(this, dt, this.calmSpeed, aiCtx, true, false);
+          } else if (Math.abs(dx) <= 155) {
+            this.vx = 0;
+          } else {
+            moveBelgranoFreePatrol(this, dt, this.calmSpeed, aiCtx, false, false);
           }
         }
       } else {
-        // FASE 2 (Modo Furia): recorrido libre + persecución respetando bordes de pozos y muros
+        // ESTADO 2 (Modo Enojado sin Fernet): aumenta moderadamente su velocidad, persigue al líder y baja de vigas sin saltar jamás
+        this.interruptDrinking();
+        this.autoAimActive = true;
         const rageSpeed = this.baseSpeed * (this.enraged ? 1.25 : 1.0);
         const chaseRange = Math.max(420, cfg.detectRange);
-        if (leader && !leader.dead && Math.abs(dx) < chaseRange && Math.abs(dy) < 170) {
-          this.facing = dx >= 0 ? 'right' : 'left';
-          const dist = Math.abs(dx);
-          if (dist > 34) {
-            moveBelgranoFreePatrol(this, dt, rageSpeed, aiCtx, false);
-          } else {
-            this.vx = 0;
+        const leaderIsBelow = Boolean(leader && !leader.dead && (leader.y + leader.h) > (this.y + this.h) + 16);
+
+        if (!this.onGround) {
+          // Descendiendo de una viga: mantiene desplazamiento horizontal moderado hacia el líder sin salto
+          if (leader && !leader.dead && Math.abs(dx) > 16) {
+            this.facing = dx >= 0 ? 'right' : 'left';
           }
-          if (dist <= 68 && Math.abs(dy) <= 60 && this.punchCooldown <= 0) {
-            this.punchTimer = 0.28;
-            this.punchCooldown = 0.88;
+          moveBelgranoFreePatrol(this, dt, rageSpeed * 0.65, aiCtx, false, true);
+        } else if (leader && !leader.dead && Math.abs(dx) < chaseRange && Math.abs(dy) < 260) {
+          if (onElevatedBeam && leaderIsBelow) {
+            // Si el líder está debajo de la viga, avanza hacia el borde (o hacia el líder) y se deja caer
+            if (Math.abs(dx) > 18) {
+              this.facing = dx >= 0 ? 'right' : 'left';
+            } else if (supportPlat) {
+              const distLeft = cx - supportPlat.x;
+              const distRight = supportPlat.x + supportPlat.w - cx;
+              this.facing = distLeft <= distRight ? 'left' : 'right';
+            }
+            moveBelgranoFreePatrol(this, dt, rageSpeed, aiCtx, false, true);
+          } else {
+            this.facing = dx >= 0 ? 'right' : 'left';
+            const dist = Math.abs(dx);
+            if (dist > 34) {
+              moveBelgranoFreePatrol(this, dt, rageSpeed, aiCtx, false, true);
+            } else {
+              this.vx = 0;
+            }
+            if (dist <= 68 && Math.abs(dy) <= 60 && this.punchCooldown <= 0) {
+              this.punchTimer = 0.28;
+              this.punchCooldown = 0.88;
+            }
           }
         } else {
-          moveBelgranoFreePatrol(this, dt, rageSpeed, aiCtx, true);
+          moveBelgranoFreePatrol(this, dt, rageSpeed, aiCtx, true, false);
         }
       }
+      this.updateVerticalFall(0, aiCtx);
     }
 
     draw(ctx, sprites, cameraX, solids, movingPlatforms) {
@@ -11042,6 +12342,8 @@
       this.vy = 0;
       this.facing = 'left';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -11076,6 +12378,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       if (tickEnemyStatus(this, dt)) return;
 
       if (this.scaredFlying) {
@@ -11578,6 +12881,89 @@
       this.slowTimer = 0;
       this.animTimer = Math.random() * 5;
       this.flyingPieces = [];
+      // IA de visión estrictamente frontal (sin auto-aim de 360°) y pérdida de aggro tras rebote en la cabeza
+      this.aiState = 'patrol'; // 'patrol' | 'chase'
+      this.isChasing = false;
+      this.visionRange = 210;
+      this.visionVerticalRange = 95;
+      this.disengageUntilTurn = false;
+      this.reengageCooldown = 0;
+    }
+
+    canSeeLeader(leader) {
+      if (!leader || leader.dead || leader.ghostMode) return false;
+      const selfCx = this.x + this.w * 0.5;
+      const leaderCx = leader.x + leader.w * 0.5;
+      const dx = leaderCx - selfCx;
+      const dy = Math.abs((leader.y + leader.h * 0.5) - (this.y + this.h * 0.5));
+      const dir = this.facing === 'right' ? 1 : -1;
+      // Detección estrictamente frontal: solo si el líder está delante de hacia donde mira el guerrero
+      if (dx * dir <= 0) return false;
+      return Math.abs(dx) <= this.visionRange && dy <= this.visionVerticalRange;
+    }
+
+    _findSupportingFloor(solids, probeX) {
+      if (!Array.isArray(solids) || !solids.length) return null;
+      const feetY = this.y + this.h;
+      for (let i = 0; i < solids.length; i++) {
+        const s = solids[i];
+        if (!s || s.broken || s.state === 'respawning') continue;
+        if (probeX >= s.x && probeX <= s.x + s.w && Math.abs(s.y - feetY) <= 12) {
+          return s;
+        }
+      }
+      return null;
+    }
+
+    _hasSolidWallAt(solids, testX, dir) {
+      if (!Array.isArray(solids) || !solids.length) return null;
+      const topY = this.y + 4;
+      const botY = this.y + this.h - 4;
+      for (let i = 0; i < solids.length; i++) {
+        const s = solids[i];
+        if (!s || s.oneWay || s.broken || s.state === 'respawning') continue;
+        if (topY < s.y + s.h && botY > s.y) {
+          if (dir > 0 && testX + this.w > s.x && this.x + this.w <= s.x + 10) {
+            return s;
+          }
+          if (dir < 0 && testX < s.x + s.w && this.x >= s.x + s.w - 10) {
+            return s;
+          }
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Rebote normal sobre la cabeza sin romper la máscara:
+     * pierde el aggro, se aleja caminando sin reenganchar de inmediato y patrulla
+     * hasta chocar contra una pared/obstáculo o llegar al borde de un precipicio.
+     */
+    onMaskedHeadBounce(leader, solids = null) {
+      if (this.dead || !this.hasMask) return false;
+      this.aiState = 'patrol';
+      this.isChasing = false;
+      this.disengageUntilTurn = true;
+      this.reengageCooldown = 1.6;
+      const selfCx = this.x + this.w * 0.5;
+      const leaderCx = leader ? leader.x + leader.w * 0.5 : selfCx;
+      const rel = selfCx - leaderCx;
+      let awayDir = Math.abs(rel) >= 2 ? (rel > 0 ? 1 : -1) : (this.facing === 'right' ? -1 : 1);
+      if (Array.isArray(solids) && solids.length) {
+        const wallBlocked = Boolean(this._hasSolidWallAt(solids, this.x + awayDir * 8, awayDir));
+        const curFloor = this._findSupportingFloor(solids, selfCx);
+        const cliffBlocked = Boolean(
+          curFloor &&
+            ((awayDir > 0 && this.x + this.w + 6 >= curFloor.x + curFloor.w) ||
+              (awayDir < 0 && this.x - 6 <= curFloor.x))
+        );
+        if (wallBlocked || cliffBlocked) {
+          awayDir = -awayDir;
+        }
+      }
+      this.facing = awayDir > 0 ? 'right' : 'left';
+      this.vx = awayDir * this.baseSpeed;
+      return true;
     }
 
     isDisabled() {
@@ -11646,7 +13032,7 @@
       return 'killed';
     }
 
-    update(dt, leader) {
+    update(dt, leader, solids = null) {
       if (this.flyingPieces && this.flyingPieces.length) {
         for (let i = this.flyingPieces.length - 1; i >= 0; i--) {
           const pc = this.flyingPieces[i];
@@ -11667,30 +13053,83 @@
       if (this.maskBreakTimer > 0) this.maskBreakTimer = Math.max(0, this.maskBreakTimer - dt);
       if (this.hypnotizedTimer > 0) this.hypnotizedTimer = Math.max(0, this.hypnotizedTimer - dt);
       if (this.slowTimer > 0) this.slowTimer = Math.max(0, this.slowTimer - dt);
+      if (this.reengageCooldown > 0) this.reengageCooldown = Math.max(0, this.reengageCooldown - dt);
+
+      const hasSolids = Array.isArray(solids) && solids.length > 0;
+      const curFloor = hasSolids ? this._findSupportingFloor(solids, this.x + this.w * 0.5) : null;
+
       if (tickHeavyHitFields(this, dt)) {
-        this.x = Math.max(this.minX, Math.min(this.maxX - this.w, this.x));
+        if (curFloor) {
+          this.x = Math.max(curFloor.x, Math.min(curFloor.x + curFloor.w - this.w, this.x));
+        } else {
+          this.x = Math.max(this.minX, Math.min(this.maxX - this.w, this.x));
+        }
         return;
       }
       if (this.isDisabled()) return;
 
-      if (this.hasMask && leader && !leader.dead) {
-        const dx = (leader.x + leader.w * 0.5) - (this.x + this.w * 0.5);
-        if (Math.abs(dx) < 170 && Math.abs(leader.y - this.y) < 90) {
-          this.facing = dx >= 0 ? 'right' : 'left';
-        }
+      // Detección direccional estrictamente frontal (nunca gira 180° por espalda ni reengancha tras rebote en cabeza)
+      if (!this.hasMask) {
+        this.aiState = 'patrol';
+        this.isChasing = false;
+      } else if (this.disengageUntilTurn || this.reengageCooldown > 0) {
+        this.aiState = 'patrol';
+        this.isChasing = false;
+      } else if (this.canSeeLeader(leader)) {
+        this.aiState = 'chase';
+        this.isChasing = true;
+      } else {
+        this.aiState = 'patrol';
+        this.isChasing = false;
       }
 
       const spdScale = this.slowTimer > 0 ? SLOW_SPEED_FACTOR : 1.0;
       const dir = this.facing === 'right' ? 1 : -1;
-      const moveSpeed = this.baseSpeed * (this.hasMask ? 1.0 : 1.18) * spdScale;
+      const moveSpeed =
+        this.baseSpeed * (this.hasMask ? (this.aiState === 'chase' ? 1.24 : 1.0) : 1.18) * spdScale;
       this.vx = dir * moveSpeed;
-      this.x += this.vx * dt;
-      if (this.x <= this.minX) {
-        this.x = this.minX;
+      const nextX = this.x + this.vx * dt;
+
+      let turned = false;
+      const hitWall = hasSolids ? this._hasSolidWallAt(solids, nextX, dir) : null;
+      const leadFootX = dir > 0 ? nextX + this.w : nextX;
+      const hitCliff = Boolean(curFloor && !this._findSupportingFloor(solids, leadFootX));
+
+      if (hitWall) {
+        this.x = dir > 0 ? hitWall.x - this.w : hitWall.x + hitWall.w;
+        this.facing = dir > 0 ? 'left' : 'right';
+        turned = true;
+      } else if (hitCliff) {
+        this.x = dir > 0 ? curFloor.x + curFloor.w - this.w : curFloor.x;
+        this.facing = dir > 0 ? 'left' : 'right';
+        turned = true;
+      } else if (dir < 0 && nextX <= 0) {
+        this.x = 0;
         this.facing = 'right';
-      } else if (this.x + this.w >= this.maxX) {
-        this.x = this.maxX - this.w;
-        this.facing = 'left';
+        turned = true;
+      } else {
+        this.x = nextX;
+        // Durante patrulla estándar (o sin sólidos), respetar minX/maxX; al alejarse tras rebote o perseguir con sólidos, llegar hasta pared o borde real
+        const enforcePatrolLeash = !curFloor || (!this.disengageUntilTurn && this.aiState !== 'chase');
+        if (enforcePatrolLeash) {
+          if (dir < 0 && this.x <= this.minX) {
+            this.x = this.minX;
+            this.facing = 'right';
+            turned = true;
+          } else if (dir > 0 && this.x + this.w >= this.maxX) {
+            this.x = this.maxX - this.w;
+            this.facing = 'left';
+            turned = true;
+          }
+        }
+      }
+
+      if (turned) {
+        this.disengageUntilTurn = false;
+        this.aiState = 'patrol';
+        this.isChasing = false;
+        const nextDir = this.facing === 'right' ? 1 : -1;
+        this.vx = nextDir * this.baseSpeed * spdScale;
       }
     }
 
@@ -11838,24 +13277,29 @@
     }
   }
 
-  /** Fragata del Pacífico (Isla de Pascua): patrulla aérea costera en Z1-Z4 o enjambre en Z4; ahuyentada por La Tina [X]. */
+  /** Bandada Chilena / Fragata del Pacífico: patrulla aérea costera en Z1-Z4 o bandada final agresiva en las 4.ª zonas de Chile; únicamente espantada por La Tina [S]. */
   class SwarmFrigate {
-    constructor(x, y, attackSpeed = 305, patrolOpts = null) {
+    constructor(x, y, attackSpeed = 365, patrolOpts = null) {
       this.x = x;
       this.y = y;
       this.baseY = y;
       this.w = 32;
       this.h = 22;
       this.isPatrol = Boolean(patrolOpts && Number.isFinite(patrolOpts.minX) && Number.isFinite(patrolOpts.maxX));
+      this.isFinalSwarm = !this.isPatrol;
+      this.immuneToAirBounce = this.isFinalSwarm;
+      this.swarmKind = (patrolOpts && patrolOpts.swarmKind) || 'frigate';
       this.minX = this.isPatrol ? patrolOpts.minX : 0;
       this.maxX = this.isPatrol ? patrolOpts.maxX : 0;
       this.ampY = (patrolOpts && Number.isFinite(patrolOpts.ampY)) ? patrolOpts.ampY : 24;
-      this.attackSpeed = attackSpeed;
-      this.homingAgility = 3.1;
-      this.vx = this.isPatrol ? -Math.abs(attackSpeed || 135) : -attackSpeed * 0.8;
+      this.attackSpeed = this.isPatrol ? attackSpeed : (attackSpeed + Math.random() * 42);
+      this.homingAgility = this.isPatrol ? 3.1 : (7.6 + Math.random() * 2.8);
+      this.vx = this.isPatrol ? -Math.abs(attackSpeed || 135) : -this.attackSpeed * 0.82;
       this.vy = 0;
       this.facing = 'left';
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -11890,6 +13334,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       if (tickEnemyStatus(this, dt)) return;
 
       if (this.scaredFlying) {
@@ -11956,6 +13401,8 @@
       this.vy = 0;
       this.hp = 1;
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -11995,6 +13442,7 @@
 
     update(dt, leader) {
       if (this.dead) return;
+      this.prevY = this.y;
       if (tickEnemyStatus(this, dt)) return;
 
       if (this.scaredFlying) {
@@ -12101,6 +13549,8 @@
       this.vy = 0;
       this.hp = 1;
       this.dead = false;
+      this.isFlyingBird = true;
+      this.prevY = this.y;
       this.scaredFlying = false;
       this.stunTimer = 0;
       this.hypnotizedTimer = 0;
@@ -12135,6 +13585,7 @@
 
     update(dt, leader, dropCollector) {
       if (this.dead) return;
+      this.prevY = this.y;
       if (tickEnemyStatus(this, dt)) return;
 
       if (this.scaredFlying) {
@@ -12315,7 +13766,12 @@
     }
   }
 
+  function isFlyingBirdEnemy(enemy) {
+    return Boolean(enemy && enemy.isFlyingBird === true);
+  }
+
   global.Entities = {
+    isFlyingBirdEnemy,
     CondorEnemy,
     PelicanDropProjectile,
     PortPelicanEnemy,
@@ -12339,6 +13795,7 @@
     SerranoBurroEnemy,
     MiniUfoEnemy,
     ELECTRIC_FIELD_RADIUS,
+    isIceSurface,
     getLevelSpeedScale,
     getArgentinaAIConfig,
     findSupportingSurfaceSpan,

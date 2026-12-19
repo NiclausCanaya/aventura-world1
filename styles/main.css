@@ -16,10 +16,10 @@
   --strip-height: 0px;
 }
 
-/* Solo en dispositivos táctiles (clase `touch-device` puesta por JS vía
-   matchMedia('(pointer: coarse)') / 'ontouchstart') aparece la franja negra */
+/* En dispositivos táctiles (clase `touch-device`), los controles flotan sobre el canvas
+   para mantener el área de juego al 100% de la pantalla sin franja negra inferior */
 body.touch-device {
-  --strip-height: clamp(122px, 24vh, 154px);
+  --strip-height: 0px;
 }
 
 /* ==========================================================================
@@ -208,28 +208,46 @@ canvas#game-canvas {
 }
 
 /* ==========================================================================
-   FRANJA NEGRA SÓLIDA INFERIOR OBLIGATORIA (LAYOUT DIVIDIDO MULTITOUCH)
+   CONTROLES VIRTUALES MULTITOUCH FLOTANTES (SUPERPUESTOS SOBRE EL CANVAS)
    ========================================================================== */
 
 #touch-controls {
-  /* Oculta por defecto (escritorio): ni se renderiza ni ocupa espacio */
+  /* Oculto por defecto (escritorio): ni se renderiza ni ocupa espacio */
   display: none;
-  flex: 0 0 var(--strip-height);
-  height: var(--strip-height);
+  position: absolute;
+  inset: 0;
   width: 100%;
-  background: #000000;
-  border-top: 2px solid rgba(251, 191, 36, 0.65);
-  padding: 6px 26px;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+  height: 100%;
+  background: transparent;
+  border-top: none;
+  padding: 0;
+  pointer-events: none;
   z-index: 30;
   touch-action: none;
 }
 
+body.touch-device #canvas-viewport {
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body.touch-device #canvas-container {
+  width: min(100vw, calc(100dvh * (16 / 9)));
+  height: min(100dvh, calc(100vw * (9 / 16)));
+  max-width: 100%;
+  max-height: 100%;
+  border-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 body.touch-device #touch-controls {
-  display: flex;
+  display: block;
+}
+
+body.touch-device .desktop-keys-legend {
+  display: none;
 }
 
 .touch-group {
@@ -237,33 +255,43 @@ body.touch-device #touch-controls {
   touch-action: none;
 }
 
-/* IZQUIERDA: Joystick Analógico Virtual (Base Circular Translúcida + Palanca Thumbstick) */
+/* IZQUIERDA: Joystick Analógico Virtual Flotante (Translúcido) */
 .joystick-zone {
-  position: relative;
-  width: 146px;
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left, 0px));
+  bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  width: 132px;
   height: 118px;
   display: flex;
   align-items: center;
   justify-content: center;
   touch-action: none;
   cursor: grab;
+  opacity: 0.78;
+  transition: opacity 0.12s ease;
+}
+
+.joystick-zone:active,
+.joystick-zone:has(.joystick-base.active) {
+  opacity: 0.96;
 }
 
 .joystick-base {
   position: relative;
-  width: 108px;
-  height: 108px;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
   background: radial-gradient(
     circle at center,
-    rgba(30, 41, 59, 0.55) 0%,
-    rgba(15, 23, 42, 0.78) 70%,
-    rgba(2, 6, 23, 0.92) 100%
+    rgba(30, 41, 59, 0.34) 0%,
+    rgba(15, 23, 42, 0.52) 70%,
+    rgba(2, 6, 23, 0.68) 100%
   );
-  border: 2.5px solid rgba(251, 191, 36, 0.68);
+  border: 2.5px solid rgba(251, 191, 36, 0.62);
   box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.85),
+    0 6px 18px rgba(0, 0, 0, 0.55),
     inset 0 0 16px rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -342,16 +370,27 @@ body.touch-device #touch-controls {
   border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
-/* DERECHA: Botones de Acción en Forma de Rombo Separados (Estilo SNES / PlayStation) */
+/* DERECHA: Botones de Acción Flotantes en Forma de Rombo (despejados de la esquina inferior derecha) */
 .diamond-cluster {
+  position: absolute;
+  right: max(24px, calc(24px + env(safe-area-inset-right, 0px)));
+  bottom: max(28px, calc(28px + env(safe-area-inset-bottom, 0px)));
   display: grid;
   grid-template-columns: repeat(3, 64px);
   grid-template-rows: repeat(3, 36px);
   gap: 6px 10px;
   align-items: center;
   justify-items: center;
-  padding: 2px 6px;
+  padding: 2px 4px;
   touch-action: none;
+  opacity: 0.78;
+  transition: opacity 0.12s ease;
+}
+
+.diamond-cluster:active,
+.diamond-cluster:has(.touch-btn.active),
+.diamond-cluster:has(.touch-btn.pressed) {
+  opacity: 0.96;
 }
 
 .diamond-top {
@@ -418,29 +457,33 @@ body.touch-device #touch-controls {
   white-space: nowrap;
 }
 
-/* Colores estilo SNES / PlayStation para el Rombo de Acción */
+/* Colores estilo SNES / PlayStation translúcidos para el Rombo de Acción Flotante */
 .diamond-top {
   /* Triángulo / Y: Intercambiar Caja de Reserva [W] */
-  background: linear-gradient(145deg, #eab308, #a16207);
-  border-color: #fef08a;
+  background: linear-gradient(145deg, rgba(234, 179, 8, 0.82), rgba(161, 98, 7, 0.84));
+  border-color: rgba(254, 240, 138, 0.88);
+  backdrop-filter: blur(3px);
 }
 
 .diamond-left {
   /* Cuadrado / X: Disparo de Planta [D] */
-  background: linear-gradient(145deg, #db2777, #831843);
-  border-color: #f9a8d4;
+  background: linear-gradient(145deg, rgba(219, 39, 119, 0.82), rgba(131, 24, 67, 0.84));
+  border-color: rgba(249, 168, 212, 0.88);
+  backdrop-filter: blur(3px);
 }
 
 .diamond-right {
   /* Círculo / A: Habilidad Especial Líder [A] / La Tina [S] */
-  background: linear-gradient(145deg, #16a34a, #14532d);
-  border-color: #86efac;
+  background: linear-gradient(145deg, rgba(22, 163, 74, 0.82), rgba(20, 83, 45, 0.84));
+  border-color: rgba(134, 239, 172, 0.88);
+  backdrop-filter: blur(3px);
 }
 
 .diamond-bottom {
   /* Cruz / B: Salto [Flecha Arriba] */
-  background: linear-gradient(145deg, #0284c7, #0c4a6e);
-  border-color: #7dd3fc;
+  background: linear-gradient(145deg, rgba(2, 132, 199, 0.82), rgba(12, 74, 110, 0.84));
+  border-color: rgba(125, 211, 252, 0.88);
+  backdrop-filter: blur(3px);
 }
 
 .touch-btn:active,
@@ -451,16 +494,19 @@ body.touch-device #touch-controls {
   box-shadow: 0 0 14px rgba(251, 191, 36, 0.75);
 }
 
-/* Zona Central de la Franja Negra */
+/* Zona Central Flotante Inferior (Botones Rápidos Translúcidos: TINA, ULT, PAUSA, MUTE) */
 .control-strip-center {
-  flex: 1 1 auto;
-  min-width: 0;
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   text-align: center;
+  pointer-events: none;
 }
 
 .desktop-keys-legend {
@@ -480,17 +526,30 @@ body.touch-device #touch-controls {
   color: #fde047;
 }
 
+body.touch-device:not(.in-gameplay) .control-strip-center,
+body.touch-device:not(.in-gameplay) .control-strip-center .system-mini-btns {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .system-mini-btns {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   align-items: center;
+  pointer-events: auto;
+  opacity: 0.78;
+  transition: opacity 0.12s ease;
+}
+
+.system-mini-btns:active {
+  opacity: 0.98;
 }
 
 .mini-sys-btn {
-  background: #1e293b;
-  border: 1.5px solid #475569;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1.5px solid rgba(148, 163, 184, 0.58);
   color: #f8fafc;
   border-radius: 8px;
   padding: 5px 10px;
@@ -499,6 +558,7 @@ body.touch-device #touch-controls {
   cursor: pointer;
   touch-action: none;
   white-space: nowrap;
+  backdrop-filter: blur(4px);
 }
 
 .mini-sys-btn:active,
@@ -567,18 +627,14 @@ body.touch-device #touch-controls {
 
 @media (max-width: 920px) {
   body.touch-device {
-    --strip-height: clamp(108px, 27vh, 136px);
+    --strip-height: 0px;
   }
   body.touch-device #canvas-viewport {
-    padding: 2px 4px;
+    padding: 0;
   }
   body.touch-device #canvas-container {
-    border-width: 1.5px;
-    border-radius: 6px;
-  }
-  body.touch-device #touch-controls {
-    padding: 4px 14px;
-    gap: 8px;
+    border-width: 0;
+    border-radius: 0;
   }
   .system-mini-btns {
     gap: 5px;
@@ -592,21 +648,25 @@ body.touch-device #touch-controls {
     display: none;
   }
   .joystick-zone {
-    width: 122px;
+    left: max(14px, env(safe-area-inset-left, 0px));
+    bottom: max(18px, env(safe-area-inset-bottom, 0px));
+    width: 112px;
     height: 102px;
   }
   .joystick-base {
-    width: 94px;
-    height: 94px;
+    width: 92px;
+    height: 92px;
   }
   .joystick-stick {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
   }
   .diamond-cluster {
+    right: max(24px, calc(24px + env(safe-area-inset-right, 0px)));
+    bottom: max(28px, calc(28px + env(safe-area-inset-bottom, 0px)));
     grid-template-columns: repeat(3, 56px);
     grid-template-rows: repeat(3, 31px);
-    gap: 5px 9px;
+    gap: 5px 8px;
   }
   .diamond-btn {
     width: 56px;
@@ -628,12 +688,15 @@ body.touch-device #touch-controls {
     transform: rotate(90deg);
   }
   body.touch-device #canvas-container {
-    width: min(100%, calc((100vw - 118px) * (16 / 9)));
-    max-height: calc(100vw - 118px);
+    width: min(100%, calc(100vw * (16 / 9)));
+    height: min(100%, calc(100dvh * (9 / 16)));
+    max-height: 100%;
   }
   body.touch-device #touch-controls {
-    flex: 0 0 112px;
-    height: 112px;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 }
 

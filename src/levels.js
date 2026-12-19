@@ -47,15 +47,13 @@
         { x: 420, y: 385, w: 135, h: 18, oneWay: true, style: 'wood' },
         { x: 640, y: 325, w: 145, h: 18, oneWay: true, style: 'wood' },
         { x: 960, y: 375, w: 135, h: 18, oneWay: true, style: 'wood' },
-        { x: 1185, y: 375, w: 110, h: 18, oneWay: true, style: 'wood' },
+        { x: 1202, y: 375, w: 70, h: 18, oneWay: true, style: 'wood' },
         { x: 1460, y: 380, w: 150, h: 18, oneWay: true, style: 'wood' },
         { x: 1700, y: 320, w: 155, h: 18, oneWay: true, style: 'wood' },
         { x: 1990, y: 375, w: 145, h: 18, oneWay: true, style: 'wood' },
-        { x: 2340, y: 375, w: 120, h: 18, oneWay: true, style: 'wood' },
         { x: 2590, y: 325, w: 160, h: 18, oneWay: true, style: 'wood' },
         { x: 2820, y: 268, w: 155, h: 18, oneWay: true, style: 'wood' },
         { x: 3060, y: 365, w: 145, h: 18, oneWay: true, style: 'wood' },
-        { x: 3330, y: 375, w: 120, h: 18, oneWay: true, style: 'wood' },
         { x: 3620, y: 360, w: 155, h: 18, oneWay: true, style: 'wood' },
         { x: 3860, y: 345, w: 145, h: 18, oneWay: true, style: 'wood' }
       ],
@@ -68,18 +66,18 @@
         { x: 685, y: 285, type: 'coin' },
         { x: 735, y: 285, type: 'coin' },
         { x: 1005, y: 335, type: 'coin' },
-        { x: 1210, y: 335, type: 'coin' },
-        { x: 1255, y: 335, type: 'coin' },
+        { x: 1220, y: 335, type: 'coin' },
+        { x: 1252, y: 335, type: 'coin' },
         { x: 1505, y: 340, type: 'coin' },
         { x: 1555, y: 340, type: 'coin' },
         { x: 2040, y: 335, type: 'coin' },
-        { x: 2375, y: 335, type: 'coin' },
-        { x: 2420, y: 335, type: 'coin' },
+        { x: 2375, y: 345, type: 'coin' },
+        { x: 2420, y: 345, type: 'coin' },
         { x: 2624, y: 417, type: 'burger' },
         { x: 2865, y: 228, type: 'coin' },
         { x: 2915, y: 228, type: 'coin' },
-        { x: 3365, y: 335, type: 'coin' },
-        { x: 3410, y: 335, type: 'coin' },
+        { x: 3365, y: 345, type: 'coin' },
+        { x: 3410, y: 345, type: 'coin' },
         { x: 3905, y: 305, type: 'coin' },
         { x: 3955, y: 305, type: 'coin' },
         { x: 4240, y: 415, type: 'coin' }
@@ -145,19 +143,17 @@
         { x: 280, y: 385, w: 145, h: 16, oneWay: true, style: 'balcony' },
         { x: 495, y: 320, w: 155, h: 16, oneWay: true, style: 'balcony' },
         { x: 720, y: 265, w: 145, h: 16, oneWay: true, style: 'balcony' },
-        { x: 905, y: 365, w: 140, h: 16, oneWay: true, style: 'balcony' },
+        { x: 940, y: 282, w: 74, h: 16, oneWay: true, style: 'stone' },
 
         { x: 1180, y: 375, w: 160, h: 16, oneWay: true, style: 'balcony' },
         { x: 1410, y: 310, w: 170, h: 16, oneWay: true, style: 'balcony' },
         { x: 1650, y: 245, w: 160, h: 16, oneWay: true, style: 'balcony' },
         { x: 1850, y: 375, w: 150, h: 16, oneWay: true, style: 'balcony' },
-        { x: 2005, y: 355, w: 140, h: 16, oneWay: true, style: 'balcony' },
 
         { x: 2260, y: 375, w: 160, h: 16, oneWay: true, style: 'balcony' },
         { x: 2480, y: 305, w: 175, h: 16, oneWay: true, style: 'balcony' },
         { x: 2685, y: 235, w: 135, h: 16, oneWay: true, style: 'balcony' },
         { x: 2745, y: 162, w: 96, h: 16, oneWay: true, style: 'balcony' },
-        { x: 2845, y: 365, w: 135, h: 16, oneWay: true, style: 'balcony' },
 
         // Tramo Central (Plaça de la Seu / Catedral al 50% exacto x=3320)
         { x: 3140, y: 375, w: 155, h: 16, oneWay: true, style: 'balcony' },
@@ -168,7 +164,6 @@
         { x: 4080, y: 375, w: 155, h: 16, oneWay: true, style: 'balcony' },
         { x: 4310, y: 305, w: 170, h: 16, oneWay: true, style: 'balcony' },
         { x: 4545, y: 245, w: 155, h: 16, oneWay: true, style: 'balcony' },
-        { x: 4875, y: 365, w: 140, h: 16, oneWay: true, style: 'balcony' },
 
         { x: 5175, y: 365, w: 160, h: 16, oneWay: true, style: 'balcony' },
         { x: 5415, y: 310, w: 160, h: 16, oneWay: true, style: 'balcony' },
@@ -180,8 +175,8 @@
         { x: 365, y: 345, type: 'coin' },
         { x: 540, y: 280, type: 'coin' },
         { x: 590, y: 280, type: 'coin' },
-        { x: 945, y: 325, type: 'coin' },
-        { x: 995, y: 325, type: 'coin' },
+        { x: 958, y: 242, type: 'coin' },
+        { x: 992, y: 242, type: 'coin' },
         { x: 1460, y: 270, type: 'coin' },
         { x: 1510, y: 270, type: 'coin' },
         { x: 1900, y: 335, type: 'coin' },
@@ -860,10 +855,9 @@
         { x: 2820, y: 360, w: 95, h: 18, oneWay: true, style: 'stone' },
         { x: 3560, y: 335, w: 95, h: 18, oneWay: true, style: 'stone' },
         { x: 3920, y: 355, w: 95, h: 18, oneWay: true, style: 'stone' },
-        // Plataformas escalonadas finales + viga más alta sobre el último pozo previo al Metro
+        // Plataformas escalonadas finales sobre el último pozo previo al Metro (la viga alta de madera está en fallingPlatforms)
         { x: 4315, y: 382, w: 90, h: 18, oneWay: true, style: 'stone' },
         { x: 4430, y: 330, w: 90, h: 18, oneWay: true, style: 'stone' },
-        { x: 4565, y: 278, w: 96, h: 18, oneWay: true, style: 'stone' },
         { x: 4685, y: 375, w: 92, h: 18, oneWay: true, style: 'stone' }
       ],
       movingPlatforms: [
@@ -875,7 +869,8 @@
       ],
       fallingPlatforms: [
         { x: 1595, y: 385, w: 80, h: 18, style: 'wood' },
-        { x: 4695, y: 422, w: 80, h: 18, style: 'wood' }
+        { x: 4565, y: 278, w: 96, h: 18, style: 'wood' },
+        { x: 4695, y: 192, w: 96, h: 18, style: 'wood' }
       ],
       collectibles: [
         { x: 200, y: 415, type: 'coin' },
@@ -1507,10 +1502,10 @@
         { x: 5306, y: 246, w: 32, h: 32, item: 'angel_wings', style: 'question' }
       ],
       pigeons: [
-        { x: 1860, y: GROUND_Y, minX: 1775, maxX: 2150, speed: 125, reactive: true },
-        { x: 2740, y: GROUND_Y, minX: 2655, maxX: 3060, speed: 128, reactive: true },
-        { x: 4720, y: GROUND_Y, minX: 4640, maxX: 5040, speed: 132, reactive: true },
-        { x: 6520, y: GROUND_Y, minX: 6380, maxX: 6760, speed: 134, reactive: true }
+        { x: 1860, y: GROUND_Y, minX: 1775, maxX: 2150, speed: 125 },
+        { x: 2740, y: GROUND_Y, minX: 2655, maxX: 3060, speed: 128 },
+        { x: 4720, y: GROUND_Y, minX: 4640, maxX: 5040, speed: 132 },
+        { x: 6520, y: GROUND_Y, minX: 6380, maxX: 6760, speed: 134 }
       ],
       scooters: [],
       seagulls: [],
@@ -1630,9 +1625,9 @@
         { x: 4075, y: 336, w: 32, h: 32, item: 'angel_wings', style: 'question' }
       ],
       pigeons: [
-        { x: 2140, y: GROUND_Y, minX: 2045, maxX: 2475, speed: 130, reactive: true },
-        { x: 3970, y: GROUND_Y, minX: 3905, maxX: 4285, speed: 138, reactive: true },
-        { x: 6530, y: GROUND_Y, minX: 6475, maxX: 6805, speed: 142, reactive: true }
+        { x: 2140, y: GROUND_Y, minX: 2045, maxX: 2475, speed: 130 },
+        { x: 3970, y: GROUND_Y, minX: 3905, maxX: 4285, speed: 138 },
+        { x: 6530, y: GROUND_Y, minX: 6475, maxX: 6805, speed: 142 }
       ],
       scooters: [],
       seagulls: [],
@@ -1762,9 +1757,9 @@
         { x: 5496, y: 246, w: 32, h: 32, item: 'electric_shield', style: 'question' }
       ],
       pigeons: [
-        { x: 2100, y: GROUND_Y, minX: 2035, maxX: 2480, speed: 132, reactive: true },
-        { x: 4580, y: GROUND_Y, minX: 4475, maxX: 4980, speed: 136, reactive: true },
-        { x: 7160, y: GROUND_Y, minX: 7020, maxX: 7490, speed: 138, reactive: true }
+        { x: 2100, y: GROUND_Y, minX: 2035, maxX: 2480, speed: 132 },
+        { x: 4580, y: GROUND_Y, minX: 4475, maxX: 4980, speed: 136 },
+        { x: 7160, y: GROUND_Y, minX: 7020, maxX: 7490, speed: 138 }
       ],
       scooters: [],
       seagulls: [],
@@ -1897,8 +1892,8 @@
         { x: 4767, y: 232, w: 32, h: 32, item: 'angel_wings', style: 'question' }
       ],
       pigeons: [
-        { x: 1210, y: GROUND_Y, minX: 1090, maxX: 1420, speed: 138, reactive: true },
-        { x: 4460, y: GROUND_Y, minX: 4275, maxX: 4625, speed: 142, reactive: true }
+        { x: 1210, y: GROUND_Y, minX: 1090, maxX: 1420, speed: 138 },
+        { x: 4460, y: GROUND_Y, minX: 4275, maxX: 4625, speed: 142 }
       ],
       scooters: [],
       seagulls: [],
@@ -1910,12 +1905,12 @@
         { x: 5620, y: GROUND_Y, minX: 5420, maxX: 5770, speed: 132 }
       ],
       gallotias: [
-        { x: 1170, y: GROUND_Y, minX: 1090, maxX: 1420, speed: 172 },
-        { x: 2310, y: GROUND_Y, minX: 2175, maxX: 2525, speed: 176 },
-        { x: 3410, y: GROUND_Y, minX: 3145, maxX: 3495, speed: 178 },
-        { x: 4410, y: GROUND_Y, minX: 4275, maxX: 4625, speed: 180 },
-        { x: 5540, y: GROUND_Y, minX: 5420, maxX: 5770, speed: 182 },
-        { x: 6760, y: GROUND_Y, minX: 6555, maxX: 6895, speed: 186 }
+        { x: 1170, y: GROUND_Y, minX: 1090, maxX: 1420, speed: 162 },
+        { x: 2310, y: GROUND_Y, minX: 2175, maxX: 2525, speed: 165 },
+        { x: 3410, y: GROUND_Y, minX: 3145, maxX: 3495, speed: 166 },
+        { x: 4410, y: GROUND_Y, minX: 4275, maxX: 4625, speed: 168 },
+        { x: 5540, y: GROUND_Y, minX: 5420, maxX: 5770, speed: 170 },
+        { x: 6760, y: GROUND_Y, minX: 6555, maxX: 6895, speed: 172 }
       ],
       abubillas: [
         { x: 760, baseY: 215, minX: 540, maxX: 1040, vx: 180, amplitude: 28, diveSpeed: 328 },
@@ -1969,7 +1964,7 @@
         // Escalonados y techos de chapa en DOS NIVELES + apoyos bajo las sogas
         { x: 250, y: 372, w: 150, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#ef4444' },
         { x: 420, y: 304, w: 140, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#facc15' },
-        { x: 610, y: 404, w: 95, h: 16, oneWay: true, style: 'tin_roof', roofColor: '#38bdf8' },
+        { x: 620, y: 404, w: 68, h: 16, oneWay: true, style: 'balcony' },
         { x: 900, y: 372, w: 160, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#16a34a' },
         { x: 1090, y: 304, w: 155, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#ec4899' },
         { x: 1660, y: 368, w: 160, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#0284c7' },
@@ -1977,7 +1972,7 @@
         { x: 3040, y: 372, w: 165, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#16a34a' },
         { x: 3240, y: 300, w: 165, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#ec4899' },
         { x: 3440, y: 366, w: 145, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#f97316' },
-        { x: 3705, y: 404, w: 98, h: 16, oneWay: true, style: 'tin_roof', roofColor: '#ef4444' },
+        { x: 3720, y: 404, w: 70, h: 16, oneWay: true, style: 'balcony' },
         { x: 4050, y: 368, w: 165, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#0284c7' },
         { x: 4250, y: 298, w: 155, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#facc15' },
         { x: 4810, y: 368, w: 155, h: 18, oneWay: true, style: 'tin_roof', roofColor: '#ef4444' },
@@ -1992,13 +1987,13 @@
       movingPlatforms: [],
       collectibles: [
         { type: 'coin', x: 315, y: 330 },
-        { type: 'coin', x: 645, y: 362 },
+        { type: 'coin', x: 654, y: 362 },
         { type: 'coin', x: 965, y: 330 },
         { type: 'coin', x: 1915, y: 256 },
         { type: 'coin', x: 2225, y: 360 },
         { type: 'coin', x: 2685, y: 360 },
         { x: 3528, y: 323, type: 'empanada' },
-        { type: 'coin', x: 3745, y: 362 },
+        { type: 'coin', x: 3755, y: 362 },
         { type: 'coin', x: 5045, y: 258 },
         { type: 'coin', x: 5365, y: 354 },
         { type: 'coin', x: 5825, y: 352 }
@@ -2072,7 +2067,6 @@
 
         // Marquesinas luminosas clásicas y paso estrecho sobre primer foso
         { x: 450, y: 310, w: 210, h: 18, oneWay: true, style: 'marquee', marqueeText: 'TEATRO' },
-        { x: 695, y: 372, w: 105, h: 16, oneWay: true, style: 'marquee', marqueeText: 'CINE' },
         { x: 1135, y: 296, w: 220, h: 18, oneWay: true, style: 'marquee', marqueeText: 'REVISTA' },
         { x: 1775, y: 388, w: 90, h: 16, oneWay: true, style: 'marquee', marqueeText: 'NEON' },
         { x: 2160, y: 296, w: 220, h: 18, oneWay: true, style: 'marquee', marqueeText: 'GRAN REX' },
@@ -3118,7 +3112,7 @@
         { x: 8915, y: 392, w: 90, h: 20, oneWay: true, style: 'wood' },
         { x: 9075, y: GROUND_Y, w: 505, h: 80, style: 'promenade' },
         { x: 9220, y: 380, w: 190, h: 20, oneWay: true, style: 'stone' },
-        { x: 9655, y: 394, w: 95, h: 20, oneWay: true, style: 'wood' },
+        { x: 9662, y: 394, w: 66, h: 18, oneWay: true, style: 'wood' },
         { x: 9810, y: GROUND_Y, w: 1350, h: 80, style: 'promenade' },
         { x: 10010, y: 378, w: 220, h: 20, oneWay: true, style: 'stone' },
         { x: 10300, y: 306, w: 180, h: 20, oneWay: true, style: 'wood' }
@@ -3243,7 +3237,6 @@
         { x: 9325, y: GROUND_Y, w: 855, h: 80, style: 'cobble' },
         { x: 9540, y: 380, w: 205, h: 20, oneWay: true, style: 'balcony' },
         { x: 9815, y: 304, w: 195, h: 20, oneWay: true, style: 'wood' },
-        { x: 10255, y: 392, w: 100, h: 20, oneWay: true, style: 'stone' },
         { x: 10430, y: GROUND_Y, w: 1270, h: 80, style: 'cobble' },
         { x: 10780, y: 380, w: 225, h: 20, oneWay: true, style: 'balcony' },
         { x: 11065, y: 304, w: 165, h: 20, oneWay: true, style: 'wood' }
@@ -3256,7 +3249,9 @@
         { x: 6735, y: 378, w: 115, h: 18, endX: 6815, endY: 378, speed: 128, style: 'balcony' },
         { x: 8905, y: 378, w: 115, h: 18, endX: 8995, endY: 378, speed: 132, style: 'wood' }
       ],
-      fallingPlatforms: [],
+      fallingPlatforms: [
+        { x: 10268, y: 392, w: 74, h: 18, style: 'wood', fallDelay: 0.65 }
+      ],
       collectibles: [
         { x: 245, y: 415, type: 'coin' },
         { x: 432, y: 337, type: 'coin' },
@@ -3628,10 +3623,7 @@
         { x: 6070, y: 376, minX: 5990, maxX: 6155, speed: 74 },
         { x: 7210, y: GROUND_Y, minX: 7050, maxX: 7345, speed: 76 }
       ],
-      penguins: [
-        { x: 1160, y: GROUND_Y, minX: 1010, maxX: 1380, speed: 52 },
-        { x: 4520, y: GROUND_Y, minX: 4390, maxX: 4720, speed: 54 }
-      ]
+      penguins: []
     },
     {
       id: 3,
@@ -3765,6 +3757,8 @@
       musicTheme: 'ush_faro',
       aiTier: 4,
       timeLimit: 210,
+      hasIcePhysics: true,
+      isIceLevel: true,
       hasWind: true,
       hasStormWaves: true,
       hasWaterPits: true,
@@ -3908,16 +3902,16 @@
         { x: 6120, y: GROUND_Y, w: 580, h: 100, style: 'stone' },
         { x: 110, y: 382, w: 175, h: 20, oneWay: true, style: 'stone' },
         { x: 340, y: 304, w: 170, h: 20, oneWay: true, style: 'steel' },
-        { x: 880, y: 312, w: 190, h: 20, oneWay: true, style: 'steel' },
         { x: 1150, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' },
         { x: 1990, y: 382, w: 175, h: 20, oneWay: true, style: 'stone' },
         { x: 2220, y: 304, w: 170, h: 20, oneWay: true, style: 'steel' },
         { x: 2880, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' },
-        { x: 3340, y: 312, w: 190, h: 20, oneWay: true, style: 'steel' },
+        { x: 3200, y: 382, w: 110, h: 20, oneWay: true, style: 'steel' },
         { x: 3630, y: 382, w: 175, h: 20, oneWay: true, style: 'stone' },
         { x: 3860, y: 304, w: 170, h: 20, oneWay: true, style: 'balcony' },
         { x: 4565, y: 382, w: 175, h: 20, oneWay: true, style: 'steel' },
         { x: 4795, y: 304, w: 170, h: 20, oneWay: true, style: 'balcony' },
+        { x: 4615, y: 224, w: 104, h: 18, oneWay: true, style: 'balcony' },
         { x: 5400, y: 382, w: 175, h: 20, oneWay: true, style: 'stone' },
         { x: 5630, y: 304, w: 170, h: 20, oneWay: true, style: 'steel' },
         { x: 6180, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' }
@@ -3935,11 +3929,11 @@
       ],
       collectibles: [
         { x: 422, y: 260, type: 'coin' },
-        { x: 975, y: 268, type: 'coin' },
+        { x: 975, y: 368, type: 'coin' },
         { x: 1234, y: 338, type: 'coin' },
         { x: 2074, y: 338, type: 'coin' },
-        { x: 3384, y: 269, type: 'empanada' },
-        { x: 3435, y: 268, type: 'coin' },
+        { x: 3245, y: 339, type: 'empanada' },
+        { x: 3456, y: 368, type: 'coin' },
         { x: 3942, y: 260, type: 'coin' },
         { x: 4650, y: 338, type: 'coin' },
         { x: 4880, y: 260, type: 'coin' },
@@ -4015,7 +4009,6 @@
         { x: 6500, y: GROUND_Y, w: 400, h: 100, style: 'stone' },
         { x: 110, y: 382, w: 175, h: 20, oneWay: true, style: 'wood' },
         { x: 340, y: 304, w: 170, h: 20, oneWay: true, style: 'teleferico' },
-        { x: 880, y: 312, w: 190, h: 20, oneWay: true, style: 'steel' },
         { x: 1150, y: 382, w: 175, h: 20, oneWay: true, style: 'teleferico' },
         { x: 1960, y: 382, w: 175, h: 20, oneWay: true, style: 'wood' },
         { x: 2190, y: 304, w: 170, h: 20, oneWay: true, style: 'steel' },
@@ -4023,8 +4016,9 @@
         { x: 3530, y: 380, w: 140, h: 20, oneWay: true, style: 'wood' },
         { x: 3685, y: 300, w: 140, h: 20, oneWay: true, style: 'steel' },
         { x: 3835, y: 220, w: 155, h: 20, oneWay: true, style: 'teleferico' },
+        { x: 4005, y: 146, w: 100, h: 18, oneWay: true, style: 'teleferico' },
         { x: 4485, y: 382, w: 175, h: 20, oneWay: true, style: 'teleferico' },
-        { x: 4965, y: 312, w: 190, h: 20, oneWay: true, style: 'steel' },
+        { x: 4820, y: 382, w: 110, h: 20, oneWay: true, style: 'steel' },
         { x: 5235, y: 382, w: 175, h: 20, oneWay: true, style: 'wood' },
         { x: 5465, y: 304, w: 170, h: 20, oneWay: true, style: 'teleferico' },
         { x: 6085, y: 382, w: 175, h: 20, oneWay: true, style: 'teleferico' },
@@ -4043,14 +4037,14 @@
       ],
       collectibles: [
         { x: 422, y: 260, type: 'coin' },
-        { x: 975, y: 268, type: 'coin' },
+        { x: 975, y: 368, type: 'coin' },
         { x: 1234, y: 338, type: 'coin' },
         { x: 2044, y: 338, type: 'coin' },
         { x: 3559, y: 337, type: 'empanada' },
         { x: 3600, y: 336, type: 'coin' },
         { x: 3755, y: 256, type: 'coin' },
-        { x: 5012, y: 269, type: 'plant' },
-        { x: 5060, y: 268, type: 'coin' },
+        { x: 4865, y: 339, type: 'plant' },
+        { x: 5060, y: 368, type: 'coin' },
         { x: 5319, y: 338, type: 'coin' },
         { x: 5547, y: 260, type: 'coin' },
         { x: 6169, y: 338, type: 'coin' },
@@ -4132,13 +4126,13 @@
         { x: 6700, y: GROUND_Y, w: 500, h: 100, style: 'cobble' },
         { x: 110, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' },
         { x: 340, y: 304, w: 170, h: 20, oneWay: true, style: 'steel' },
-        { x: 880, y: 312, w: 190, h: 20, oneWay: true, style: 'steel' },
         { x: 1152, y: 382, w: 175, h: 20, oneWay: true, style: 'mosaic' },
         { x: 1982, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' },
         { x: 2212, y: 304, w: 170, h: 20, oneWay: true, style: 'mosaic' },
         { x: 2868, y: 382, w: 175, h: 20, oneWay: true, style: 'steel' },
         { x: 3668, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' },
         { x: 3898, y: 304, w: 170, h: 20, oneWay: true, style: 'mosaic' },
+        { x: 3720, y: 224, w: 104, h: 18, oneWay: true, style: 'mosaic' },
         { x: 4458, y: 382, w: 175, h: 20, oneWay: true, style: 'steel' },
         { x: 5288, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' },
         { x: 5518, y: 304, w: 170, h: 20, oneWay: true, style: 'mosaic' },
@@ -4158,7 +4152,7 @@
       ],
       collectibles: [
         { x: 422, y: 260, type: 'coin' },
-        { x: 975, y: 268, type: 'coin' },
+        { x: 975, y: 368, type: 'coin' },
         { x: 1236, y: 338, type: 'coin' },
         { x: 2066, y: 338, type: 'coin' },
         { x: 3742, y: 339, type: 'empanada' },
@@ -4228,6 +4222,9 @@
       timeLimit: 210,
       hasDeadlyPits: true,
       hasWind: true,
+      isChileSwarm: true,
+      chileSwarmKind: 'condor',
+      swarmTriggerX: 6220,
       busLine: 'TERMINAL ALAMEDA · RUTA 68 AL PACÍFICO',
       width: 7600,
       spawn: { x: 80, y: 390 },
@@ -4248,7 +4245,6 @@
         { x: 6925, y: GROUND_Y, w: 675, h: 100, style: 'steel' },
         { x: 110, y: 382, w: 175, h: 20, oneWay: true, style: 'steel' },
         { x: 340, y: 304, w: 170, h: 20, oneWay: true, style: 'teleferico' },
-        { x: 880, y: 312, w: 200, h: 20, oneWay: true, style: 'steel' },
         { x: 1220, y: 382, w: 175, h: 20, oneWay: true, style: 'teleferico' },
         { x: 2050, y: 382, w: 175, h: 20, oneWay: true, style: 'steel' },
         { x: 2280, y: 304, w: 170, h: 20, oneWay: true, style: 'teleferico' },
@@ -4259,6 +4255,7 @@
         { x: 4667, y: 220, w: 155, h: 20, oneWay: true, style: 'teleferico' },
         { x: 5335, y: 382, w: 175, h: 20, oneWay: true, style: 'steel' },
         { x: 5565, y: 304, w: 170, h: 20, oneWay: true, style: 'teleferico' },
+        { x: 5755, y: 226, w: 104, h: 18, oneWay: true, style: 'steel' },
         { x: 6225, y: 382, w: 175, h: 20, oneWay: true, style: 'steel' },
         { x: 7025, y: 382, w: 175, h: 20, oneWay: true, style: 'teleferico' }
       ],
@@ -4282,7 +4279,7 @@
       ],
       collectibles: [
         { x: 422, y: 260, type: 'coin' },
-        { x: 980, y: 268, type: 'coin' },
+        { x: 1010, y: 372, type: 'coin' },
         { x: 1304, y: 338, type: 'coin' },
         { x: 2134, y: 338, type: 'coin' },
         { x: 3955, y: 417, type: 'empanada' },
@@ -4369,8 +4366,8 @@
         { x: 3300, y: GROUND_Y, w: 580, h: 100, style: 'promenade' },
         { x: 4120, y: GROUND_Y, w: 560, h: 100, style: 'tropical_sand' },
         { x: 4830, y: GROUND_Y, w: 620, h: 100, style: 'floral_lawn' },
-        { x: 5600, y: GROUND_Y, w: 480, h: 100, style: 'promenade' },
-        { x: 6300, y: GROUND_Y, w: 300, h: 100, style: 'tropical_sand' },
+        { x: 5600, y: GROUND_Y, w: 320, h: 100, style: 'promenade' },
+        { x: 6120, y: GROUND_Y, w: 480, h: 100, style: 'tropical_sand' },
         { x: 110, y: 382, w: 175, h: 20, oneWay: true, style: 'floral_lawn' },
         { x: 340, y: 304, w: 170, h: 20, oneWay: true, style: 'wood' },
         { x: 1150, y: 382, w: 175, h: 20, oneWay: true, style: 'wood' },
@@ -4379,6 +4376,7 @@
         { x: 2710, y: 382, w: 175, h: 20, oneWay: true, style: 'floral_lawn' },
         { x: 3400, y: 382, w: 175, h: 20, oneWay: true, style: 'wood' },
         { x: 3630, y: 304, w: 170, h: 20, oneWay: true, style: 'promenade' },
+        { x: 3455, y: 224, w: 104, h: 18, oneWay: true, style: 'promenade' },
         { x: 4220, y: 382, w: 175, h: 20, oneWay: true, style: 'promenade' },
         { x: 4930, y: 382, w: 175, h: 20, oneWay: true, style: 'floral_lawn' },
         { x: 5160, y: 304, w: 170, h: 20, oneWay: true, style: 'wood' },
@@ -4387,7 +4385,7 @@
       movingPlatforms: [
         { sx: 1638, sy: 402, w: 106, h: 18, endX: 1730, endY: 368, speed: 104, style: 'wood' },
         { sx: 3916, sy: 402, w: 106, h: 18, endX: 4014, endY: 368, speed: 104, style: 'wood' },
-        { sx: 6138, sy: 422, w: 104, h: 18, endX: 6138, endY: 272, speed: 106, style: 'wood' }
+        { sx: 5968, sy: 422, w: 104, h: 18, endX: 5968, endY: 272, speed: 106, style: 'wood' }
       ],
       fallingPlatforms: [
         { x: 4680, y: 416, w: 78, h: 18, style: 'wood', fallDelay: 0.50 },
@@ -4419,7 +4417,7 @@
       portDogs: [
         { x: 1330, y: GROUND_Y, minX: 1120, maxX: 1560, speed: 136 },
         { x: 3560, y: GROUND_Y, minX: 3320, maxX: 3830, speed: 136 },
-        { x: 5830, y: GROUND_Y, minX: 5620, maxX: 6050, speed: 136 }
+        { x: 5760, y: GROUND_Y, minX: 5620, maxX: 5895, speed: 136 }
       ],
       guasos: [
         { x: 470, y: GROUND_Y, minX: 400, maxX: 580, speed: 82 },
@@ -4482,6 +4480,7 @@
         { x: 3354, y: 380, w: 140, h: 20, oneWay: true, style: 'branch' },
         { x: 3509, y: 300, w: 140, h: 20, oneWay: true, style: 'wood' },
         { x: 3659, y: 220, w: 155, h: 20, oneWay: true, style: 'branch' },
+        { x: 3765, y: 146, w: 104, h: 18, oneWay: true, style: 'balcony' },
         { x: 4234, y: 382, w: 175, h: 20, oneWay: true, style: 'wood' },
         { x: 4902, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' },
         { x: 5132, y: 304, w: 170, h: 20, oneWay: true, style: 'branch' },
@@ -4592,6 +4591,7 @@
         { x: 2838, y: 382, w: 175, h: 20, oneWay: true, style: 'valpo_stairs' },
         { x: 3506, y: 382, w: 175, h: 20, oneWay: true, style: 'balcony' },
         { x: 3736, y: 304, w: 170, h: 20, oneWay: true, style: 'mosaic' },
+        { x: 3550, y: 224, w: 104, h: 18, oneWay: true, style: 'mosaic' },
         { x: 4386, y: 382, w: 175, h: 20, oneWay: true, style: 'mosaic' },
         { x: 5206, y: 382, w: 175, h: 20, oneWay: true, style: 'valpo_stairs' },
         { x: 5436, y: 304, w: 170, h: 20, oneWay: true, style: 'balcony' },
@@ -4686,6 +4686,9 @@
       hasWaterPits: true,
       hasWind: true,
       autoScrollSpeed: 132,
+      isChileSwarm: true,
+      chileSwarmKind: 'pelican',
+      swarmTriggerX: 6620,
       busLine: 'MUELLE PRAT · BUQUE MERCANTE DEL PACÍFICO',
       width: 7700,
       spawn: { x: 80, y: 390 },
@@ -4717,6 +4720,7 @@
         { x: 4362, y: 380, w: 140, h: 20, oneWay: true, style: 'container_blue' },
         { x: 4517, y: 300, w: 140, h: 20, oneWay: true, style: 'container_yellow' },
         { x: 4667, y: 220, w: 155, h: 20, oneWay: true, style: 'container_blue' },
+        { x: 4530, y: 146, w: 104, h: 18, oneWay: true, style: 'industrial_crane' },
         { x: 5182, y: 382, w: 175, h: 20, oneWay: true, style: 'container_yellow' },
         { x: 5412, y: 304, w: 170, h: 20, oneWay: true, style: 'industrial_crane' },
         { x: 5918, y: 382, w: 175, h: 20, oneWay: true, style: 'industrial_crane' },
@@ -4851,6 +4855,7 @@
         { x: 4362, y: 382, w: 175, h: 20, oneWay: true, style: 'salt' },
         { x: 5182, y: 382, w: 175, h: 20, oneWay: true, style: 'red_rock' },
         { x: 5412, y: 304, w: 170, h: 20, oneWay: true, style: 'salt' },
+        { x: 5230, y: 224, w: 104, h: 18, oneWay: true, style: 'red_rock' },
         { x: 5918, y: 382, w: 175, h: 20, oneWay: true, style: 'salt' },
         { x: 6718, y: 382, w: 175, h: 20, oneWay: true, style: 'red_rock' },
         { x: 6948, y: 304, w: 170, h: 20, oneWay: true, style: 'salt' }
@@ -4939,6 +4944,7 @@
       nextDestination: 'Salar de Atacama',
       theme: 'ch_atacama_tatio',
       musicTheme: 'ch_atacama_tatio',
+      bgmTrack: 'assets/audio/geiseres.mp3',
       aiTier: 2,
       timeLimit: 210,
       hasDeadlyPits: true,
@@ -4967,6 +4973,7 @@
         { x: 3000, y: 382, w: 175, h: 20, oneWay: true, style: 'red_rock' },
         { x: 3715, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' },
         { x: 3915, y: 304, w: 170, h: 20, oneWay: true, style: 'red_rock' },
+        { x: 3735, y: 224, w: 104, h: 18, oneWay: true, style: 'basalt' },
         { x: 4510, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' },
         { x: 5475, y: 382, w: 175, h: 20, oneWay: true, style: 'red_rock' },
         { x: 6150, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' }
@@ -5038,6 +5045,7 @@
       nextDestination: 'Observatorio Astronómico ALMA',
       theme: 'ch_atacama_salar',
       musicTheme: 'ch_atacama_salar',
+      bgmTrack: 'assets/audio/Salar de Atacama.mp3',
       aiTier: 3,
       timeLimit: 210,
       hasWaterPits: true,
@@ -5069,6 +5077,7 @@
         { x: 3354, y: 380, w: 140, h: 20, oneWay: true, style: 'salt' },
         { x: 3509, y: 300, w: 140, h: 20, oneWay: true, style: 'red_rock' },
         { x: 3659, y: 220, w: 155, h: 20, oneWay: true, style: 'salt' },
+        { x: 3495, y: 146, w: 104, h: 18, oneWay: true, style: 'salt' },
         { x: 4234, y: 382, w: 175, h: 20, oneWay: true, style: 'red_rock' },
         { x: 4902, y: 382, w: 175, h: 20, oneWay: true, style: 'salt' },
         { x: 5132, y: 304, w: 170, h: 20, oneWay: true, style: 'red_rock' },
@@ -5160,6 +5169,9 @@
       timeLimit: 210,
       hasDeadlyPits: true,
       hasWind: true,
+      isChileSwarm: true,
+      chileSwarmKind: 'atacama_hawk',
+      swarmTriggerX: 6620,
       busLine: 'LLANO DE CHAJNANTOR · ALMA 5.000m',
       width: 7700,
       spawn: { x: 80, y: 390 },
@@ -5190,6 +5202,7 @@
         { x: 4362, y: 380, w: 140, h: 20, oneWay: true, style: 'steel' },
         { x: 4517, y: 300, w: 140, h: 20, oneWay: true, style: 'observatory' },
         { x: 4667, y: 220, w: 155, h: 20, oneWay: true, style: 'steel' },
+        { x: 4530, y: 146, w: 104, h: 18, oneWay: true, style: 'observatory' },
         { x: 5182, y: 382, w: 175, h: 20, oneWay: true, style: 'observatory' },
         { x: 5412, y: 304, w: 170, h: 20, oneWay: true, style: 'steel' },
         { x: 5918, y: 382, w: 175, h: 20, oneWay: true, style: 'steel' },
@@ -5309,17 +5322,17 @@
         { x: 6320, y: GROUND_Y, w: 480, h: 100, style: 'moai_stone' },
         { x: 110, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 340, y: 304, w: 170, h: 20, oneWay: true, style: 'steel' },
-        { x: 880, y: 312, w: 190, h: 20, oneWay: true, style: 'steel' },
         { x: 1150, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' },
         { x: 1580, y: 304, w: 170, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 2135, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' },
-        { x: 2660, y: 312, w: 190, h: 20, oneWay: true, style: 'steel' },
+        { x: 2510, y: 382, w: 110, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 2930, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 3360, y: 304, w: 170, h: 20, oneWay: true, style: 'basalt' },
         { x: 3980, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 4210, y: 304, w: 170, h: 20, oneWay: true, style: 'basalt' },
+        { x: 4395, y: 224, w: 104, h: 18, oneWay: true, style: 'moai_stone' },
         { x: 4855, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' },
-        { x: 5360, y: 312, w: 190, h: 20, oneWay: true, style: 'steel' },
+        { x: 5210, y: 382, w: 110, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 5630, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 6390, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 2425, y: 172, w: 66, h: 16, oneWay: true, style: 'moai_stone' }
@@ -5345,7 +5358,7 @@
       ],
       collectibles: [
         { x: 422, y: 260, type: 'coin' },
-        { x: 975, y: 268, type: 'coin' },
+        { x: 975, y: 368, type: 'coin' },
         { x: 1234, y: 338, type: 'coin' },
         { x: 2445, y: 132, type: 'golden_bone' },
         { x: 3398, y: 261, type: 'empanada' },
@@ -5358,8 +5371,8 @@
         { x: 6474, y: 338, type: 'coin' }
       ],
       questionBlocks: [
-        { x: 2691, y: 190, w: 32, h: 32, item: 'plant', style: 'question' },
-        { x: 5391, y: 190, w: 32, h: 32, item: 'angel_wings', style: 'question' }
+        { x: 2549, y: 260, w: 32, h: 32, item: 'plant', style: 'question' },
+        { x: 5249, y: 260, w: 32, h: 32, item: 'angel_wings', style: 'question' }
       ],
       overheadHazards: [
         { x: 1120, y: 118, w: 34, h: 42, kind: 'volcanic_rock', label: '' },
@@ -5432,6 +5445,7 @@
         { x: 3354, y: 380, w: 140, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 3509, y: 300, w: 140, h: 20, oneWay: true, style: 'basalt' },
         { x: 3659, y: 220, w: 155, h: 20, oneWay: true, style: 'moai_stone' },
+        { x: 3505, y: 146, w: 104, h: 18, oneWay: true, style: 'moai_stone' },
         { x: 4234, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' },
         { x: 4902, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 5132, y: 304, w: 170, h: 20, oneWay: true, style: 'basalt' },
@@ -5529,7 +5543,7 @@
       flagX: 7180,
       flagY: GROUND_Y - 68,
       hints: [
-        { x: 190, y: 245, text: 'PLAYA ANAKENA: PIRAÑAS DEL PACÍFICO SALTAN DESDE LAS OLAS Y LOS GÉISERES QUEMAN.' }
+        { x: 190, y: 245, text: 'PLAYA ANAKENA: PIRAÑAS DEL PACÍFICO SALTAN DESDE LAS OLAS Y LOS CHORROS DE AGUA TE EMPUJAN.' }
       ],
       solids: [
         { x: 0, y: GROUND_Y, w: 920, h: 100, style: 'tropical_sand' },
@@ -5552,6 +5566,7 @@
         { x: 4362, y: 382, w: 175, h: 20, oneWay: true, style: 'wood' },
         { x: 5182, y: 382, w: 175, h: 20, oneWay: true, style: 'branch' },
         { x: 5412, y: 304, w: 170, h: 20, oneWay: true, style: 'moai_stone' },
+        { x: 5230, y: 224, w: 104, h: 18, oneWay: true, style: 'branch' },
         { x: 5918, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 6718, y: 382, w: 175, h: 20, oneWay: true, style: 'wood' },
         { x: 6948, y: 304, w: 170, h: 20, oneWay: true, style: 'branch' }
@@ -5652,6 +5667,8 @@
       hasWaterPits: true,
       hasWind: true,
       isFrigateSwarm: true,
+      isChileSwarm: true,
+      chileSwarmKind: 'frigate',
       swarmTriggerX: 6350,
       busLine: 'CRÁTER RANO KAU · RUMBO A VENEZUELA',
       width: 7800,
@@ -5670,8 +5687,8 @@
         { x: 4252, y: GROUND_Y, w: 560, h: 100, style: 'basalt' },
         { x: 5072, y: GROUND_Y, w: 640, h: 100, style: 'moai_stone' },
         { x: 5808, y: GROUND_Y, w: 560, h: 100, style: 'basalt' },
-        { x: 6608, y: GROUND_Y, w: 640, h: 100, style: 'moai_stone' },
-        { x: 7508, y: GROUND_Y, w: 292, h: 100, style: 'basalt' },
+        { x: 6608, y: GROUND_Y, w: 452, h: 100, style: 'moai_stone' },
+        { x: 7336, y: GROUND_Y, w: 464, h: 100, style: 'basalt' },
         { x: 110, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 340, y: 304, w: 170, h: 20, oneWay: true, style: 'basalt' },
         { x: 1126, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' },
@@ -5683,6 +5700,7 @@
         { x: 4362, y: 380, w: 140, h: 20, oneWay: true, style: 'basalt' },
         { x: 4517, y: 300, w: 140, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 4667, y: 220, w: 155, h: 20, oneWay: true, style: 'basalt' },
+        { x: 4600, y: 146, w: 104, h: 18, oneWay: true, style: 'moai_stone' },
         { x: 5182, y: 382, w: 175, h: 20, oneWay: true, style: 'moai_stone' },
         { x: 5412, y: 304, w: 170, h: 20, oneWay: true, style: 'basalt' },
         { x: 5918, y: 382, w: 175, h: 20, oneWay: true, style: 'basalt' },
@@ -5707,8 +5725,8 @@
         { x: 2614, y: 404, w: 76, h: 18, style: 'basalt', fallDelay: 0.58 },
         { x: 4860, y: 418, w: 76, h: 18, style: 'basalt', fallDelay: 0.60 },
         { x: 4970, y: 404, w: 76, h: 18, style: 'basalt', fallDelay: 0.58 },
-        { x: 7296, y: 418, w: 76, h: 18, style: 'basalt', fallDelay: 0.60 },
-        { x: 7406, y: 404, w: 76, h: 18, style: 'basalt', fallDelay: 0.58 }
+        { x: 7096, y: 418, w: 76, h: 18, style: 'basalt', fallDelay: 0.60 },
+        { x: 7206, y: 404, w: 76, h: 18, style: 'basalt', fallDelay: 0.58 }
       ],
       collectibles: [
         { x: 422, y: 260, type: 'coin' },
@@ -5785,9 +5803,9 @@
     }
   ];
 
-  // Interruptor central de acceso temporal por país (cambiar a false para habilitar Chile/Venezuela sin tocar su contenido)
+  // Interruptor central de acceso temporal por país (Chile habilitado por completo; Venezuela reservada)
   const LOCKED_COUNTRIES = {
-    chile: true,
+    chile: false,
     venezuela: true
   };
 
@@ -6098,6 +6116,66 @@
         { zoneIndex: 2, x: 5378, y: 264, hint: 'Sobre el bloque de hielo alto del Glaciar Martial' },
         { zoneIndex: 3, x: 6191, y: 262, hint: 'Sobre el mirador helado frente al Faro Les Éclaireurs' }
       ]
+    },
+    chile_santiago: {
+      id: 'relic_chile_santiago',
+      cityKey: 'chile_santiago',
+      country: 'chile',
+      name: 'Cóndor de los Andes',
+      icon: '🦅',
+      color: '#f59e0b',
+      description: 'Insignia dorada del Cóndor Andino forjada en las cumbres de la Cordillera',
+      spots: [
+        { zoneIndex: 0, x: 4653, y: 188, hint: 'En la cornisa alta secreta de La Moneda encadenando saltos desde las vigas superiores' },
+        { zoneIndex: 1, x: 4041, y: 110, hint: 'En el mirador aéreo más alto del Cerro San Cristóbal tras escalar el teleférico' },
+        { zoneIndex: 2, x: 3758, y: 188, hint: 'Sobre el balcón mosaico oculto en lo alto de Bellavista' },
+        { zoneIndex: 3, x: 5793, y: 190, hint: 'En la pasarela aérea elevada frente al Costanera Center bajo el viento andino' }
+      ]
+    },
+    chile_vina: {
+      id: 'relic_chile_vina',
+      cityKey: 'chile_vina',
+      country: 'chile',
+      name: 'Gaviota de Oro',
+      icon: '🕊️',
+      color: '#fde047',
+      description: 'Legendaria Gaviota de Oro de Viña del Mar y los cerros de Valparaíso',
+      spots: [
+        { zoneIndex: 0, x: 3493, y: 188, hint: 'Sobre el mirador costero oculto en lo alto de Reloj de Flores y Reñaca' },
+        { zoneIndex: 1, x: 3803, y: 110, hint: 'En la galería superior neogótica sobre el Palacio Vergara' },
+        { zoneIndex: 2, x: 3588, y: 188, hint: 'En el mirador colorido oculto sobre los cerros y ascensores de Valparaíso' },
+        { zoneIndex: 3, x: 4568, y: 110, hint: 'Sobre la viga más alta de la grúa pórtico durante el avance del buque' }
+      ]
+    },
+    chile_atacama: {
+      id: 'relic_chile_atacama',
+      cityKey: 'chile_atacama',
+      country: 'chile',
+      name: 'Meteorito de Atacama',
+      icon: '☄️',
+      color: '#c084fc',
+      description: 'Cristal celeste de meteorito hallado entre el Salar y el cielo de ALMA',
+      spots: [
+        { zoneIndex: 0, x: 5268, y: 188, hint: 'En la cresta roja elevada sobre las dunas del Valle de la Luna' },
+        { zoneIndex: 1, x: 3773, y: 188, hint: 'Sobre el risco de basalto alto entre los Géiseres del Tatio' },
+        { zoneIndex: 2, x: 3533, y: 110, hint: 'En la aguja de sal más alta sobre el Salar de Atacama' },
+        { zoneIndex: 3, x: 4568, y: 110, hint: 'Sobre la plataforma astronómica superior del Observatorio ALMA a 5.000m' }
+      ]
+    },
+    chile_pascua: {
+      id: 'relic_chile_pascua',
+      cityKey: 'chile_pascua',
+      country: 'chile',
+      name: 'Moái Dorado',
+      icon: '🗿',
+      color: '#fb923c',
+      description: 'Estatuilla ancestral de Moái tallada en oro volcánico de Rapa Nui',
+      spots: [
+        { zoneIndex: 0, x: 4433, y: 188, hint: 'Sobre el altar elevado de piedra volcánica en Ahu Tongariki' },
+        { zoneIndex: 1, x: 3543, y: 110, hint: 'En la cornisa más alta de la cantera de Moáis de Rano Raraku' },
+        { zoneIndex: 2, x: 5268, y: 188, hint: 'En la copa más alta sobre las palmeras y Moáis de Playa Anakena' },
+        { zoneIndex: 3, x: 4638, y: 110, hint: 'Sobre el risco sagrado de Orongo en lo alto del Volcán Rano Kau' }
+      ]
     }
   };
 
@@ -6376,6 +6454,141 @@
         { type: 'coin', x: 1540, y: 64 }, { type: 'coin', x: 1580, y: 64 }, { type: 'coin', x: 1680, y: 64 }, { type: 'coin', x: 1720, y: 64 },
         { type: 'coin', x: 2760, y: 64 }, { type: 'coin', x: 2800, y: 64 }, { type: 'coin', x: 2900, y: 64 }, { type: 'coin', x: 2940, y: 64 }
       ]
+    },
+    secret_chile: {
+      key: 'secret_chile',
+      country: 'chile',
+      id: 1,
+      isSecretBonus: true,
+      noLifeLossOnFail: false,
+      hasEnemies: false,
+      hasWaterPits: false,
+      hasLavaPits: false,
+      hasDeadlyPits: false,
+      name: 'Bonus Frenético: Torres del Paine',
+      subtitle: '¡50s frenéticos en la Patagonia Austral sin pozos ni enemigos!',
+      nextDestination: 'Chile',
+      theme: 'ch_bonus_paine',
+      musicTheme: 'bonus_ibiza',
+      timeLimit: 50,
+      width: 4200,
+      spawn: { x: 80, y: 390 },
+      flagX: 3960,
+      flagY: GROUND_Y - 68,
+      hints: [
+        { x: 120, y: 390, text: '¡50s SIN ENEMIGOS NI POZOS! Cruza Torres del Paine antes de 00 para llevarte el botín ✨' }
+      ],
+      solids: [
+        { x: 0, y: GROUND_Y, w: 4200, h: 100, style: 'martial_rock' },
+        // Terrazas patagónicas nivel 1 (y = 374)
+        { x: 235, y: 374, w: 225, h: 18, oneWay: true, style: 'wood' },
+        { x: 750, y: 374, w: 240, h: 18, oneWay: true, style: 'martial_rock' },
+        { x: 1300, y: 374, w: 250, h: 18, oneWay: true, style: 'snow_dock' },
+        { x: 1860, y: 374, w: 250, h: 18, oneWay: true, style: 'wood' },
+        { x: 2420, y: 374, w: 250, h: 18, oneWay: true, style: 'martial_rock' },
+        { x: 2980, y: 374, w: 245, h: 18, oneWay: true, style: 'snow_dock' },
+        { x: 3480, y: 374, w: 225, h: 18, oneWay: true, style: 'wood' },
+        // Miradores glaciares nivel 2 (y = 280)
+        { x: 470, y: 280, w: 255, h: 18, oneWay: true, style: 'martial_rock' },
+        { x: 1020, y: 280, w: 255, h: 18, oneWay: true, style: 'snow_dock' },
+        { x: 1580, y: 280, w: 260, h: 18, oneWay: true, style: 'wood' },
+        { x: 2140, y: 280, w: 260, h: 18, oneWay: true, style: 'martial_rock' },
+        { x: 2700, y: 280, w: 255, h: 18, oneWay: true, style: 'snow_dock' },
+        { x: 3240, y: 280, w: 230, h: 18, oneWay: true, style: 'wood' },
+        // Pasarela cordillerana nivel 3 (y = 184)
+        { x: 680, y: 184, w: 310, h: 18, oneWay: true, style: 'snow_dock' },
+        { x: 1240, y: 184, w: 330, h: 18, oneWay: true, style: 'martial_rock' },
+        { x: 1840, y: 184, w: 320, h: 18, oneWay: true, style: 'snow_dock' },
+        { x: 2440, y: 184, w: 330, h: 18, oneWay: true, style: 'martial_rock' },
+        { x: 3030, y: 184, w: 290, h: 18, oneWay: true, style: 'snow_dock' },
+        // Cumbres de granito (y = 104)
+        { x: 1550, y: 104, w: 230, h: 18, oneWay: true, style: 'wood' },
+        { x: 2780, y: 104, w: 230, h: 18, oneWay: true, style: 'wood' }
+      ],
+      movingPlatforms: [
+        { sx: 960, sy: 184, w: 110, h: 18, mode: 'oscillate', angleDeg: 0, dist: 158, phase: 0, speed: 152, style: 'snow_dock' },
+        { sx: 2160, sy: 184, w: 110, h: 18, mode: 'oscillate', angleDeg: 0, dist: 160, phase: 1.45, speed: 156, style: 'snow_dock' }
+      ],
+      bouncyDrums: [
+        { x: 165, y: GROUND_Y, w: 72, h: 46, bounceVy: -770, style: 'circus' },
+        { x: 665, y: GROUND_Y, w: 72, h: 46, bounceVy: -780, style: 'circus' },
+        { x: 1215, y: GROUND_Y, w: 72, h: 46, bounceVy: -780, style: 'circus' },
+        { x: 1775, y: GROUND_Y, w: 72, h: 46, bounceVy: -780, style: 'circus' },
+        { x: 2335, y: GROUND_Y, w: 72, h: 46, bounceVy: -780, style: 'circus' },
+        { x: 2895, y: GROUND_Y, w: 72, h: 46, bounceVy: -780, style: 'circus' },
+        { x: 3385, y: GROUND_Y, w: 72, h: 46, bounceVy: -770, style: 'circus' },
+        // Bombos elevados entre picos y glaciares
+        { x: 830, y: 374, w: 68, h: 42, bounceVy: -740, style: 'circus' },
+        { x: 1390, y: 374, w: 68, h: 42, bounceVy: -740, style: 'circus' },
+        { x: 2510, y: 374, w: 68, h: 42, bounceVy: -740, style: 'circus' },
+        { x: 1670, y: 280, w: 68, h: 42, bounceVy: -725, style: 'circus' },
+        { x: 2795, y: 280, w: 68, h: 42, bounceVy: -725, style: 'circus' }
+      ],
+      subwayVents: [
+        { x: 530, y: GROUND_Y, w: 66, height: 335, period: 0, phase: 0, kind: 'vent' },
+        { x: 1105, y: GROUND_Y, w: 66, height: 335, period: 0, phase: 0, kind: 'vent' },
+        { x: 2020, y: GROUND_Y, w: 66, height: 340, period: 0, phase: 0, kind: 'vent' },
+        { x: 2630, y: GROUND_Y, w: 66, height: 340, period: 0, phase: 0, kind: 'vent' },
+        { x: 3180, y: GROUND_Y, w: 66, height: 335, period: 0, phase: 0, kind: 'vent' }
+      ],
+      collectibles: [
+        // Power-ups & recompensas 1-UP
+        { type: 'angel_wings', x: 332, y: 332 },
+        { type: 'electric_shield', x: 1408, y: 142 },
+        { type: 'plant', x: 2256, y: 238 },
+        { type: 'empanada', x: 1972, y: 332 },
+        { type: 'burger', x: 3092, y: 332 },
+        { type: '1up_bone', x: 1656, y: 62 },
+        { type: '1up_bone', x: 2886, y: 62 },
+        { type: 'extra_life_heart', x: 3576, y: 332 },
+        // Carriles de monedas en suelo (y = 420)
+        { type: 'coin', x: 255, y: 420 }, { type: 'coin', x: 295, y: 420 }, { type: 'coin', x: 335, y: 420 }, { type: 'coin', x: 375, y: 420 }, { type: 'coin', x: 415, y: 420 },
+        { type: 'coin', x: 770, y: 420 }, { type: 'coin', x: 810, y: 420 }, { type: 'coin', x: 850, y: 420 }, { type: 'coin', x: 890, y: 420 }, { type: 'coin', x: 930, y: 420 },
+        { type: 'coin', x: 1320, y: 420 }, { type: 'coin', x: 1360, y: 420 }, { type: 'coin', x: 1400, y: 420 }, { type: 'coin', x: 1440, y: 420 }, { type: 'coin', x: 1480, y: 420 },
+        { type: 'coin', x: 1880, y: 420 }, { type: 'coin', x: 1920, y: 420 }, { type: 'coin', x: 1960, y: 420 }, { type: 'coin', x: 2000, y: 420 },
+        { type: 'coin', x: 2440, y: 420 }, { type: 'coin', x: 2480, y: 420 }, { type: 'coin', x: 2520, y: 420 }, { type: 'coin', x: 2560, y: 420 },
+        { type: 'coin', x: 3000, y: 420 }, { type: 'coin', x: 3040, y: 420 }, { type: 'coin', x: 3080, y: 420 }, { type: 'coin', x: 3120, y: 420 },
+        { type: 'coin', x: 3500, y: 420 }, { type: 'coin', x: 3540, y: 420 }, { type: 'coin', x: 3580, y: 420 }, { type: 'coin', x: 3620, y: 420 },
+        { type: 'coin', x: 3720, y: 420 }, { type: 'coin', x: 3760, y: 420 }, { type: 'coin', x: 3800, y: 420 }, { type: 'coin', x: 3840, y: 420 }, { type: 'coin', x: 3880, y: 420 },
+        // Carriles Nivel 1 (y = 334)
+        { type: 'coin', x: 252, y: 334 }, { type: 'coin', x: 292, y: 334 }, { type: 'coin', x: 372, y: 334 }, { type: 'coin', x: 412, y: 334 },
+        { type: 'coin', x: 758, y: 334 }, { type: 'coin', x: 794, y: 334 }, { type: 'coin', x: 916, y: 334 }, { type: 'coin', x: 956, y: 334 },
+        { type: 'coin', x: 1320, y: 334 }, { type: 'coin', x: 1360, y: 334 }, { type: 'coin', x: 1476, y: 334 }, { type: 'coin', x: 1516, y: 334 },
+        { type: 'coin', x: 1880, y: 334 }, { type: 'coin', x: 1920, y: 334 }, { type: 'coin', x: 2020, y: 334 }, { type: 'coin', x: 2060, y: 334 },
+        { type: 'coin', x: 2440, y: 334 }, { type: 'coin', x: 2480, y: 334 }, { type: 'coin', x: 2596, y: 334 }, { type: 'coin', x: 2636, y: 334 },
+        { type: 'coin', x: 3000, y: 334 }, { type: 'coin', x: 3040, y: 334 }, { type: 'coin', x: 3142, y: 334 }, { type: 'coin', x: 3182, y: 334 },
+        // Carriles Nivel 2 (y = 240)
+        { type: 'coin', x: 490, y: 240 }, { type: 'coin', x: 530, y: 240 }, { type: 'coin', x: 570, y: 240 }, { type: 'coin', x: 610, y: 240 }, { type: 'coin', x: 650, y: 240 }, { type: 'coin', x: 690, y: 240 },
+        { type: 'coin', x: 1040, y: 240 }, { type: 'coin', x: 1080, y: 240 }, { type: 'coin', x: 1120, y: 240 }, { type: 'coin', x: 1160, y: 240 }, { type: 'coin', x: 1200, y: 240 }, { type: 'coin', x: 1240, y: 240 },
+        { type: 'coin', x: 1600, y: 240 }, { type: 'coin', x: 1640, y: 240 }, { type: 'coin', x: 1756, y: 240 }, { type: 'coin', x: 1796, y: 240 },
+        { type: 'coin', x: 2160, y: 240 }, { type: 'coin', x: 2200, y: 240 }, { type: 'coin', x: 2308, y: 240 }, { type: 'coin', x: 2348, y: 240 },
+        { type: 'coin', x: 2720, y: 240 }, { type: 'coin', x: 2760, y: 240 }, { type: 'coin', x: 2880, y: 240 }, { type: 'coin', x: 2920, y: 240 },
+        { type: 'coin', x: 3260, y: 240 }, { type: 'coin', x: 3300, y: 240 }, { type: 'coin', x: 3340, y: 240 }, { type: 'coin', x: 3380, y: 240 }, { type: 'coin', x: 3420, y: 240 },
+        // Pasarela cordillerana Nivel 3 (y = 144)
+        { type: 'coin', x: 700, y: 144 }, { type: 'coin', x: 740, y: 144 }, { type: 'coin', x: 780, y: 144 }, { type: 'coin', x: 820, y: 144 }, { type: 'coin', x: 860, y: 144 }, { type: 'coin', x: 900, y: 144 }, { type: 'coin', x: 940, y: 144 },
+        { type: 'coin', x: 1260, y: 144 }, { type: 'coin', x: 1300, y: 144 }, { type: 'coin', x: 1340, y: 144 }, { type: 'coin', x: 1466, y: 144 }, { type: 'coin', x: 1506, y: 144 }, { type: 'coin', x: 1546, y: 144 },
+        { type: 'coin', x: 1860, y: 144 }, { type: 'coin', x: 1900, y: 144 }, { type: 'coin', x: 1940, y: 144 }, { type: 'coin', x: 1980, y: 144 }, { type: 'coin', x: 2020, y: 144 }, { type: 'coin', x: 2060, y: 144 }, { type: 'coin', x: 2100, y: 144 },
+        { type: 'coin', x: 2460, y: 144 }, { type: 'coin', x: 2500, y: 144 }, { type: 'coin', x: 2540, y: 144 }, { type: 'coin', x: 2580, y: 144 }, { type: 'coin', x: 2620, y: 144 }, { type: 'coin', x: 2660, y: 144 }, { type: 'coin', x: 2700, y: 144 },
+        { type: 'coin', x: 3050, y: 144 }, { type: 'coin', x: 3090, y: 144 }, { type: 'coin', x: 3130, y: 144 }, { type: 'coin', x: 3170, y: 144 }, { type: 'coin', x: 3210, y: 144 }, { type: 'coin', x: 3250, y: 144 },
+        // Columnas verticales sobre bombos y corrientes patagónicas
+        { type: 'coin', x: 188, y: 356 }, { type: 'coin', x: 188, y: 316 }, { type: 'coin', x: 188, y: 276 },
+        { type: 'coin', x: 550, y: 360 }, { type: 'coin', x: 550, y: 320 }, { type: 'coin', x: 550, y: 208 },
+        { type: 'coin', x: 688, y: 356 }, { type: 'coin', x: 688, y: 316 }, { type: 'coin', x: 688, y: 208 },
+        { type: 'coin', x: 1125, y: 360 }, { type: 'coin', x: 1125, y: 320 }, { type: 'coin', x: 1125, y: 208 },
+        { type: 'coin', x: 1238, y: 356 }, { type: 'coin', x: 1238, y: 316 }, { type: 'coin', x: 1238, y: 208 },
+        { type: 'coin', x: 1691, y: 200 }, { type: 'coin', x: 1691, y: 160 },
+        { type: 'coin', x: 1798, y: 356 }, { type: 'coin', x: 1798, y: 316 }, { type: 'coin', x: 1798, y: 208 },
+        { type: 'coin', x: 2040, y: 306 }, { type: 'coin', x: 2040, y: 236 },
+        { type: 'coin', x: 2358, y: 356 }, { type: 'coin', x: 2358, y: 316 }, { type: 'coin', x: 2358, y: 208 },
+        { type: 'coin', x: 2650, y: 306 }, { type: 'coin', x: 2650, y: 236 },
+        { type: 'coin', x: 2816, y: 200 }, { type: 'coin', x: 2816, y: 160 },
+        { type: 'coin', x: 2918, y: 356 }, { type: 'coin', x: 2918, y: 316 }, { type: 'coin', x: 2918, y: 208 },
+        { type: 'coin', x: 3200, y: 306 }, { type: 'coin', x: 3200, y: 236 },
+        { type: 'coin', x: 3428, y: 356 }, { type: 'coin', x: 3428, y: 316 }, { type: 'coin', x: 3428, y: 210 },
+        // Monedas en Cumbres de Granito (y = 64)
+        { type: 'coin', x: 1570, y: 64 }, { type: 'coin', x: 1610, y: 64 }, { type: 'coin', x: 1700, y: 64 }, { type: 'coin', x: 1740, y: 64 },
+        { type: 'coin', x: 2800, y: 64 }, { type: 'coin', x: 2840, y: 64 }, { type: 'coin', x: 2930, y: 64 }, { type: 'coin', x: 2970, y: 64 }
+      ]
     }
   };
 
@@ -6564,6 +6777,22 @@
         this.drawBonusIbiza(ctx, cameraX, width, height, time, levelWidth);
       } else if (theme === 'bonus_iguazu') {
         this.drawBonusIguazu(ctx, cameraX, width, height, time, levelWidth);
+      } else if (theme === 'ch_bonus_paine') {
+        this.drawBonusTorresDelPaine(ctx, cameraX, width, height, time, levelWidth);
+      } else if (theme === 'ch_santiago_plaza') {
+        this.drawSantiagoPlazaArmasMoneda(ctx, cameraX, width, height, time, levelWidth);
+      } else if (theme === 'ch_santiago_cristobal') {
+        this.drawSantiagoSanCristobal(ctx, cameraX, width, height, time, levelWidth);
+      } else if (theme === 'ch_santiago_lastarria') {
+        this.drawSantiagoLastarriaBellavista(ctx, cameraX, width, height, time, levelWidth);
+      } else if (theme === 'ch_santiago_costanera') {
+        this.drawSantiagoCostaneraAndes(ctx, cameraX, width, height, time, levelWidth);
+      } else if (theme === 'ch_atacama_luna') {
+        this.drawAtacamaValleDeLaLuna(ctx, cameraX, width, height, time, levelWidth);
+      } else if (theme === 'ch_atacama_tatio') {
+        this.drawAtacamaGeiseresDelTatio(ctx, cameraX, width, height, time, levelWidth);
+      } else if (theme === 'ch_pascua_anakena') {
+        this.drawPascuaAnakenaPlaya(ctx, cameraX, width, height, time, levelWidth);
       } else if (typeof theme === 'string' && theme.indexOf('ch_') === 0) {
         this.drawChileTheme(ctx, theme, cameraX, width, height, time, levelWidth);
       } else if (theme === 'ushuaia_centro') {
@@ -18699,10 +18928,44 @@
         ctx.fillRect(x + 10, y + 4, Math.max(0, w - 20), 4);
       } else if (p.style === 'valpo_stairs') {
         const stairCols = ['#facc15', '#38bdf8', '#fb7185', '#4ade80'];
-        for (let sx = 6, idx = 0; sx < w - 12; sx += 22, idx++) {
-          ctx.fillStyle = stairCols[idx % stairCols.length];
-          ctx.fillRect(x + sx, y + 3, 18, Math.max(4, h - 6));
+        const inset = 1.2;
+        const innerX = x + inset;
+        const innerY = y + inset;
+        const innerW = Math.max(0, w - inset * 2);
+        const innerH = Math.max(0, h - inset * 2);
+        const clipR = Math.max(0, Math.min(groundCutR, innerW * 0.5, innerH * 0.5));
+        const stripeWidth = 18;
+        const stripeStep = 22;
+        const maxRightX = x + w - inset;
+        if (innerW > 0 && innerH > 0) {
+          ctx.save();
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(innerX, innerY, innerW, innerH, clipR);
+          } else {
+            ctx.rect(innerX, innerY, innerW, innerH);
+          }
+          ctx.clip();
+          for (let currentX = x + 4, idx = 0; currentX < maxRightX; currentX += stripeStep, idx++) {
+            const drawW = Math.min(stripeWidth, maxRightX - currentX);
+            if (drawW <= 0) break;
+            ctx.fillStyle = stairCols[idx % stairCols.length];
+            ctx.fillRect(currentX, y + 2, drawW, Math.max(2, h - 4));
+          }
+          ctx.restore();
         }
+        // Contorno oscuro redondeado y brillo superior trazados al final sobre la cápsula ya recortada
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(x, y, w, h, groundCutR);
+        } else {
+          ctx.rect(x, y, w, h);
+        }
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x + 4, y + 0.5, Math.max(0, w - 8), 2.2);
       } else if (p.style === 'salt') {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(x + 2, y + 1, Math.max(0, w - 4), 4);
@@ -31582,6 +31845,828 @@
       }
     }
 
+    /**
+     * Renderer diurno dedicado EXCLUSIVAMENTE a la Zona 1 de Santiago de Chile:
+     * Plaza de Armas y La Moneda (`ch_santiago_plaza`, width = 6700).
+     * Aislado estrictamente de Zonas 2 (Cerro San Cristóbal), 3 (Lastarria/Bellavista) y 4 (Costanera/Andes).
+     * Arquitectura de 4 capas en paseo cívico e histórico continuo por worldX / cameraX:
+     * - Capa 0: Cielo diurno santiaguino con volumen (cúmulos dramáticos sobre Plaza/Catedral -> azul cívico radiante en La Bolsa/La Moneda -> brisa luminosa sobre Bicentenario/Entel)
+     * - Capa 1: Horizonte urbano desaturado del centro de Santiago y perfil tenue de la precordillera
+     * - Capa 2: 5 Tramos monumentales secuenciales reflejando las 7 referencias visuales (culling estricto, sin clonado ni loop corto):
+     *           1. Plaza de Armas: Portales, Letras Monumentales 3D "STGO" y Estatua Ecuestre Pedro de Valdivia
+     *           2. Catedral Metropolitana, Torre Moderna de Vidrio y Palacio del Correo Central
+     *           3. Palacio Consistorial / Esquina Cívica y Barrio La Bolsa (Bolsa de Comercio de Santiago)
+     *           4. Palacio de La Moneda y Plaza de la Ciudadanía / Constitución con doble hilera de mástiles
+     *           5. Bandera Bicentenario Gigante ondeando y Torre Entel
+     * - Separación atmosférica sutil sobre la franja activa para garantizar 100 % de legibilidad sobre fachadas blancas
+     * - Capa 3: Detalle cercano de plazas y paseos (palmeras, faroles, bolardos, bordes escalonados y sombras de arcadas, recorte <= 448px)
+     */
+    static drawSantiagoPlazaArmasMoneda(ctx, cameraX, w, h, time, levelWidth = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para legibilidad total de plataformas y personajes
+      const worldW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 6700;
+      const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+      const maxCam = Math.max(1, worldW - w);
+      const progress = Math.max(0, Math.min(1, cam / maxCam));
+      const scaleW = worldW / 6700;
+      const camCenter = cam + w * 0.5;
+      const pfMid = 0.62;
+      const screenXForWorld = (worldX, pf = pfMid) => w * 0.5 + (worldX - camCenter) * pf;
+      const spr = global.SpriteBank || null;
+
+      ctx.save();
+
+      // Capa 0: Cielo diurno santiaguino con volumen y nubes dramáticas en parallax muy lento
+      if (spr && typeof spr.drawPlazaMonedaSkyHD === 'function') {
+        spr.drawPlazaMonedaSkyHD(ctx, cam, w, h, t, progress);
+      } else {
+        const fallbackSky = ctx.createLinearGradient(0, 0, 0, h);
+        fallbackSky.addColorStop(0, '#1e78d4');
+        fallbackSky.addColorStop(0.55, '#68b4ec');
+        fallbackSky.addColorStop(1, '#dbeafe');
+        ctx.fillStyle = fallbackSky;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Capas 1, 2 y 3 recortadas limpiamente sobre groundLineY = 448
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, groundLineY);
+      ctx.clip();
+
+      // Capa 1: Horizonte urbano moderno desaturado y perfil tenue de la precordillera
+      if (spr && typeof spr.drawPlazaMonedaHorizonHD === 'function') {
+        spr.drawPlazaMonedaHorizonHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      // Capa 2: 5 Tramos monumentales secuenciales por worldX (culling estricto por viewport a 60 FPS)
+      const cullMargin = 460;
+
+      // Tramo 1 (Inicio): Plaza de Armas — Letras Monumentales "STGO", Portales y Estatua Ecuestre (refs. plaza armas 5 y 1)
+      const stgoX = screenXForWorld(620 * scaleW, pfMid);
+      if (stgoX > -cullMargin && stgoX < w + cullMargin && spr && typeof spr.drawPlazaArmasStgoPortalesHD === 'function') {
+        spr.drawPlazaArmasStgoPortalesHD(ctx, stgoX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 2: Catedral Metropolitana, Torre de Vidrio y Palacio del Correo Central (refs. plaza armas 4 y 1)
+      const catedralX = screenXForWorld(1920 * scaleW, pfMid);
+      if (catedralX > -cullMargin && catedralX < w + cullMargin && spr && typeof spr.drawPlazaCatedralCorreoHD === 'function') {
+        spr.drawPlazaCatedralCorreoHD(ctx, catedralX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 3 (Transición casco histórico): Palacio Consistorial y Barrio La Bolsa (refs. plaza armas 2 y 3)
+      const bolsaX = screenXForWorld(3260 * scaleW, pfMid);
+      if (bolsaX > -cullMargin && bolsaX < w + cullMargin && spr && typeof spr.drawPlazaConsistorialBolsaHD === 'function') {
+        spr.drawPlazaConsistorialBolsaHD(ctx, bolsaX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 4 (Clímax cívico): Palacio de La Moneda y Plaza de la Ciudadanía / Constitución (ref. plaza armas)
+      const monedaX = screenXForWorld(4680 * scaleW, pfMid);
+      if (monedaX > -cullMargin && monedaX < w + cullMargin && spr && typeof spr.drawPlazaLaMonedaCivicHD === 'function') {
+        spr.drawPlazaLaMonedaCivicHD(ctx, monedaX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 5 (Cierre hacia la meta): Bandera Bicentenario Gigante y Torre Entel (ref. plaza armas 6)
+      const entelX = screenXForWorld(6020 * scaleW, pfMid);
+      if (entelX > -cullMargin && entelX < w + cullMargin && spr && typeof spr.drawPlazaBicentenarioEntelHD === 'function') {
+        spr.drawPlazaBicentenarioEntelHD(ctx, entelX, groundLineY, t, 1.0);
+      }
+
+      // Separación atmosférica sutil sobre la franja activa de gameplay para controlar el brillo
+      // de fachadas blancas luminosas (La Moneda, STGO, Correo Central) y asegurar 100 % de legibilidad
+      const contrastVeil = ctx.createLinearGradient(0, 132, 0, groundLineY);
+      contrastVeil.addColorStop(0.0, 'rgba(24, 42, 68, 0.03)');
+      contrastVeil.addColorStop(0.48, 'rgba(26, 44, 72, 0.12)');
+      contrastVeil.addColorStop(1.0, 'rgba(20, 34, 58, 0.17)');
+      ctx.fillStyle = contrastVeil;
+      ctx.fillRect(0, 132, w, groundLineY - 132);
+
+      // Capa 3: Detalle cercano de plazas y paseos (palmeras, faroles patrimoniales, bolardos y jardines bajos)
+      if (spr && typeof spr.drawPlazaMonedaForegroundHD === 'function') {
+        spr.drawPlazaMonedaForegroundHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      ctx.restore();
+
+      // Abismo urbano bajo fosos mortales (y >= 460) + borde continuo de vereda cívica de granito (448..460)
+      const pitGrad = ctx.createLinearGradient(0, 460, 0, h);
+      pitGrad.addColorStop(0.0, '#1f2937');
+      pitGrad.addColorStop(0.55, '#111827');
+      pitGrad.addColorStop(1.0, '#070a12');
+      ctx.fillStyle = pitGrad;
+      ctx.fillRect(0, 460, w, h - 460);
+
+      // Vereda patrimonial de granito claro continuo sobre el plano jugable (448..460)
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(0, 456, w, 4);
+
+      ctx.restore();
+    }
+
+    /**
+     * Renderer nocturno dedicado EXCLUSIVAMENTE a la Zona 4 de Santiago de Chile:
+     * Costanera Center y Cordillera de los Andes (`ch_santiago_costanera`, width = 7600).
+     * Aislado estrictamente de Zonas 1 (Plaza/La Moneda), 2 (Cerro San Cristóbal) y 3 (Lastarria/Bellavista).
+     * Arquitectura de 4 capas en viaje nocturno continuo desde Sanhattan hacia la Alta Cordillera:
+     * - Capa 0: Cielo nocturno andino (humo urbano cálido -> índigo -> pizarra lunar -> alta montaña estrellada + turquesa)
+     * - Capa 1: Muralla colosal de la Cordillera de los Andes ganando protagonismo + aura de Superluna
+     * - Capa 2: 6 Tramos monumentales secuenciales por worldX (culling estricto, sin clonado ni loop corto):
+     *           1. Sanhattan y Río Mapocho -> 2. Gran Torre Costanera Center Show de Luces ->
+     *           3. Santiago Ámbar + Andes Rosados -> 4. Cordillera Nevada Plateada ->
+     *           5. Superluna Monumental + Picos Terracota -> 6. Alta Cordillera Estrellada
+     * - Velo nocturno de contraste controlado sobre la franja activa de gameplay
+     * - Capa 3: Detalle cercano (Sanhattan urbano -> crestas rocosas precordilleranas, recorte <= 448px)
+     */
+    static drawSantiagoCostaneraAndes(ctx, cameraX, w, h, time, levelWidth = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para legibilidad total de plataformas y personajes
+      const worldW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 7600;
+      const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+      const maxCam = Math.max(1, worldW - w);
+      const progress = Math.max(0, Math.min(1, cam / maxCam));
+      const scaleW = worldW / 7600;
+      const camCenter = cam + w * 0.5;
+      const pfMid = 0.62;
+      const screenXForWorld = (worldX, pf = pfMid) => w * 0.5 + (worldX - camCenter) * pf;
+      const spr = global.SpriteBank || null;
+
+      ctx.save();
+
+      // Capa 0: Cielo nocturno andino progresivo y campo estelar
+      if (spr && typeof spr.drawCostaneraAndesSkyHD === 'function') {
+        spr.drawCostaneraAndesSkyHD(ctx, cam, w, h, t, progress);
+      } else {
+        const fallbackNight = ctx.createLinearGradient(0, 0, 0, h);
+        fallbackNight.addColorStop(0, '#070b16');
+        fallbackNight.addColorStop(0.6, '#141e36');
+        fallbackNight.addColorStop(1, '#0b101d');
+        ctx.fillStyle = fallbackNight;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Capas 1, 2 y 3 recortadas limpiamente sobre groundLineY = 448
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, groundLineY);
+      ctx.clip();
+
+      // Capa 1: Muralla colosal de los Andes creciendo hacia la segunda mitad + halo lunar cordillerano
+      if (spr && typeof spr.drawCostaneraAndesHorizonHD === 'function') {
+        spr.drawCostaneraAndesHorizonHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      // Capa 2: 6 Tramos monumentales secuenciales por worldX (culling estricto por viewport a 60 FPS)
+      const cullMargin = 460;
+
+      // Tramo 1 (Inicio): Panorama Nocturno de Sanhattan y Río Mapocho (ref. costanera center 1)
+      const sanhattanX = screenXForWorld(560 * scaleW, pfMid);
+      if (sanhattanX > -cullMargin && sanhattanX < w + cullMargin && spr && typeof spr.drawCostaneraSanhattanMapochoHD === 'function') {
+        spr.drawCostaneraSanhattanMapochoHD(ctx, sanhattanX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 2 (Clímax urbano): Gran Torre Santiago / Costanera Center en Show de Luces (refs. costanera center, 2 y 3)
+      const towerX = screenXForWorld(1860 * scaleW, pfMid);
+      if (towerX > -cullMargin && towerX < w + cullMargin && spr && typeof spr.drawCostaneraTowerLightShowHD === 'function') {
+        spr.drawCostaneraTowerLightShowHD(ctx, towerX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 3 (Transición ciudad -> montaña): Santiago Ámbar bajo Muralla Rosada de los Andes (ref. costanera center 5)
+      const pinkAndesX = screenXForWorld(3180 * scaleW, pfMid);
+      if (pinkAndesX > -cullMargin && pinkAndesX < w + cullMargin && spr && typeof spr.drawCostaneraAmberCityPinkAndesHD === 'function') {
+        spr.drawCostaneraAmberCityPinkAndesHD(ctx, pinkAndesX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 4: Cordillera Nevada Plateada a la Luz de la Luna (ref. costanera center 4)
+      const silverAndesX = screenXForWorld(4500 * scaleW, pfMid);
+      if (silverAndesX > -cullMargin && silverAndesX < w + cullMargin && spr && typeof spr.drawCostaneraMoonlitSilverAndesHD === 'function') {
+        spr.drawCostaneraMoonlitSilverAndesHD(ctx, silverAndesX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 5: Superluna Monumental Asomando sobre los Andes Terracota (ref. costanera center 6)
+      const supermoonX = screenXForWorld(5800 * scaleW, pfMid);
+      if (supermoonX > -cullMargin && supermoonX < w + cullMargin && spr && typeof spr.drawCostaneraSupermoonAndesHD === 'function') {
+        spr.drawCostaneraSupermoonAndesHD(ctx, supermoonX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 6 (Cierre épico hacia la meta): Alta Cordillera Estrellada (ref. costanera center 7)
+      const starryAndesX = screenXForWorld(7060 * scaleW, pfMid);
+      if (starryAndesX > -cullMargin && starryAndesX < w + cullMargin && spr && typeof spr.drawCostaneraStarryHighAndesHD === 'function') {
+        spr.drawCostaneraStarryHighAndesHD(ctx, starryAndesX, groundLineY, t, 1.0);
+      }
+
+      // Velo nocturno de contraste controlado sobre la franja activa de plataformas y combate
+      // Garantiza nitidez total para Nico, Andrea, La Tina, monedas, reliquia, hielos y Cóndores
+      const nightVeil = ctx.createLinearGradient(0, 140, 0, groundLineY);
+      nightVeil.addColorStop(0.0, 'rgba(8, 12, 26, 0.04)');
+      nightVeil.addColorStop(0.45, 'rgba(8, 13, 28, 0.16)');
+      nightVeil.addColorStop(1.0, 'rgba(6, 10, 22, 0.24)');
+      ctx.fillStyle = nightVeil;
+      ctx.fillRect(0, 140, w, groundLineY - 140);
+
+      // Capa 3: Detalle cercano progresivo (Sanhattan iluminado -> crestas rocosas precordilleranas con nieve)
+      if (spr && typeof spr.drawCostaneraAndesForegroundHD === 'function') {
+        spr.drawCostaneraAndesForegroundHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      ctx.restore();
+
+      // Abismo nocturno andino bajo fosos mortales (y >= 460) + borde continuo sobre GROUND_Y (448..460)
+      const chasmGrad = ctx.createLinearGradient(0, 460, 0, h);
+      chasmGrad.addColorStop(0.0, '#0d1526');
+      chasmGrad.addColorStop(0.55, '#070b15');
+      chasmGrad.addColorStop(1.0, '#03050a');
+      ctx.fillStyle = chasmGrad;
+      ctx.fillRect(0, 460, w, h - 460);
+
+      // Borde urbano/andino oscuro continuo (448..460) con arista sutil para definir el piso jugable
+      ctx.fillStyle = progress > 0.5 ? '#1e293b' : '#334155';
+      ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+      ctx.fillStyle = progress > 0.5 ? '#0f172a' : '#1e293b';
+      ctx.fillRect(0, 456, w, 4);
+
+      ctx.restore();
+    }
+
+    /**
+     * Renderer dedicado EXCLUSIVAMENTE a la Zona 1 del Desierto de Atacama:
+     * Valle de la Luna (`ch_atacama_luna`, width = 7400).
+     * Recorrido atmosférico continuo del Mediodía cobalto a la Vía Láctea en 4 capas:
+     * - Capa 0: Cielo de Atacama con transición real de luz (Mediodía -> Tarde -> Hora dorada -> Alpenglow -> Vía Láctea)
+     * - Capa 1: Cordillera de los Andes y Volcán Licancabur (parallax lento, cumbres en rosa al atardecer)
+     * - Capa 2: 6 tramos monumentales fieles a las 7 referencias en orden narrativo por worldX (culling estricto, sin clonar)
+     * - Capa 3: Detalle geológico cercano 100% opaco (opacidad sólida sin transparencias, recorte <= groundLineY = 448)
+     */
+    static drawAtacamaValleDeLaLuna(ctx, cameraX, w, h, time, levelWidth = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para legibilidad total de plataformas y personajes
+      const worldW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 7400;
+      const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+      const maxCam = Math.max(1, worldW - w);
+      const progress = Math.max(0, Math.min(1, cam / maxCam));
+      const scaleW = worldW / 7400;
+      const camCenter = cam + w * 0.5;
+      const pfMid = 0.62;
+      const screenXForWorld = (worldX, pf = pfMid) => w * 0.5 + (worldX - camCenter) * pf;
+      const spr = global.SpriteBank || null;
+
+      ctx.save();
+
+      // Capa 0: Cielo del Desierto de Atacama con transición real del mediodía a la Vía Láctea
+      if (spr && typeof spr.drawValleLunaSkyHD === 'function') {
+        spr.drawValleLunaSkyHD(ctx, cam, w, h, t, progress);
+      } else {
+        const fallbackSky = ctx.createLinearGradient(0, 0, 0, h);
+        fallbackSky.addColorStop(0, '#143d82');
+        fallbackSky.addColorStop(1, '#7db6e6');
+        ctx.fillStyle = fallbackSky;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Capas 1, 2 y 3 recortadas estrictamente sobre groundLineY = 448
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, groundLineY);
+      ctx.clip();
+
+      // Capa 1: Cordillera de los Andes y Volcán Licancabur (parallax muy lento)
+      if (spr && typeof spr.drawValleLunaAndesLicancaburHD === 'function') {
+        spr.drawValleLunaAndesLicancaburHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      // Capa 2: 6 Tramos monumentales secuenciales por worldX (culling estricto a 60 FPS, sin clonar)
+      const cullMargin = 460;
+
+      // Tramo 1 (Inicio): Planicie Salina y "Las Tres Marías" (ref. 6.jpg)
+      const tresMariasX = screenXForWorld(580 * scaleW, pfMid);
+      if (tresMariasX > -cullMargin && tresMariasX < w + cullMargin && spr && typeof spr.drawValleLunaTresMariasHD === 'function') {
+        spr.drawValleLunaTresMariasHD(ctx, tresMariasX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 2: Quebrada y Cañón de Sal (ref. 5.jpg)
+      const canyonX = screenXForWorld(1860 * scaleW, pfMid);
+      if (canyonX > -cullMargin && canyonX < w + cullMargin && spr && typeof spr.drawValleLunaSaltCanyonHD === 'function') {
+        spr.drawValleLunaSaltCanyonHD(ctx, canyonX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 3: El Anfiteatro del Valle de la Luna (ref. 2.jpg)
+      const anfiteatroX = screenXForWorld(3160 * scaleW, pfMid);
+      if (anfiteatroX > -cullMargin && anfiteatroX < w + cullMargin && spr && typeof spr.drawValleLunaAnfiteatroHD === 'function') {
+        spr.drawValleLunaAnfiteatroHD(ctx, anfiteatroX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 4: La Duna Mayor y la Cordillera de la Sal al Sol Dorado (refs. 3.jpg y 4.jpg)
+      const dunaX = screenXForWorld(4460 * scaleW, pfMid);
+      if (dunaX > -cullMargin && dunaX < w + cullMargin && spr && typeof spr.drawValleLunaDunaMayorHD === 'function') {
+        spr.drawValleLunaDunaMayorHD(ctx, dunaX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 5: Cresta del Mirador y Volcanes en Alpenglow (ref. 7.jpg)
+      const miradorX = screenXForWorld(5760 * scaleW, pfMid);
+      if (miradorX > -cullMargin && miradorX < w + cullMargin && spr && typeof spr.drawValleLunaMiradorAlpenglowHD === 'function') {
+        spr.drawValleLunaMiradorAlpenglowHD(ctx, miradorX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 6 (Cierre épico hacia la meta): Pináculo Salino bajo la Vía Láctea (ref. 1.jpg)
+      const pinnacleX = screenXForWorld(6960 * scaleW, pfMid);
+      if (pinnacleX > -cullMargin && pinnacleX < w + cullMargin && spr && typeof spr.drawValleLunaPinnacleMilkyWayHD === 'function') {
+        spr.drawValleLunaPinnacleMilkyWayHD(ctx, pinnacleX, groundLineY, t, 1.0);
+      }
+
+      // Capa 3: Detalle geológico cercano 100% opaco (crestas de sal, mantos de duna y montículos)
+      if (spr && typeof spr.drawValleLunaForegroundHD === 'function') {
+        spr.drawValleLunaForegroundHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      ctx.restore();
+
+      // Abismo desértico bajo fosos mortales (y >= 460) + zócalo continuo sobre GROUND_Y (448..460)
+      const isNight = progress >= 0.86;
+      const isSunset = progress >= 0.72 && !isNight;
+      const chasmGrad = ctx.createLinearGradient(0, 460, 0, h);
+      chasmGrad.addColorStop(0.0, isNight ? '#1b1412' : isSunset ? '#4c322b' : '#6c452d');
+      chasmGrad.addColorStop(0.55, isNight ? '#0e0a09' : isSunset ? '#2a1b18' : '#3e2517');
+      chasmGrad.addColorStop(1.0, '#090605');
+      ctx.fillStyle = chasmGrad;
+      ctx.fillRect(0, 460, w, h - 460);
+
+      // Zócalo rocoso/salino continuo (448..460) para lectura limpia del borde del suelo jugable
+      ctx.fillStyle = isNight ? '#241a16' : isSunset ? '#583d36' : '#7b5239';
+      ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+      ctx.fillStyle = isNight ? '#16100d' : isSunset ? '#3b2722' : '#523422';
+      ctx.fillRect(0, 456, w, 4);
+
+      ctx.restore();
+    }
+
+    /**
+     * Renderer dedicado EXCLUSIVAMENTE a la Zona 2 del Desierto de Atacama:
+     * Géiseres del Tatio (`ch_atacama_tatio`, width = 6600).
+     * Recorrido atmosférico continuo del alba helada al mediodía geotérmico en 4 capas:
+     * - Capa 0: Cielo del altiplano con amanecer progresivo (Madrugada -> Sol rasante -> Mañana nubosa -> Mediodía cobalto)
+     * - Capa 1: Cordillera volcánica del Tatio y cerros minerales (parallax lento)
+     * - Capa 2: 6 tramos monumentales fieles a las 6 referencias en orden narrativo por worldX (culling estricto, sin clonar)
+     * - Capa 3: Detalle geotérmico cercano 100% opaco (hileras de piedras, costra mineral, rocas oscuras y paja brava)
+     */
+    static drawAtacamaGeiseresDelTatio(ctx, cameraX, w, h, time, levelWidth = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para legibilidad total de plataformas y personajes
+      const worldW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 6600;
+      const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+      const maxCam = Math.max(1, worldW - w);
+      const progress = Math.max(0, Math.min(1, cam / maxCam));
+      const scaleW = worldW / 6600;
+      const camCenter = cam + w * 0.5;
+      const pfMid = 0.62;
+      const screenXForWorld = (worldX, pf = pfMid) => w * 0.5 + (worldX - camCenter) * pf;
+      const spr = global.SpriteBank || null;
+
+      ctx.save();
+
+      // Capa 0: Cielo del altiplano con transición progresiva del alba helada al mediodía cobalto
+      if (spr && typeof spr.drawTatioSkyHD === 'function') {
+        spr.drawTatioSkyHD(ctx, cam, w, h, t, progress);
+      } else {
+        const fallbackSky = ctx.createLinearGradient(0, 0, 0, h);
+        fallbackSky.addColorStop(0, '#33598c');
+        fallbackSky.addColorStop(1, '#dce4ee');
+        ctx.fillStyle = fallbackSky;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Capas 1, 2 y 3 recortadas estrictamente sobre groundLineY = 448
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, groundLineY);
+      ctx.clip();
+
+      // Capa 1: Cordillera volcánica del Tatio y cerros minerales (parallax muy lento)
+      if (spr && typeof spr.drawTatioCordilleraHD === 'function') {
+        spr.drawTatioCordilleraHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      // Capa 2: 6 Tramos monumentales secuenciales por worldX (culling estricto a 60 FPS, sin clonar)
+      const cullMargin = 460;
+
+      // Tramo 1 (Inicio): Campo Geotérmico al Alba y Senderos de Piedras (ref. 1.jpg)
+      const dawnX = screenXForWorld(520 * scaleW, pfMid);
+      if (dawnX > -cullMargin && dawnX < w + cullMargin && spr && typeof spr.drawTatioDawnFieldHD === 'function') {
+        spr.drawTatioDawnFieldHD(ctx, dawnX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 2: Columnas Gigantes de Vapor a Contraluz (ref. 4.jpg)
+      const backlitX = screenXForWorld(1660 * scaleW, pfMid);
+      if (backlitX > -cullMargin && backlitX < w + cullMargin && spr && typeof spr.drawTatioBacklitPlumesHD === 'function') {
+        spr.drawTatioBacklitPlumesHD(ctx, backlitX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 3: Fumarola Gigante, Grava Volcánica y Paja Brava (ref. 3.jpg)
+      const fumaroleX = screenXForWorld(2820 * scaleW, pfMid);
+      if (fumaroleX > -cullMargin && fumaroleX < w + cullMargin && spr && typeof spr.drawTatioGiantFumaroleHD === 'function') {
+        spr.drawTatioGiantFumaroleHD(ctx, fumaroleX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 4: Cuenca Geotérmica Amplia y Cerros Minerales (ref. 2.jpg)
+      const basinX = screenXForWorld(3980 * scaleW, pfMid);
+      if (basinX > -cullMargin && basinX < w + cullMargin && spr && typeof spr.drawTatioMineralBasinHD === 'function') {
+        spr.drawTatioMineralBasinHD(ctx, basinX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 5: Poza Termal Turquesa y Terrazas de Sílice Naranja (ref. 5.jpg)
+      const turquoiseX = screenXForWorld(5140 * scaleW, pfMid);
+      if (turquoiseX > -cullMargin && turquoiseX < w + cullMargin && spr && typeof spr.drawTatioTurquoisePoolHD === 'function') {
+        spr.drawTatioTurquoisePoolHD(ctx, turquoiseX, groundLineY, t, 1.0);
+      }
+
+      // Tramo 6 (Cierre épico hacia la meta): Erupción de Géiser con Chorro Brillante (ref. 6.jpg)
+      const eruptionX = screenXForWorld(6220 * scaleW, pfMid);
+      if (eruptionX > -cullMargin && eruptionX < w + cullMargin && spr && typeof spr.drawTatioGeyserEruptionHD === 'function') {
+        spr.drawTatioGeyserEruptionHD(ctx, eruptionX, groundLineY, t, 1.0);
+      }
+
+      // Capa 3: Detalle geotérmico cercano 100% opaco (senderos de piedra, costra mineral, rocas y paja brava)
+      if (spr && typeof spr.drawTatioForegroundHD === 'function') {
+        spr.drawTatioForegroundHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      ctx.restore();
+
+      // Abismo volcánico bajo fosos mortales (y >= 460) + zócalo continuo sobre GROUND_Y (448..460)
+      // Transición continua con smoothstep (cero saltos bruscos de paleta)
+      const s = progress * progress * (3 - 2 * progress);
+      const lerpC = (spr && typeof spr._lerpHexColor === 'function')
+        ? spr._lerpHexColor
+        : (a, b, k) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
+      const chasmGrad = ctx.createLinearGradient(0, 460, 0, h);
+      chasmGrad.addColorStop(0.0, lerpC([32, 30, 38], [54, 41, 34], s));
+      chasmGrad.addColorStop(0.55, lerpC([19, 18, 24], [32, 22, 18], s));
+      chasmGrad.addColorStop(1.0, '#08070a');
+      ctx.fillStyle = chasmGrad;
+      ctx.fillRect(0, 460, w, h - 460);
+
+      // Zócalo volcánico continuo (448..460) para lectura limpia del borde del suelo jugable
+      ctx.fillStyle = lerpC([46, 43, 52], [72, 54, 44], s);
+      ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+      ctx.fillStyle = lerpC([29, 27, 34], [46, 33, 27], s);
+      ctx.fillRect(0, 456, w, 4);
+
+      ctx.restore();
+    }
+
+    /**
+     * Renderer dedicado EXCLUSIVAMENTE a la Zona 3 de Rapa Nui / Isla de Pascua:
+     * Playa Anakena (`ch_pascua_anakena`, width = 7500).
+     * Aislado de Ahu Tongariki, Rano Raraku y Rano Kau (siguen en drawChileTheme).
+     * Costa polinésica continua en 4 capas por worldX / cameraX (progress 0 -> 1):
+     * - Capa 0: cielo oceánico con cúmulos; día tropical (0–0.75) -> ocaso durazno/lavanda (0.75–1) via smoothstep
+     * - Capa 1: océano azul->turquesa con espuma animada, cabos volcánicos y cerros verdes redondeados
+     * - Capa 2: 5 tramos de postal en orden narrativo (culling estricto por cameraX, sin clonar)
+     * - Capa 3: dunas, matas, rocas poro y bases de palmera 100% opacas
+     */
+    static drawPascuaAnakenaPlaya(ctx, cameraX, w, h, time, levelWidth = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para legibilidad de plataformas y personajes
+      const worldW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 7500;
+      const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+      const maxCam = Math.max(1, worldW - w);
+      const progress = Math.max(0, Math.min(1, cam / maxCam));
+      const scaleW = worldW / 7500;
+      const camCenter = cam + w * 0.5;
+      const pfMid = 0.62;
+      const spr = global.SpriteBank || null;
+      const cullMargin = 460;
+
+      ctx.save();
+
+      // Capa 0: cielo (día luminoso -> ocaso de Anakena)
+      if (spr && typeof spr.drawAnakenaSkyHD === 'function') {
+        spr.drawAnakenaSkyHD(ctx, cam, w, h, t, progress);
+      } else {
+        const fallbackSky = ctx.createLinearGradient(0, 0, 0, h);
+        fallbackSky.addColorStop(0, '#1e72c8');
+        fallbackSky.addColorStop(1, '#c4e6f6');
+        ctx.fillStyle = fallbackSky;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Capas 1, 2 y 3 recortadas estrictamente sobre groundLineY = 448
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, groundLineY);
+      ctx.clip();
+
+      if (spr && typeof spr.drawAnakenaOceanCapesHD === 'function') {
+        spr.drawAnakenaOceanCapesHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      // Capa 2: hitos de las 7 fotos, de izquierda a derecha sobre la misma costa
+      if (spr) {
+        const x1 = w * 0.5 + (760 * scaleW - camCenter) * pfMid;
+        if (x1 > -cullMargin && x1 < w + cullMargin && typeof spr.drawAnakenaDunasPalmerasHD === 'function') {
+          spr.drawAnakenaDunasPalmerasHD(ctx, x1, groundLineY, t, 1.0, progress);
+        }
+        const x2 = w * 0.5 + (2020 * scaleW - camCenter) * pfMid;
+        if (x2 > -cullMargin && x2 < w + cullMargin && typeof spr.drawAnakenaOrillaCoralinaHD === 'function') {
+          spr.drawAnakenaOrillaCoralinaHD(ctx, x2, groundLineY, t, 1.0, progress);
+        }
+        const x3 = w * 0.5 + (3280 * scaleW - camCenter) * pfMid;
+        if (x3 > -cullMargin && x3 < w + cullMargin && typeof spr.drawAnakenaBahiaMediaLunaHD === 'function') {
+          spr.drawAnakenaBahiaMediaLunaHD(ctx, x3, groundLineY, t, 1.0, progress);
+        }
+        const x4 = w * 0.5 + (4780 * scaleW - camCenter) * pfMid;
+        if (x4 > -cullMargin && x4 < w + cullMargin && typeof spr.drawAnakenaAhuNauNauHD === 'function') {
+          spr.drawAnakenaAhuNauNauHD(ctx, x4, groundLineY, t, 1.0, progress);
+        }
+        const x5 = w * 0.5 + (6420 * scaleW - camCenter) * pfMid;
+        if (x5 > -cullMargin && x5 < w + cullMargin && typeof spr.drawAnakenaOcasoBahiaHD === 'function') {
+          spr.drawAnakenaOcasoBahiaHD(ctx, x5, groundLineY, t, 1.0, progress);
+        }
+      }
+
+      // Capa 3: detalle costero cercano 100% opaco
+      if (spr && typeof spr.drawAnakenaForegroundHD === 'function') {
+        spr.drawAnakenaForegroundHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      ctx.restore();
+
+      // Océano profundo bajo los fosos (y >= 460) + zócalo de arena continuo (448..460)
+      const pal = spr && typeof spr._anakenaPalette === 'function' ? spr._anakenaPalette(progress) : null;
+      const chasm = ctx.createLinearGradient(0, 460, 0, h);
+      chasm.addColorStop(0.0, pal ? pal.seaMid : '#18969f');
+      chasm.addColorStop(0.6, pal ? pal.seaDeep : '#124a82');
+      chasm.addColorStop(1.0, '#0a2a52');
+      ctx.fillStyle = chasm;
+      ctx.fillRect(0, 460, w, h - 460);
+      ctx.fillStyle = pal ? pal.sandShade : '#b09464';
+      ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+      ctx.fillStyle = pal ? pal.rock : '#2c282c';
+      ctx.fillRect(0, 456, w, 4);
+
+      ctx.restore();
+    }
+
+    /**
+     * Renderer dedicado EXCLUSIVAMENTE a la Zona 3 de Santiago de Chile:
+     * Barrio Lastarria y Bellavista (`ch_santiago_lastarria`, width = 7200).
+     * Aislado de Zonas 1, 2 (Cerro San Cristóbal) y 4 de Santiago para no alterar su escenografía.
+     * Arquitectura de 4 capas en paseo urbano continuo por worldX / cameraX:
+     * - Capa 0: Cielo santiaguino azul claro (Lastarria) -> dorado y azul crepuscular cálido (Bellavista)
+     * - Capa 1: Silueta lejana del centro de Santiago y precordillera/cerro arbolado
+     * - Capa 2: 8 Hitos arquitectónicos y murales únicos en orden narrativo continuo (sin clonado, con culling)
+     * - Velo atmosférico controlado sobre zona activa para máxima legibilidad del gameplay
+     * - Capa 3: Detalle callejero cercano en baja prominencia (recorte estricto <= 448px)
+     */
+    static drawSantiagoLastarriaBellavista(ctx, cameraX, w, h, time, levelWidth = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para legibilidad total de plataformas y personajes
+      const worldW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 7200;
+      const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+      const maxCam = Math.max(1, worldW - w);
+      const progress = Math.max(0, Math.min(1, cam / maxCam));
+      const rawD = Math.max(0, Math.min(1, (progress - 0.26) / 0.60));
+      const duskMix = rawD * rawD * (3 - 2 * rawD);
+      const scaleW = worldW / 7200;
+      const camCenter = cam + w * 0.5;
+      const pfMid = 0.62;
+      const screenXForWorld = (worldX, pf = pfMid) => w * 0.5 + (worldX - camCenter) * pf;
+      const spr = global.SpriteBank || null;
+
+      ctx.save();
+
+      // Capa 0: Cielo santiaguino con transición lumínica (Lastarria soleado -> Bellavista atardecer cálido)
+      if (spr && typeof spr.drawLastarriaBellavistaSkyHD === 'function') {
+        spr.drawLastarriaBellavistaSkyHD(ctx, cam, w, h, t, progress);
+      } else {
+        const fallbackSky = ctx.createLinearGradient(0, 0, 0, h);
+        fallbackSky.addColorStop(0, '#1e7cc8');
+        fallbackSky.addColorStop(0.55, '#6cb9eb');
+        fallbackSky.addColorStop(1, '#dbeafe');
+        ctx.fillStyle = fallbackSky;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Capas 1, 2 y 3 recortadas limpiamente sobre groundLineY = 448
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, groundLineY);
+      ctx.clip();
+
+      // Capa 1: Precordillera + cerro arbolado + silueta desaturada del centro de Santiago
+      if (spr && typeof spr.drawLastarriaBellavistaHorizonHD === 'function') {
+        spr.drawLastarriaBellavistaHorizonHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      // Capa 2: 8 Hitos arquitectónicos y murales en recorrido continuo por worldX (culling estricto por viewport)
+      const cullMargin = 340;
+
+      // Tramo 1 (Inicio Lastarria): Pórtico Patrimonial Neoclásico (ref. lastarria 5)
+      const porticoX = screenXForWorld(460 * scaleW, pfMid);
+      if (porticoX > -cullMargin && porticoX < w + cullMargin && spr && typeof spr.drawLastarriaNeoclassicPorticoHD === 'function') {
+        spr.drawLastarriaNeoclassicPorticoHD(ctx, porticoX, groundLineY, t, 1.0, duskMix);
+      }
+
+      // Tramo 2: Paseo Peatonal Lastarria con Balcones de Madera (ref. lastarria 2)
+      const paseoX = screenXForWorld(1360 * scaleW, pfMid);
+      if (paseoX > -cullMargin && paseoX < w + cullMargin && spr && typeof spr.drawLastarriaPedestrianBalconiesHD === 'function') {
+        spr.drawLastarriaPedestrianBalconiesHD(ctx, paseoX, groundLineY, t, 1.0, duskMix);
+      }
+
+      // Tramo 3: El Edificio de la Enredadera al Atardecer (ref. lastarria 7)
+      const ivyX = screenXForWorld(2260 * scaleW, pfMid);
+      if (ivyX > -cullMargin && ivyX < w + cullMargin && spr && typeof spr.drawLastarriaIvyBuildingHD === 'function') {
+        spr.drawLastarriaIvyBuildingHD(ctx, ivyX, groundLineY, t, 1.0, duskMix);
+      }
+
+      // Tramo 4: Casona Roja Estilo Tudor (ref. lastarria 3)
+      const tudorX = screenXForWorld(3160 * scaleW, pfMid);
+      if (tudorX > -cullMargin && tudorX < w + cullMargin && spr && typeof spr.drawLastarriaRedTudorMansionHD === 'function') {
+        spr.drawLastarriaRedTudorMansionHD(ctx, tudorX, groundLineY, t, 1.0, duskMix);
+      }
+
+      // Tramo 5 (Transición a Bellavista): Callejón Bohemio de Terrazas y Restobares (ref. lastarria 1)
+      const alleyX = screenXForWorld(4060 * scaleW, pfMid);
+      if (alleyX > -cullMargin && alleyX < w + cullMargin && spr && typeof spr.drawBellavistaRestobarAlleyHD === 'function') {
+        spr.drawBellavistaRestobarAlleyHD(ctx, alleyX, groundLineY, t, 1.0, duskMix);
+      }
+
+      // Tramo 6: Fachada de Mural Botánico y Mosaico en Vereda (ref. lastarria 4)
+      const muralX = screenXForWorld(4960 * scaleW, pfMid);
+      if (muralX > -cullMargin && muralX < w + cullMargin && spr && typeof spr.drawBellavistaBotanicalMuralHD === 'function') {
+        spr.drawBellavistaBotanicalMuralHD(ctx, muralX, groundLineY, t, 1.0, duskMix);
+      }
+
+      // Tramo 7: Postales Tardías de Bellavista ("El Otro Sitio" / "Jammin' Club", ref. lastarria)
+      const clubX = screenXForWorld(5860 * scaleW, pfMid);
+      if (clubX > -cullMargin && clubX < w + cullMargin && spr && typeof spr.drawBellavistaOtroSitioJamminHD === 'function') {
+        spr.drawBellavistaOtroSitioJamminHD(ctx, clubX, groundLineY, t, 1.0, duskMix);
+      }
+
+      // Tramo 8 (Cierre del recorrido): Casona Amarilla con Mural y Bajada/Tobogán Urbano (ref. lastarria 6)
+      const yellowX = screenXForWorld(6740 * scaleW, pfMid);
+      if (yellowX > -cullMargin && yellowX < w + cullMargin && spr && typeof spr.drawBellavistaYellowHouseSlideHD === 'function') {
+        spr.drawBellavistaYellowHouseSlideHD(ctx, yellowX, groundLineY, t, 1.0, duskMix);
+      }
+
+      // Velo atmosférico controlado detrás de la franja activa de gameplay para que los murales
+      // brillen sin competir jamás con Nico, Andrea, La Tina, monedas, reliquia ni plataformas
+      const readVeil = ctx.createLinearGradient(0, 120, 0, groundLineY);
+      if (duskMix > 0.45) {
+        readVeil.addColorStop(0.0, 'rgba(30, 34, 62, 0.04)');
+        readVeil.addColorStop(0.45, `rgba(28, 30, 56, ${(0.11 + duskMix * 0.05).toFixed(2)})`);
+        readVeil.addColorStop(1.0, `rgba(22, 24, 44, ${(0.15 + duskMix * 0.05).toFixed(2)})`);
+      } else {
+        readVeil.addColorStop(0.0, 'rgba(226, 238, 250, 0.04)');
+        readVeil.addColorStop(0.50, 'rgba(226, 238, 250, 0.13)');
+        readVeil.addColorStop(1.0, 'rgba(214, 228, 242, 0.16)');
+      }
+      ctx.fillStyle = readVeil;
+      ctx.fillRect(0, 120, w, groundLineY - 120);
+
+      // Capa 3: Detalle callejero cercano en baja prominencia (faroles, plátanos, rejas, bicicleteros, sombrillas)
+      if (spr && typeof spr.drawLastarriaBellavistaStreetForegroundHD === 'function') {
+        spr.drawLastarriaBellavistaStreetForegroundHD(ctx, cam, w, groundLineY, t, progress, duskMix);
+      }
+
+      ctx.restore();
+
+      // Abismo urbano bajo fosos mortales (y >= 460) + borde continuo de vereda adoquinada (448..460)
+      const pitGrad = ctx.createLinearGradient(0, 460, 0, h);
+      pitGrad.addColorStop(0.0, '#1e1f2e');
+      pitGrad.addColorStop(0.55, '#11121d');
+      pitGrad.addColorStop(1.0, '#07080f');
+      ctx.fillStyle = pitGrad;
+      ctx.fillRect(0, 460, w, h - 460);
+
+      // Vereda adoquinada continua sobre el plano jugable (448..460)
+      ctx.fillStyle = '#8b857e';
+      ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+      ctx.fillStyle = '#57534e';
+      ctx.fillRect(0, 456, w, 4);
+
+      ctx.restore();
+    }
+
+    /**
+     * Renderer dedicado EXCLUSIVAMENTE a la Zona 2 de Santiago de Chile:
+     * Cerro San Cristóbal (`ch_santiago_cristobal`, width = 6900).
+     * Aislado de Zonas 1, 3 y 4 de Santiago para no alterar ni sobrescribir su escenografía.
+     * Arquitectura de 4 capas en ascenso narrativo continuo por worldX / cameraX:
+     * - Capa 0: Cielo andino azul luminoso -> hora dorada santiaguina (melocotón/dorado)
+     * - Capa 1: Cordillera de los Andes + Valle de Santiago + Gran Torre Santiago (Costanera Center)
+     * - Capa 2: 4 hitos progresivos únicos (Ladera desde la ciudad -> Teleférico naranja/verde ->
+     *           Mirador rojo "Chile" con arco de estrellas -> Santuario de la Virgen en la cumbre)
+     * - Capa 3: Parque Metropolitano cercano en baja saturación relativa (recorte limpio <= 448px)
+     */
+    static drawSantiagoSanCristobal(ctx, cameraX, w, h, time, levelWidth = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para legibilidad total de plataformas y personajes
+      const worldW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 6900;
+      const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+      const maxCam = Math.max(1, worldW - w);
+      const progress = Math.max(0, Math.min(1, cam / maxCam));
+      const rawG = Math.max(0, Math.min(1, (progress - 0.28) / 0.56));
+      const goldenMix = rawG * rawG * (3 - 2 * rawG);
+      const scaleW = worldW / 6900;
+      const camCenter = cam + w * 0.5;
+      const pfMid = 0.52;
+      const screenXForWorld = (worldX, pf = pfMid) => w * 0.5 + (worldX - camCenter) * pf;
+      const spr = global.SpriteBank || null;
+
+      ctx.save();
+
+      // Capa 0: Cielo andino con transición lumínica suave (azul luminoso -> hora dorada santiaguina)
+      if (spr && typeof spr.drawSanCristobalSkyHD === 'function') {
+        spr.drawSanCristobalSkyHD(ctx, cam, w, h, t, progress);
+      } else {
+        const fallbackSky = ctx.createLinearGradient(0, 0, 0, h);
+        fallbackSky.addColorStop(0, '#0284c7');
+        fallbackSky.addColorStop(0.55, '#38bdf8');
+        fallbackSky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = fallbackSky;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Capas 1, 2 y 3 recortadas limpiamente sobre groundLineY = 448
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, groundLineY);
+      ctx.clip();
+
+      // Capa 1: Cordillera de los Andes + Panorama de Santiago + Gran Torre Santiago (Costanera Center)
+      if (spr && typeof spr.drawSanCristobalAndesPanoramaHD === 'function') {
+        spr.drawSanCristobalAndesPanoramaHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      // Capa 2: 4 Hitos monumentales en orden narrativo de ascenso por worldX (SIN clonar ni solapar)
+      // Tramo 1 (Inicio): Ladera del Cerro San Cristóbal vista desde la ciudad (ref. cerro san cristobal 6)
+      const slopeX = screenXForWorld(760 * scaleW, pfMid);
+      if (slopeX > -460 && slopeX < w + 460 && spr && typeof spr.drawSanCristobalCitySlopeHD === 'function') {
+        spr.drawSanCristobalCitySlopeHD(ctx, slopeX, groundLineY, t, 1.0, goldenMix);
+      }
+
+      // Tramo 2 (Ascenso medio): Teleférico de Santiago en movimiento (cabinas naranja y verde, ref. San Cristobal 2)
+      const teleX = screenXForWorld(2780 * scaleW, pfMid);
+      if (teleX > -560 && teleX < w + 560 && spr && typeof spr.drawSanCristobalTelefericoHD === 'function') {
+        spr.drawSanCristobalTelefericoHD(ctx, teleX, groundLineY, t, 1.0, goldenMix);
+      }
+
+      // Tramo 3 (Mirador panorámico): Letrero Monumental rojo 3D "Chile" con arco de estrellas (ref. cerro san cristobal 4)
+      const chileX = screenXForWorld(4560 * scaleW, pfMid);
+      if (chileX > -380 && chileX < w + 380 && spr && typeof spr.drawSanCristobalChileMiradorHD === 'function') {
+        spr.drawSanCristobalChileMiradorHD(ctx, chileX, groundLineY, t, 1.0, goldenMix);
+      }
+
+      // Tramo 4 (Cumbre / Cierre épico): Santuario de la Virgen de la Inmaculada Concepción (refs. cerro san cristobal 5 y San cristobal)
+      const virgenX = screenXForWorld(6260 * scaleW, pfMid);
+      if (virgenX > -380 && virgenX < w + 380 && spr && typeof spr.drawSanCristobalVirgenSantuarioHD === 'function') {
+        spr.drawSanCristobalVirgenSantuarioHD(ctx, virgenX, groundLineY, t, 1.0, goldenMix);
+      }
+
+      // Capa 3: Detalle cercano del Parque Metropolitano (muros de piedra, faroles, barandas, palmeras y flores suaves)
+      if (spr && typeof spr.drawSanCristobalParkForegroundHD === 'function') {
+        spr.drawSanCristobalParkForegroundHD(ctx, cam, w, groundLineY, t, goldenMix);
+      }
+
+      ctx.restore();
+
+      // Abismo de ladera bajo fosos mortales (y >= 460) + borde continuo de terraza de piedra (448..460)
+      const chasmGrad = ctx.createLinearGradient(0, 460, 0, h);
+      chasmGrad.addColorStop(0.0, '#1e293b');
+      chasmGrad.addColorStop(0.55, '#111827');
+      chasmGrad.addColorStop(1.0, '#070b14');
+      ctx.fillStyle = chasmGrad;
+      ctx.fillRect(0, 460, w, h - 460);
+
+      // Perfil sutil de quebrada oscura al fondo de los fosos
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, 492);
+      ctx.lineTo(w * 0.28, 474);
+      ctx.lineTo(w * 0.62, 502);
+      ctx.lineTo(w, 480);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Paseito de piedra del Parque Metropolitano (448..460)
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+      ctx.fillStyle = '#78716c';
+      ctx.fillRect(0, 456, w, 4);
+
+      ctx.restore();
+    }
+
     static drawChileTheme(ctx, theme, cameraX, w, h, time, levelWidth = null) {
       const isAlmaObs = theme === 'ch_atacama_alma';
       const isTatio = theme === 'ch_atacama_tatio';
@@ -31592,11 +32677,30 @@
       const isPascua = theme.indexOf('ch_pascua') === 0;
       const isAtacama = theme.indexOf('ch_atacama') === 0;
       const isVina = theme.indexOf('ch_vina') === 0;
+      const isVinaReloj = theme === 'ch_vina_reloj';
+      const isVinaQuinta = theme === 'ch_vina_quinta';
+      const isVinaAscensores = theme === 'ch_vina_ascensores';
       const isSunriseTongariki = theme === 'ch_pascua_tongariki';
       const isPuertoDusk = theme === 'ch_vina_puerto';
       const isSantiagoPlaza = theme === 'ch_santiago_plaza';
       const isSanCristobal = theme === 'ch_santiago_cristobal';
       const isCostaneraDusk = theme === 'ch_santiago_costanera';
+      if (isSantiagoPlaza) {
+        this.drawSantiagoPlazaArmasMoneda(ctx, cameraX, w, h, time, levelWidth);
+        return;
+      }
+      if (isSanCristobal) {
+        this.drawSantiagoSanCristobal(ctx, cameraX, w, h, time, levelWidth);
+        return;
+      }
+      if (theme === 'ch_santiago_lastarria') {
+        this.drawSantiagoLastarriaBellavista(ctx, cameraX, w, h, time, levelWidth);
+        return;
+      }
+      if (isCostaneraDusk) {
+        this.drawSantiagoCostaneraAndes(ctx, cameraX, w, h, time, levelWidth);
+        return;
+      }
 
       // 1. Cielo gradiente por región chilena (cada zona con identidad cromática propia)
       const sky = ctx.createLinearGradient(0, 0, 0, h);
@@ -31637,11 +32741,32 @@
         sky.addColorStop(0.36, '#5bb5e8');
         sky.addColorStop(0.74, '#bae6fd');
         sky.addColorStop(1, '#e0f2fe');
+      } else if (isVinaReloj) {
+        // Capa 0 Viña Z1 (Reloj de Flores, Castillo Wulff, Sheraton Miramar): cielo costero azul radiante del Pacífico
+        sky.addColorStop(0, '#0262a6');
+        sky.addColorStop(0.34, '#0ea5e9');
+        sky.addColorStop(0.68, '#67c7f5');
+        sky.addColorStop(1, '#e0f2fe');
+      } else if (isVinaQuinta) {
+        // Capa 0 Viña Z2 (Playa Los Marineros + Quinta Vergara): atardecer dorado-naranja espectacular sobre el océano
+        sky.addColorStop(0, '#295999');
+        sky.addColorStop(0.24, '#5c87b8');
+        sky.addColorStop(0.46, '#e8a264');
+        sky.addColorStop(0.64, '#fb923c');
+        sky.addColorStop(0.80, '#fde047');
+        sky.addColorStop(1, '#7c3f2c');
+      } else if (isVinaAscensores) {
+        // Capa 0 Valparaíso Z3 (Cerros y Ascensores): cielo azul porteño cristalino con luminosidad marina
+        sky.addColorStop(0, '#0369a1');
+        sky.addColorStop(0.38, '#299de0');
+        sky.addColorStop(0.74, '#8bd3f7');
+        sky.addColorStop(1, '#e0f2fe');
       } else if (isPuertoDusk) {
+        // Capa 0 Valparaíso Z4 (Puerto · Barco en Marcha): atardecer-crepúsculo vibrante sobre la bahía portuaria
         sky.addColorStop(0, '#0f172a');
-        sky.addColorStop(0.28, '#155e75');
-        sky.addColorStop(0.58, '#f59e0b');
-        sky.addColorStop(0.84, '#fdba74');
+        sky.addColorStop(0.26, '#155e75');
+        sky.addColorStop(0.54, '#d97706');
+        sky.addColorStop(0.74, '#fb923c');
         sky.addColorStop(1, '#1e293b');
       } else if (isAtacama) {
         sky.addColorStop(0, '#0284c7');
@@ -31829,10 +32954,130 @@
           68,
           'rgba(216, 140, 154, 0.24)'
         );
+      } else if (isVinaReloj) {
+        // Capa 0 Viña Z1: Sol luminoso costero + halo suave + cúmulos del Pacífico + gaviotas/pelícanos lejanos
+        const sunX = w * 0.79 - ((cameraX * 0.012) % 90);
+        const sunY = 74;
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 165);
+        sunGlow.addColorStop(0, 'rgba(255, 252, 235, 0.94)');
+        sunGlow.addColorStop(0.28, 'rgba(254, 240, 138, 0.48)');
+        sunGlow.addColorStop(1, 'rgba(14, 165, 233, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 165, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fefce8';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 24, 0, Math.PI * 2);
+        ctx.fill();
+        this.drawVolumetricClouds(ctx, cameraX * 0.36, time * 0.65, 62, 'rgba(255, 255, 255, 0.84)');
+        if (global.SpriteBank && typeof global.SpriteBank.drawVinaSeabirdFlockHD === 'function') {
+          global.SpriteBank.drawVinaSeabirdFlockHD(ctx, cameraX, w, time, { count: 7 });
+        }
+      } else if (isVinaQuinta) {
+        // Capa 0 Viña Z2 (Playa Los Marineros / Quinta Vergara): Atardecer dorado-naranja espectacular sobre el océano
+        const sunX = w * 0.36;
+        const sunY = 248;
+        const sunsetHalo = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 320);
+        sunsetHalo.addColorStop(0, 'rgba(255, 251, 235, 0.95)');
+        sunsetHalo.addColorStop(0.22, 'rgba(254, 240, 138, 0.72)');
+        sunsetHalo.addColorStop(0.52, 'rgba(251, 146, 60, 0.38)');
+        sunsetHalo.addColorStop(1, 'rgba(41, 89, 153, 0)');
+        ctx.fillStyle = sunsetHalo;
+        ctx.fillRect(0, 0, w, 340);
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 32, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Nubes algodonosas costeras bañadas en coral y dorado cálido (fiel a foto Playa Los Marineros)
+        const cloudSpan = 1280;
+        const cOff = -(((cameraX * 0.05 + time * 4.5) % cloudSpan + cloudSpan) % cloudSpan);
+        const sunsetClouds = [
+          { dx: 120, y: 112, rx: 118, ry: 24 },
+          { dx: 410, y: 84, rx: 150, ry: 30 },
+          { dx: 740, y: 128, rx: 165, ry: 34 },
+          { dx: 1050, y: 96, rx: 140, ry: 28 },
+          { dx: 270, y: 184, rx: 110, ry: 18 },
+          { dx: 880, y: 174, rx: 135, ry: 22 }
+        ];
+        for (let rep = 0; rep < 2; rep++) {
+          const bx = cOff + rep * cloudSpan;
+          for (let c = 0; c < sunsetClouds.length; c++) {
+            const cl = sunsetClouds[c];
+            const cx = bx + cl.dx;
+            ctx.fillStyle = 'rgba(254, 215, 170, 0.62)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cl.y + 6, cl.rx, cl.ry * 0.72, -0.04, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(241, 245, 249, 0.48)';
+            ctx.beginPath();
+            ctx.ellipse(cx - 14, cl.y - 3, cl.rx * 0.82, cl.ry * 0.78, -0.04, 0, Math.PI * 2);
+            ctx.ellipse(cx + cl.rx * 0.34, cl.y + 1, cl.rx * 0.48, cl.ry * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (global.SpriteBank && typeof global.SpriteBank.drawVinaSeabirdFlockHD === 'function') {
+          global.SpriteBank.drawVinaSeabirdFlockHD(ctx, cameraX, w, time, { sunset: true, count: 8 });
+        }
+      } else if (isVinaAscensores) {
+        // Capa 0 Valparaíso Z3: Cielo azul porteño luminoso con nubes cirros alargadas + gaviotas
+        const sunX = w * 0.82 - ((cameraX * 0.01) % 70);
+        const sunY = 66;
+        const sunHalo = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 130);
+        sunHalo.addColorStop(0, 'rgba(255, 255, 245, 0.90)');
+        sunHalo.addColorStop(0.35, 'rgba(224, 242, 254, 0.38)');
+        sunHalo.addColorStop(1, 'rgba(3, 105, 161, 0)');
+        ctx.fillStyle = sunHalo;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 130, 0, Math.PI * 2);
+        ctx.fill();
+        const cirrusSpan = 1320;
+        const cOff = -(((cameraX * 0.045 + time * 4) % cirrusSpan + cirrusSpan) % cirrusSpan);
+        const wisps = [
+          { dx: 140, y: 58, rx: 165, ry: 12, a: 0.66 },
+          { dx: 510, y: 86, rx: 210, ry: 15, a: 0.74 },
+          { dx: 890, y: 52, rx: 185, ry: 11, a: 0.62 },
+          { dx: 1160, y: 102, rx: 155, ry: 13, a: 0.58 }
+        ];
+        for (let rep = 0; rep < 2; rep++) {
+          const bx = cOff + rep * cirrusSpan;
+          for (let i = 0; i < wisps.length; i++) {
+            const ws = wisps[i];
+            ctx.fillStyle = `rgba(255, 255, 255, ${ws.a})`;
+            ctx.beginPath();
+            ctx.ellipse(bx + ws.dx, ws.y, ws.rx, ws.ry, -0.05, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (global.SpriteBank && typeof global.SpriteBank.drawVinaSeabirdFlockHD === 'function') {
+          global.SpriteBank.drawVinaSeabirdFlockHD(ctx, cameraX, w, time, { count: 9 });
+        }
+      } else if (isPuertoDusk) {
+        // Capa 0 Valparaíso Z4: Sol crepuscular sobre la bahía portuaria + nubes doradas + gaviotas al atardecer
+        const sunX = w * 0.72;
+        const sunY = 186;
+        const duskSun = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 240);
+        duskSun.addColorStop(0, 'rgba(254, 249, 195, 0.92)');
+        duskSun.addColorStop(0.28, 'rgba(251, 191, 36, 0.55)');
+        duskSun.addColorStop(0.62, 'rgba(249, 115, 22, 0.22)');
+        duskSun.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = duskSun;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 240, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+        ctx.fill();
+        this.drawVolumetricClouds(ctx, cameraX * 0.42, time * 0.6, 72, 'rgba(253, 186, 116, 0.34)');
+        if (global.SpriteBank && typeof global.SpriteBank.drawVinaSeabirdFlockHD === 'function') {
+          global.SpriteBank.drawVinaSeabirdFlockHD(ctx, cameraX, w, time, { dusk: true, count: 6 });
+        }
       } else {
-        const sunX = isSunriseTongariki ? w * 0.62 : (isPuertoDusk ? w * 0.72 : w * 0.78);
-        const sunY = isSunriseTongariki ? 235 : (isPuertoDusk ? 170 : 92);
-        ctx.fillStyle = isSunriseTongariki ? '#fde047' : (isPuertoDusk ? 'rgba(251, 191, 36, 0.75)' : 'rgba(254, 240, 138, 0.92)');
+        const sunX = isSunriseTongariki ? w * 0.62 : w * 0.78;
+        const sunY = isSunriseTongariki ? 235 : 92;
+        ctx.fillStyle = isSunriseTongariki ? '#fde047' : 'rgba(254, 240, 138, 0.92)';
         ctx.beginPath();
         ctx.arc(sunX, sunY, isSunriseTongariki ? 46 : 34, 0, Math.PI * 2);
         ctx.fill();
@@ -31841,7 +33086,7 @@
           cameraX,
           time,
           isPascua ? 72 : 64,
-          isPuertoDusk ? 'rgba(253, 186, 116, 0.35)' : 'rgba(255, 255, 255, 0.85)'
+          'rgba(255, 255, 255, 0.85)'
         );
       }
 
@@ -32449,862 +33694,466 @@
           }
         }
       } else if (theme === 'ch_santiago_cristobal') {
-        // Laderas verdes del Parque Metropolitano en fondo medio
-        for (let hIdx = 0; hIdx < 4; hIdx++) {
-          const hx = wrapItemX(pMid * 0.52, -160 + hIdx * 420, -210, 220, 1680);
-          ctx.fillStyle = hIdx % 2 === 0 ? '#166534' : '#15803d';
-          ctx.beginPath();
-          ctx.moveTo(hx - 210, h - 60);
-          ctx.quadraticCurveTo(hx, h - 245, hx + 220, h - 60);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Santuario Monumental de la Virgen del Cerro San Cristóbal (cumbre hacia 60% - 75% del nivel)
-        const cristobalW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 6900;
-        const cristobalMaxCam = Math.max(1, cristobalW - w);
-        const cristobalProg = Math.max(0, Math.min(1, cameraX / cristobalMaxCam));
-        const sx = w * 0.5 + (0.675 - cristobalProg) * cristobalMaxCam * 0.48;
-        if (sx > -380 && sx < w + 380) {
-          // Ladera verde principal del Cerro San Cristóbal + escalinatas ascendentes de piedra
-          const hillGrad = ctx.createLinearGradient(sx, h - 255, sx, h - 60);
-          hillGrad.addColorStop(0, '#4d7c0f');
-          hillGrad.addColorStop(0.55, '#15803d');
-          hillGrad.addColorStop(1, '#14532d');
-          ctx.fillStyle = hillGrad;
-          ctx.beginPath();
-          ctx.moveTo(sx - 300, h - 60);
-          ctx.quadraticCurveTo(sx - 135, h - 228, sx - 65, h - 232);
-          ctx.lineTo(sx + 65, h - 232);
-          ctx.quadraticCurveTo(sx + 150, h - 226, sx + 305, h - 60);
-          ctx.closePath();
-          ctx.fill();
-
-          // Vegetación frondosa en la ladera (copas cálidas y verdes oscuros)
-          const foliage = [
-            { dx: -158, dy: h - 188, r: 46, c: '#3f6212' },
-            { dx: -112, dy: h - 208, r: 40, c: '#65a30d' },
-            { dx: -76, dy: h - 182, r: 36, c: '#4d7c0f' },
-            { dx: 112, dy: h - 206, r: 42, c: '#84cc16' },
-            { dx: 158, dy: h - 178, r: 48, c: '#65a30d' },
-            { dx: -188, dy: h - 138, r: 52, c: '#166534' },
-            { dx: 196, dy: h - 134, r: 54, c: '#4d7c0f' }
-          ];
-          for (let f = 0; f < foliage.length; f++) {
-            const fl = foliage[f];
-            ctx.fillStyle = fl.c;
-            ctx.beginPath();
-            ctx.arc(sx + fl.dx, fl.dy, fl.r, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          // Terrazas escalonadas de mampostería de piedra + jardineras verdes y flores amarillas
-          const drawStoneTerrace = (tx, ty, tw, th, rowH) => {
-            ctx.fillStyle = '#78716c';
-            ctx.fillRect(tx, ty, tw, th);
-            // Aparejo de bloques de piedra natural en mampostería
-            for (let row = 0; row * rowH < th; row++) {
-              const ry = ty + row * rowH;
-              const offset = (row % 2) * 10;
-              for (let bx = tx + offset; bx < tx + tw - 8; bx += 22) {
-                ctx.fillStyle = ((bx + row) % 3 === 0) ? '#a8a29e' : '#57534e';
-                ctx.fillRect(bx + 1, ry + 1, Math.min(19, tx + tw - bx - 2), rowH - 2);
-              }
-            }
-            ctx.fillStyle = '#d6d3d1';
-            ctx.fillRect(tx - 2, ty - 3, tw + 4, 4);
-            // Jardineras verdes y flores amarillas sobre la terraza
-            for (let gx = tx + 10; gx < tx + tw - 12; gx += 18) {
-              ctx.fillStyle = (gx % 36 < 18) ? '#15803d' : '#166534';
-              ctx.beginPath();
-              ctx.arc(gx, ty - 6, 9, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#4d7c0f';
-              ctx.beginPath();
-              ctx.arc(gx + 5, ty - 9, 6, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#facc15';
-              ctx.fillRect(gx - 3, ty - 11, 3, 3);
-              ctx.fillStyle = '#fde047';
-              ctx.fillRect(gx + 4, ty - 13, 3, 3);
-            }
-          };
-          drawStoneTerrace(sx - 185, h - 122, 370, 54, 11);
-          drawStoneTerrace(sx - 148, h - 166, 296, 44, 10);
-          drawStoneTerrace(sx - 120, h - 208, 240, 42, 10);
-
-          // Carteles naranjas de madera con el texto "SILENCIO" sobre los muretes de las terrazas
-          const drawSilenceSign = (signX, signY) => {
-            ctx.fillStyle = '#451a03';
-            ctx.fillRect(signX - 1.5, signY + 9, 3, 10);
-            ctx.fillStyle = '#ea580c';
-            ctx.fillRect(signX - 24, signY, 48, 12);
-            ctx.strokeStyle = '#fed7aa';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(signX - 24, signY, 48, 12);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 7px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('SILENCIO', signX, signY + 8.5);
-          };
-          drawSilenceSign(sx - 78, h - 184);
-          drawSilenceSign(sx + 92, h - 140);
-
-          // Escalinatas de piedra ascendentes en la ladera hacia el mirador (escalinata central de piedra)
-          ctx.fillStyle = '#57534e';
-          ctx.beginPath();
-          ctx.moveTo(sx - 18, h - 222);
-          ctx.lineTo(sx + 38, h - 222);
-          ctx.lineTo(sx + 74, h - 64);
-          ctx.lineTo(sx - 36, h - 64);
-          ctx.closePath();
-          ctx.fill();
-          // Muretes laterales de la escalinata central
-          ctx.strokeStyle = '#d6d3d1';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(sx - 18, h - 222);
-          ctx.lineTo(sx - 36, h - 64);
-          ctx.moveTo(sx + 38, h - 222);
-          ctx.lineTo(sx + 74, h - 64);
-          ctx.stroke();
-          for (let st = 0; st < 16; st++) {
-            const tSt = st / 15;
-            const sy = h - 216 + tSt * 144;
-            const sw = 54 + tSt * 52;
-            const stepX = sx - 17 - tSt * 18;
-            ctx.fillStyle = st % 2 === 0 ? '#d6d3d1' : '#a8a29e';
-            ctx.fillRect(stepX, sy, sw, 6);
-            ctx.fillStyle = '#44403c';
-            ctx.fillRect(stepX, sy + 6, sw, 3);
-          }
-
-          // Farolas de parque y postes de iluminación del santuario
-          const drawLightPole = (px, topY, botY, dir) => {
-            ctx.strokeStyle = '#1e293b';
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            ctx.moveTo(px, botY);
-            ctx.lineTo(px, topY);
-            ctx.stroke();
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(px + (dir >= 0 ? -2 : -10), topY - 4, 12, 6);
-            ctx.fillStyle = '#fef08a';
-            ctx.beginPath();
-            ctx.arc(px + (dir >= 0 ? 4 : -4), topY - 4, 3.8, 0, Math.PI * 2);
-            ctx.fill();
-          };
-          drawLightPole(sx - 102, h - 332, h - 222, 1);
-          drawLightPole(sx + 96, h - 294, h - 214, -1);
-          drawLightPole(sx - 140, h - 235, h - 166, 1);
-          drawLightPole(sx + 132, h - 212, h - 144, -1);
-
-          // Palmeras altas y cipreses flanqueando la estatua blanca sobre cielo azul limpio
-          const drawSanCrisPalm = (palmX, palmBaseY, palmTopY) => {
-            ctx.fillStyle = '#78350f';
-            ctx.beginPath();
-            ctx.moveTo(palmX - 6.5, palmBaseY);
-            ctx.lineTo(palmX - 4.5, palmTopY);
-            ctx.lineTo(palmX + 4.5, palmTopY);
-            ctx.lineTo(palmX + 7.5, palmBaseY);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = '#92400e';
-            ctx.fillRect(palmX - 5.5, palmTopY + 6, 11, 24);
-            for (let fr = 0; fr < 9; fr++) {
-              const ang = -Math.PI + (fr / 8) * Math.PI * 1.35 - 0.18;
-              ctx.save();
-              ctx.translate(palmX, palmTopY);
-              ctx.rotate(ang);
-              ctx.fillStyle = fr % 2 === 0 ? '#15803d' : '#4d7c0f';
-              ctx.beginPath();
-              ctx.ellipse(25, 0, 27, 6.5, 0.12, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.restore();
-            }
-          };
-          const drawCypress = (cxp, cBaseY, cHeight, cWidth) => {
-            ctx.fillStyle = '#064e3b';
-            ctx.beginPath();
-            ctx.moveTo(cxp, cBaseY - cHeight);
-            ctx.quadraticCurveTo(cxp - cWidth, cBaseY - cHeight * 0.35, cxp - cWidth * 0.72, cBaseY);
-            ctx.lineTo(cxp + cWidth * 0.72, cBaseY);
-            ctx.quadraticCurveTo(cxp + cWidth, cBaseY - cHeight * 0.35, cxp, cBaseY - cHeight);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = '#14532d';
-            ctx.beginPath();
-            ctx.moveTo(cxp - 1, cBaseY - cHeight + 6);
-            ctx.quadraticCurveTo(cxp - cWidth * 0.5, cBaseY - cHeight * 0.4, cxp - cWidth * 0.35, cBaseY);
-            ctx.lineTo(cxp + cWidth * 0.1, cBaseY);
-            ctx.closePath();
-            ctx.fill();
-          };
-          drawCypress(sx - 168, h - 164, 146, 22);
-          drawCypress(sx - 82, h - 220, 112, 17);
-          drawCypress(sx + 84, h - 216, 118, 18);
-          drawCypress(sx + 158, h - 164, 152, 23);
-          drawSanCrisPalm(sx - 134, h - 178, h - 352);
-          drawSanCrisPalm(sx + 128, h - 172, h - 336);
-
-          // Muro base de piedra + terraza mirador + baranda metálica negra
-          ctx.fillStyle = '#78716c';
-          ctx.fillRect(sx - 106, h - 226, 212, 18);
-          ctx.fillStyle = '#d6d3d1';
-          ctx.fillRect(sx - 108, h - 230, 216, 5);
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(sx - 104, h - 243);
-          ctx.lineTo(sx + 104, h - 243);
-          ctx.moveTo(sx - 104, h - 236);
-          ctx.lineTo(sx + 104, h - 236);
-          for (let bx = -104; bx <= 104; bx += 13) {
-            ctx.moveTo(sx + bx, h - 243);
-            ctx.lineTo(sx + bx, h - 229);
-          }
-          ctx.stroke();
-
-          // Capilla Base / Pedestal cilíndrico-cónico blanco con cornisa superior y puerta de madera
-          ctx.fillStyle = '#e2e8f0';
-          ctx.beginPath();
-          ctx.moveTo(sx - 34, h - 230);
-          ctx.lineTo(sx - 27, h - 294);
-          ctx.lineTo(sx + 27, h - 294);
-          ctx.lineTo(sx + 34, h - 230);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath();
-          ctx.moveTo(sx - 22, h - 230);
-          ctx.lineTo(sx - 18, h - 294);
-          ctx.lineTo(sx + 12, h - 294);
-          ctx.lineTo(sx + 15, h - 230);
-          ctx.closePath();
-          ctx.fill();
-          // Arco y puerta de madera de la Capilla
-          ctx.fillStyle = '#cbd5e1';
-          ctx.beginPath();
-          ctx.arc(sx, h - 252, 13, Math.PI, 0);
-          ctx.lineTo(sx + 13, h - 230);
-          ctx.lineTo(sx - 13, h - 230);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#451a03';
-          ctx.fillRect(sx - 9, h - 252, 18, 22);
-          ctx.fillStyle = '#78350f';
-          ctx.fillRect(sx - 7, h - 250, 6, 20);
-          ctx.fillRect(sx + 1, h - 250, 6, 20);
-          // Cornisa superior moldeada y cúpula base
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(sx - 31, h - 297, 62, 5);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(sx - 33, h - 302, 66, 5);
-          ctx.fillStyle = '#f1f5f9';
-          ctx.beginPath();
-          ctx.ellipse(sx, h - 303, 25, 11, 0, Math.PI, 0);
-          ctx.fill();
-
-          // Estatua Monumental de la Virgen de la Inmaculada Concepción (brazos extendidos + túnica drapeada)
-          // Base/nube al pie de la estatua
-          ctx.fillStyle = '#e2e8f0';
-          ctx.beginPath();
-          ctx.ellipse(sx, h - 312, 19, 6, 0, 0, Math.PI * 2);
-          ctx.fill();
-          // Brazos abiertos extendidos hacia los costados y manto drapeado
-          ctx.fillStyle = '#f1f5f9';
-          ctx.beginPath();
-          ctx.moveTo(sx - 14, h - 313);
-          ctx.quadraticCurveTo(sx - 22, h - 344, sx - 32, h - 378);
-          ctx.lineTo(sx - 40, h - 384);
-          ctx.lineTo(sx - 25, h - 386);
-          ctx.quadraticCurveTo(sx - 12, h - 392, sx, h - 394);
-          ctx.quadraticCurveTo(sx + 12, h - 392, sx + 25, h - 384);
-          ctx.lineTo(sx + 38, h - 379);
-          ctx.lineTo(sx + 31, h - 373);
-          ctx.quadraticCurveTo(sx + 21, h - 344, sx + 14, h - 313);
-          ctx.closePath();
-          ctx.fill();
-          // Túnica central iluminada y pliegues verticales escultóricos
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.moveTo(sx - 11, h - 313);
-          ctx.lineTo(sx - 8, h - 392);
-          ctx.lineTo(sx + 8, h - 392);
-          ctx.lineTo(sx + 11, h - 313);
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(sx - 4, h - 385);
-          ctx.lineTo(sx - 6, h - 315);
-          ctx.moveTo(sx + 1, h - 386);
-          ctx.lineTo(sx + 2, h - 315);
-          ctx.moveTo(sx + 6, h - 384);
-          ctx.lineTo(sx + 8, h - 316);
-          ctx.stroke();
-          // Cabeza con velo blanco y mirada al frente
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath();
-          ctx.ellipse(sx, h - 403, 7.5, 9.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#cbd5e1';
-          ctx.beginPath();
-          ctx.ellipse(sx, h - 402, 4.2, 5.2, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Teleférico del San Cristóbal: cables superior/inferior + cabinas roja y azul animadas
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(0, 178);
-        ctx.lineTo(w, 122);
-        ctx.moveTo(0, 206);
-        ctx.lineTo(w, 150);
-        ctx.stroke();
-        const cabRedX = wrapItemX(time * 52 - cameraX * 0.25, 80, -18, 18);
-        const cabRedY = 178 - (cabRedX / w) * 56;
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(cabRedX, cabRedY);
-        ctx.lineTo(cabRedX, cabRedY + 7);
-        ctx.stroke();
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(cabRedX - 16, cabRedY + 6, 32, 22);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(cabRedX - 14, cabRedY + 6, 28, 3);
-        ctx.fillStyle = '#bae6fd';
-        ctx.fillRect(cabRedX - 12, cabRedY + 11, 24, 9);
-
-        const cabBlueX = wrapItemX(-time * 46 - cameraX * 0.25, 560, -18, 18);
-        const cabBlueY = 206 - (cabBlueX / w) * 56;
-        ctx.strokeStyle = '#475569';
-        ctx.beginPath();
-        ctx.moveTo(cabBlueX, cabBlueY);
-        ctx.lineTo(cabBlueX, cabBlueY + 7);
-        ctx.stroke();
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(cabBlueX - 16, cabBlueY + 6, 32, 22);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(cabBlueX - 14, cabBlueY + 6, 28, 3);
-        ctx.fillStyle = '#bae6fd';
-        ctx.fillRect(cabBlueX - 12, cabBlueY + 11, 24, 9);
+        // Delegado al renderer dedicado drawSantiagoSanCristobal (aislado de Zonas 1, 3 y 4 de Santiago)
+        this.drawSantiagoSanCristobal(ctx, cameraX, w, h, time, levelWidth);
       } else if (theme === 'ch_santiago_lastarria') {
-        const cols = ['#e11d48', '#2563eb', '#eab308', '#0d9488', '#ea580c'];
-        for (let i = 0; i < 7; i++) {
-          const lx = wrapItemX(pMid, -180 + i * 210, 0, 132, 1470);
-          ctx.fillStyle = cols[i % cols.length];
-          ctx.fillRect(lx, h - 216, 132, 150);
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(lx + 18, h - 184, 30, 36);
-          ctx.fillRect(lx + 82, h - 184, 30, 36);
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(lx + 22, h - 180, 22, 28);
-          ctx.fillRect(lx + 86, h - 180, 22, 28);
-        }
+        // Delegado al renderer dedicado drawSantiagoLastarriaBellavista (aislado de Zonas 1, 2 y 4 de Santiago)
+        this.drawSantiagoLastarriaBellavista(ctx, cameraX, w, h, time, levelWidth);
       } else if (theme === 'ch_santiago_costanera') {
-        const costLevelW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 7600;
-        const costMaxCam = Math.max(1, costLevelW - w);
-        const costProg = Math.max(0, Math.min(1, cameraX / costMaxCam));
-
-        // 1. Tejido urbano iluminado en el plano medio + edificios modernos acristalados (Sanhattan / Providencia)
-        const cityScroll = -(cameraX * 0.22);
-        const skylineBlocks = [
-          { x: 30, bw: 58, bh: 132, c: '#0f172a', type: 'glass' },
-          { x: 105, bw: 56, bh: 184, c: '#1e293b', type: 'pyramid' },
-          { x: 175, bw: 74, bh: 122, c: '#0f172a', type: 'glass' },
-          { x: 262, bw: 52, bh: 162, c: '#334155', type: 'glass' },
-          { x: 325, bw: 96, bh: 118, c: '#475569', type: 'modern_white' },
-          { x: 438, bw: 62, bh: 146, c: '#1e293b', type: 'glass' },
-          { x: 520, bw: 54, bh: 158, c: '#334155', type: 'glass' },
-          { x: 690, bw: 64, bh: 136, c: '#1e293b', type: 'glass' },
-          { x: 770, bw: 84, bh: 120, c: '#334155', type: 'modern_white' },
-          { x: 870, bw: 58, bh: 168, c: '#0f172a', type: 'glass' }
-        ];
-        for (let b = 0; b < skylineBlocks.length; b++) {
-          const blk = skylineBlocks[b];
-          const bx = wrapItemX(cityScroll, blk.x, 0, blk.bw, 1020);
-          const by = h - 70 - blk.bh;
-          if (blk.type === 'pyramid') {
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(bx, by + 26, blk.bw, blk.bh - 26);
-            ctx.beginPath();
-            ctx.moveTo(bx, by + 26);
-            ctx.lineTo(bx + blk.bw * 0.48, by);
-            ctx.lineTo(bx + blk.bw, by + 26);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = '#60a5fa';
-            ctx.fillRect(bx + blk.bw * 0.45, by + 3, 4, 24);
-          } else if (blk.type === 'modern_white') {
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(bx, by, blk.bw, blk.bh);
-            ctx.fillStyle = '#1e293b';
-            for (let row = 8; row < blk.bh - 16; row += 12) {
-              ctx.fillRect(bx + 6, by + row, blk.bw - 12, 6);
-            }
-          } else {
-            ctx.fillStyle = blk.c;
-            ctx.fillRect(bx, by, blk.bw, blk.bh);
-            ctx.fillStyle = 'rgba(253, 224, 71, 0.32)';
-            for (let wy = by + 10; wy < h - 88; wy += 12) {
-              for (let wx = bx + 6; wx < bx + blk.bw - 8; wx += 10) {
-                if ((wx + wy) % 3 === 0) ctx.fillRect(wx, wy, 5, 6);
-              }
-            }
-          }
-        }
-
-        // Bandas urbanas oscuras inferiores y luces cálidas de avenidas (costanera center.jfif)
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, h - 108, w, 40);
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.45)';
-        ctx.fillRect(0, h - 92, w, 2.5);
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.35)';
-        ctx.fillRect(0, h - 82, w, 2);
-        for (let al = 0; al < 36; al++) {
-          const lx = wrapItemX(cityScroll * 1.4, al * 44, -6, 6, 1584);
-          ctx.fillStyle = al % 4 === 0 ? '#ef4444' : (al % 2 === 0 ? '#fef08a' : '#fbbf24');
-          ctx.fillRect(lx, h - 94 + (al % 3) * 7, 5, 2.5);
-        }
-
-        // 2. Hito Principal: Gran Torre Santiago (Costanera Center) con silueta obelisco-ahusada, reflejos de atardecer y coronación azul eléctrica
-        const towerCenterX = w * 0.65 + (0.45 - costProg) * 280;
-        const towerBaseY = h - 70;
-        const towerTopY = h - 462;
-        const baseHalfW = 48;
-        const topHalfW = 26;
-
-        // Resplandor sutil azul eléctrico en la coronación
-        const crownGlow = ctx.createRadialGradient(towerCenterX, towerTopY + 18, 4, towerCenterX, towerTopY + 18, 72);
-        crownGlow.addColorStop(0, 'rgba(59, 130, 246, 0.34)');
-        crownGlow.addColorStop(0.55, 'rgba(37, 99, 235, 0.14)');
-        crownGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
-        ctx.fillStyle = crownGlow;
-        ctx.beginPath();
-        ctx.arc(towerCenterX, towerTopY + 18, 72, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Silueta obelisco-ahusada principal en vidrio azul pizarra oscuro
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.moveTo(towerCenterX - baseHalfW, towerBaseY);
-        ctx.lineTo(towerCenterX - topHalfW, towerTopY + 12);
-        ctx.lineTo(towerCenterX - topHalfW * 0.88, towerTopY);
-        ctx.lineTo(towerCenterX + topHalfW * 0.88, towerTopY);
-        ctx.lineTo(towerCenterX + topHalfW, towerTopY + 12);
-        ctx.lineTo(towerCenterX + baseHalfW, towerBaseY);
-        ctx.closePath();
-        ctx.fill();
-
-        // Faceta izquierda en cristal azul medio
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath();
-        ctx.moveTo(towerCenterX - baseHalfW + 3, towerBaseY);
-        ctx.lineTo(towerCenterX - topHalfW + 2, towerTopY + 14);
-        ctx.lineTo(towerCenterX - 6, towerTopY + 14);
-        ctx.lineTo(towerCenterX - 10, towerBaseY);
-        ctx.closePath();
-        ctx.fill();
-
-        // Reflejos naranjas/dorados del atardecer en la faceta acristalada vertical central-izquierda
-        const sunsetGlass = ctx.createLinearGradient(0, towerTopY + 28, 0, towerBaseY - 90);
-        sunsetGlass.addColorStop(0, '#fed7aa');
-        sunsetGlass.addColorStop(0.28, '#fb923c');
-        sunsetGlass.addColorStop(0.62, '#f97316');
-        sunsetGlass.addColorStop(0.86, '#9a3412');
-        sunsetGlass.addColorStop(1, '#1e293b');
-        ctx.fillStyle = sunsetGlass;
-        ctx.beginPath();
-        ctx.moveTo(towerCenterX - 24, towerBaseY - 60);
-        ctx.lineTo(towerCenterX - 16, towerTopY + 26);
-        ctx.lineTo(towerCenterX - 2, towerTopY + 26);
-        ctx.lineTo(towerCenterX - 3, towerBaseY - 60);
-        ctx.closePath();
-        ctx.fill();
-
-        // Faceta derecha con nervadura azul acero y borde iluminado
-        ctx.fillStyle = '#334155';
-        ctx.beginPath();
-        ctx.moveTo(towerCenterX + 4, towerBaseY);
-        ctx.lineTo(towerCenterX + 3, towerTopY + 14);
-        ctx.lineTo(towerCenterX + topHalfW - 2, towerTopY + 14);
-        ctx.lineTo(towerCenterX + baseHalfW - 3, towerBaseY);
-        ctx.closePath();
-        ctx.fill();
-
-        // Retícula horizontal de pisos acristalados y oficinas encendidas
-        for (let floorY = towerTopY + 34; floorY < towerBaseY - 56; floorY += 9) {
-          const tFloor = (floorY - towerTopY) / (towerBaseY - towerTopY);
-          const halfSpan = topHalfW + (baseHalfW - topHalfW) * tFloor - 3;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-          ctx.fillRect(towerCenterX - halfSpan, floorY, halfSpan * 2, 1.5);
-          if (floorY > towerBaseY - 190 || floorY < towerTopY + 95) {
-            ctx.fillStyle = (floorY % 18 === 0) ? 'rgba(254, 240, 138, 0.65)' : 'rgba(186, 230, 253, 0.45)';
-            ctx.fillRect(towerCenterX + 6, floorY - 5, Math.max(8, halfSpan - 12), 3);
-          }
-        }
-
-        // Coronación superior iluminada en azul eléctrico vibrante (#2563eb / #3b82f6 / #60a5fa)
-        const crownGrad = ctx.createLinearGradient(0, towerTopY, 0, towerTopY + 38);
-        crownGrad.addColorStop(0, '#93c5fd');
-        crownGrad.addColorStop(0.45, '#3b82f6');
-        crownGrad.addColorStop(1, '#1d4ed8');
-        ctx.fillStyle = crownGrad;
-        ctx.beginPath();
-        ctx.moveTo(towerCenterX - topHalfW + 3, towerTopY + 34);
-        ctx.lineTo(towerCenterX - topHalfW * 0.85, towerTopY + 2);
-        ctx.lineTo(towerCenterX + topHalfW * 0.85, towerTopY + 2);
-        ctx.lineTo(towerCenterX + topHalfW - 3, towerTopY + 34);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(towerCenterX - 3, towerTopY + 2, 5, 34);
-        ctx.fillRect(towerCenterX - 15, towerTopY + 5, 2, 28);
-        ctx.fillRect(towerCenterX + 13, towerTopY + 5, 2, 28);
-
-        // Complejo comercial iluminado en la base de Costanera Center (Mall Costanera)
-        const mallW = 164;
-        const mallX = towerCenterX - 72;
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(mallX, h - 118, mallW, 48);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(mallX + 74, h - 114, 86, 44);
-        // Vitrinas, logos y pisos iluminados del centro comercial
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(mallX + 8, h - 108, 56, 30);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(mallX + 78, h - 98, 78, 8);
-        ctx.fillRect(mallX + 78, h - 84, 78, 8);
-        ctx.fillStyle = '#fde047';
-        for (let mc = 0; mc < 3; mc++) {
-          ctx.beginPath();
-          ctx.arc(mallX + 38 + mc * 11, h - 112, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(mallX + 34, h - 108, 3, 38);
+        // Delegado al renderer nocturno dedicado drawSantiagoCostaneraAndes (aislado de Zonas 1, 2 y 3 de Santiago)
+        this.drawSantiagoCostaneraAndes(ctx, cameraX, w, h, time, levelWidth);
 
       // ========================================================================
-      // B. VIÑA DEL MAR & VALPARAÍSO (Fiel a las fotos de Reloj, Palacio Vergara y Puerto)
+      // B. VIÑA DEL MAR & VALPARAÍSO — RECORRIDO ÉPICO MULTICAPA (4 ZONAS · 7 HITOS)
+      // Arquitectura de 4 capas: Capa 0 Cielo/Atmósfera + Capa 1 Pacífico/Cerros Lejanos +
+      // Capa 2 Hitos Monumentales Progresivos por worldX (sin clonado %) + Capa 3 Urbano Cercano
       // ========================================================================
       } else if (isVina) {
+        const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para lectura limpia
+        const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+        const camCenter = cam + w * 0.5;
+        const pfMid = 0.52;
+        const screenXForWorld = (worldX, pf = pfMid) => w * 0.5 + (worldX - camCenter) * pf;
+        const spr = global.SpriteBank || null;
+
         if (theme === 'ch_vina_reloj') {
-          // 1. Parque arbolado oscuro de fondo (tal como en foto de referencia Reloj de Flores)
-          ctx.fillStyle = '#14532d';
-          ctx.fillRect(0, 72, w, 175);
-          for (let t = 0; t < 16; t++) {
-            const fx = wrapItemX(pMid * 0.4, -90 + t * 90, -64, 64, 1440);
-            ctx.fillStyle = t % 2 === 0 ? '#166534' : '#052e16';
-            ctx.beginPath();
-            ctx.arc(fx, 145 + (t % 3) * 16, 44 + (t % 3) * 10, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          // Franja azul del Pacífico al costado oeste
-          ctx.fillStyle = '#0284c7';
-          ctx.fillRect(0, h - 140, w, 78);
-
-          // 2. Reloj de Flores ÚNICO (sin bucle %) con desplazamiento progresivo lento derecha -> izquierda
+          // ZONA 1: Costa Elegante de Viña del Mar (Día azul radiante)
+          // Recorrido progresivo: Reloj de Flores ÚNICO -> Castillo Wulff -> Hotel Sheraton Miramar
           const vinaW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 6600;
+          const scaleW = vinaW / 6600;
           const progress = Math.max(0, Math.min(1, cameraX / Math.max(1, vinaW - w)));
-          const rx = w * 0.72 + (w * 0.10 - w * 0.72) * progress;
-          // Talud verde brillante
-          ctx.fillStyle = '#65a30d';
-          ctx.beginPath();
-          ctx.moveTo(rx - 285, h - 65);
-          ctx.lineTo(rx - 220, 185);
-          ctx.lineTo(rx + 220, 185);
-          ctx.lineTo(rx + 285, h - 65);
-          ctx.closePath();
-          ctx.fill();
 
-          // Cartel superior en flores rojas con borde dorado y letras amarillas "VIÑA DEL MAR"
-          ctx.fillStyle = '#eab308';
-          ctx.fillRect(rx - 155, 198, 310, 28);
-          ctx.fillStyle = '#991b1b';
-          ctx.fillRect(rx - 150, 203, 300, 19);
-          ctx.fillStyle = '#fde047';
-          ctx.font = 'bold 12px "Segoe UI", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('VIÑA DEL MAR', rx, 217);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, groundLineY);
+          ctx.clip();
 
-          // Anillo empedrado exterior + esfera floral roja del Reloj
-          ctx.fillStyle = '#e7e5e4';
-          ctx.beginPath();
-          ctx.ellipse(rx, 294, 134, 62, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#9f1239';
-          ctx.beginPath();
-          ctx.ellipse(rx, 294, 124, 55, 0, 0, Math.PI * 2);
-          ctx.fill();
-          // Núcleo verde/dorado interno
-          ctx.fillStyle = '#4d7c0f';
-          ctx.beginPath();
-          ctx.ellipse(rx, 294, 62, 27, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#be123c';
-          ctx.beginPath();
-          ctx.ellipse(rx, 294, 48, 20, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // 12 Números horarios amarillos florales
-          ctx.fillStyle = '#fde047';
-          ctx.font = 'bold 10px "Segoe UI", sans-serif';
-          for (let num = 1; num <= 12; num++) {
-            const ang = (num / 12) * Math.PI * 2 - Math.PI * 0.5;
-            const nx = rx + Math.cos(ang) * 94;
-            const ny = 297 + Math.sin(ang) * 41;
-            ctx.fillText(String(num), nx, ny);
+          // Capa 1: Horizonte lejano del Océano Pacífico, barcos cargueros y cerros de la bahía
+          if (spr && typeof spr.drawVinaPacificHorizonHD === 'function') {
+            spr.drawVinaPacificHorizonHD(ctx, cam, w, 294, groundLineY, time, { mode: 'day', showFarHills: true });
           }
 
-          // Manecillas blancas largas giratorias
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineCap = 'round';
-          const minA = time * 0.55;
-          const hrA = time * 0.09 + 0.8;
-          ctx.lineWidth = 4.5;
-          ctx.beginPath();
-          ctx.moveTo(rx, 294);
-          ctx.lineTo(rx + Math.cos(minA) * 98, 294 + Math.sin(minA) * 42);
-          ctx.stroke();
-          ctx.lineWidth = 5.5;
-          ctx.beginPath();
-          ctx.moveTo(rx, 294);
-          ctx.lineTo(rx + Math.cos(hrA) * 66, 294 + Math.sin(hrA) * 29);
-          ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(rx, 294, 5, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Cartel inferior ancho en flores rojas + letras amarillas "VIÑA DEL MAR"
-          ctx.fillStyle = '#eab308';
-          ctx.beginPath();
-          ctx.roundRect(rx - 220, 366, 440, 34, 8);
-          ctx.fill();
-          ctx.fillStyle = '#881337';
-          ctx.beginPath();
-          ctx.roundRect(rx - 214, 371, 428, 24, 6);
-          ctx.fill();
-          ctx.fillStyle = '#fde047';
-          ctx.font = 'bold 17px "Segoe UI", sans-serif';
-          ctx.fillText('VIÑA DEL MAR', rx, 389);
-
-          // Arbusto esférico a la izquierda y palmera a la derecha (como en la foto)
-          ctx.fillStyle = '#3f6212';
-          ctx.beginPath();
-          ctx.arc(rx - 235, 342, 22, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#78350f';
-          ctx.fillRect(rx + 225, 165, 14, 150);
-          ctx.fillStyle = '#15803d';
-          for (let fr = 0; fr < 5; fr++) {
-            ctx.beginPath();
-            ctx.ellipse(rx + 232, 164, 52, 12, (fr - 2) * 0.42, 0, Math.PI * 2);
-            ctx.fill();
+          // Capa 2 (Hitos monumentales progresivos por worldX — SIN repetición ni solapamiento)
+          // Tramo 1 (0% -> 34%): Reloj de Flores ÚNICO (ref. foto Reloj de Flores)
+          const rx = screenXForWorld(960 * scaleW, pfMid) + progress * 0;
+          if (rx > -360 && rx < w + 360 && spr && typeof spr.drawVinaRelojDeFloresHD === 'function') {
+            spr.drawVinaRelojDeFloresHD(ctx, rx, groundLineY, time, 1.0);
           }
+
+          // Tramo 2 (35% -> 68%): Hito A — Castillo Wulff sobre el peñón marino (ref. foto viña 1)
+          const wulffX = screenXForWorld(3300 * scaleW, pfMid);
+          if (wulffX > -340 && wulffX < w + 340 && spr && typeof spr.drawVinaCastilloWulffHD === 'function') {
+            spr.drawVinaCastilloWulffHD(ctx, wulffX, groundLineY, time, 1.0);
+          }
+
+          // Tramo 3 (69% -> 100%): Hito B — Hotel Sheraton Miramar y Playa Caleta Abarca
+          const sheratonX = screenXForWorld(5620 * scaleW, pfMid);
+          if (sheratonX > -380 && sheratonX < w + 380 && spr && typeof spr.drawVinaSheratonMiramarHD === 'function') {
+            spr.drawVinaSheratonMiramarHD(ctx, sheratonX, groundLineY, time, 1.0);
+          }
+
+          // Capa 3: Detalle urbano cercano (muro costero de piedra, baranda, farolas y palmeras)
+          if (spr && typeof spr.drawVinaUrbanForegroundLayerHD === 'function') {
+            spr.drawVinaUrbanForegroundLayerHD(ctx, 'ch_vina_reloj', cam, w, groundLineY, time);
+          }
+
+          ctx.restore();
+
+          // Paseo costero continuo (448..460) + fondo marino para pozos (y >= 460)
+          const pitSea1 = ctx.createLinearGradient(0, 460, 0, h);
+          pitSea1.addColorStop(0, '#0284c7');
+          pitSea1.addColorStop(1, '#075985');
+          ctx.fillStyle = pitSea1;
+          ctx.fillRect(0, 460, w, h - 460);
+          ctx.fillStyle = '#d6cfc2';
+          ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+          ctx.fillStyle = '#a89f8d';
+          ctx.fillRect(0, 456, w, 4);
         } else if (theme === 'ch_vina_quinta') {
-          // Fiel a Foto 2: Palacio Vergara neogótico veneciano rosado-crema + explanada y estatua de bronce
-          const px = wrapItemX(pMid, 60, -116, 686, 2040);
-          // Árboles del parque Quinta Vergara detrás y a los costados
-          ctx.fillStyle = '#166534';
-          for (let t = 0; t < 7; t++) {
-            ctx.beginPath();
-            ctx.arc(px - 60 + t * 115, 225 + (t % 2) * 18, 56, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          // Explanada clara de pavimento
-          ctx.fillStyle = '#e7e5e4';
-          ctx.fillRect(0, h - 138, w, 82);
+          // ZONA 2: Playa Los Marineros al Atardecer Dorado-Naranja -> Palacio Vergara (Quinta Vergara) -> Muelle Vergara
+          const quintaW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 7000;
+          const scaleW = quintaW / 7000;
 
-          // Ala izquierda más baja del Palacio
-          ctx.fillStyle = '#fce7f3';
-          ctx.fillRect(px + 20, 220, 175, 195);
-          ctx.fillStyle = '#fbcfe8';
-          ctx.fillRect(px + 20, 214, 175, 10);
-          for (let wIdx = 0; wIdx < 4; wIdx++) {
-            ctx.fillStyle = '#1e293b';
-            ctx.beginPath();
-            ctx.roundRect(px + 42 + wIdx * 36, 250, 20, 38, [10, 10, 0, 0]);
-            ctx.fill();
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, groundLineY);
+          ctx.clip();
+
+          // Capa 1: Océano Pacífico espejando el atardecer dorado-naranja + barcos en silueta + cerros lejanos
+          if (spr && typeof spr.drawVinaPacificHorizonHD === 'function') {
+            spr.drawVinaPacificHorizonHD(ctx, cam, w, 286, groundLineY, time, {
+              mode: 'sunset',
+              sunX: w * 0.36,
+              showFarHills: true
+            });
           }
 
-          // Cuerpo principal Palacio Vergara (rosado-marfil veneciano con crestería calada y arcos ojivales)
-          const pw = 370;
-          const pLeft = px + 195;
-          ctx.fillStyle = '#fdf2f8';
-          ctx.fillRect(pLeft, 152, pw, 264);
-          ctx.strokeStyle = '#f5d0fe';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(pLeft, 152, pw, 264);
+          // Capa 2 — Tramo 1 (0% -> 35%): Hito C — Cartel "VIÑA" + Gaviota en Playa Los Marineros (ref. foto 2)
+          const marinerosX = screenXForWorld(1040 * scaleW, pfMid);
+          if (marinerosX > -380 && marinerosX < w + 380 && spr && typeof spr.drawVinaPlayaMarinerosSignHD === 'function') {
+            spr.drawVinaPlayaMarinerosSignHD(ctx, marinerosX, groundLineY, time, 1.0);
+          }
 
-          // Crestería calada gótica en la cornisa superior
-          ctx.fillStyle = '#ffffff';
-          for (let cx = pLeft + 6; cx < pLeft + pw - 8; cx += 16) {
+          // Capa 2 — Tramo 2 (36% -> 72%): Palacio Vergara Neogótico Veneciano y Parque Quinta Vergara al Atardecer
+          const px = screenXForWorld(3550 * scaleW, pfMid);
+          if (px > -420 && px < w + 420) {
+            // Parque arbolado de la Quinta Vergara bañado en luz dorada + silueta de la Concha Acústica al fondo
+            ctx.fillStyle = '#1e3a24';
+            for (let t = -3; t <= 3; t++) {
+              ctx.beginPath();
+              ctx.arc(px + t * 92, 248 + (Math.abs(t) % 2) * 18, 56, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            // Concha Acústica / Anfiteatro Quinta Vergara sutil detrás a la derecha
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.38)';
             ctx.beginPath();
-            ctx.moveTo(cx, 152);
-            ctx.lineTo(cx + 8, 134);
-            ctx.lineTo(cx + 16, 152);
+            ctx.arc(px + 255, 290, 56, Math.PI, 0);
             ctx.closePath();
             ctx.fill();
-          }
 
-          // Piso superior: ventanales venecianos tríforos / bíforos con parteluces blancos
-          for (let a = 0; a < 7; a++) {
-            const wx = pLeft + 22 + a * 48;
-            ctx.fillStyle = '#334155';
+            // Explanada cálida del parque
+            ctx.fillStyle = '#d6c3b0';
+            ctx.fillRect(px - 310, groundLineY - 56, 620, 56);
+
+            // Ala izquierda neogótica del Palacio Vergara
+            const pLeft = px - 140;
+            const pBase = groundLineY - 12;
+            ctx.fillStyle = '#f5d8dc';
+            ctx.fillRect(pLeft - 142, pBase - 186, 144, 186);
+            ctx.fillStyle = '#eabcc4';
+            ctx.fillRect(pLeft - 144, pBase - 194, 148, 9);
+            for (let wIdx = 0; wIdx < 4; wIdx++) {
+              ctx.fillStyle = '#291c24';
+              ctx.beginPath();
+              ctx.roundRect(pLeft - 126 + wIdx * 32, pBase - 156, 18, 36, [9, 9, 0, 0]);
+              ctx.fill();
+              ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+              ctx.fillRect(pLeft - 122 + wIdx * 32, pBase - 146, 10, 22);
+            }
+
+            // Cuerpo principal del Palacio Vergara (rosado-marfil veneciano con luz dorada de atardecer)
+            const pw = 356;
+            const palGrad = ctx.createLinearGradient(pLeft, pBase - 252, pLeft + pw, pBase);
+            palGrad.addColorStop(0, '#fde4d8');
+            palGrad.addColorStop(0.55, '#fce7f3');
+            palGrad.addColorStop(1, '#e8c4cf');
+            ctx.fillStyle = palGrad;
+            ctx.fillRect(pLeft, pBase - 252, pw, 252);
+            ctx.strokeStyle = '#d9a7b8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(pLeft, pBase - 252, pw, 252);
+
+            // Crestería calada gótica veneciana en la cornisa superior
+            ctx.fillStyle = '#fff7ed';
+            for (let cx = pLeft + 6; cx < pLeft + pw - 8; cx += 16) {
+              ctx.beginPath();
+              ctx.moveTo(cx, pBase - 252);
+              ctx.lineTo(cx + 8, pBase - 270);
+              ctx.lineTo(cx + 16, pBase - 252);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Piso superior: ventanales tríforos venecianos iluminados por el atardecer
+            for (let a = 0; a < 7; a++) {
+              const wx = pLeft + 18 + a * 47;
+              ctx.fillStyle = '#271e2c';
+              ctx.beginPath();
+              ctx.roundRect(wx, pBase - 220, 32, 62, [16, 16, 0, 0]);
+              ctx.fill();
+              ctx.fillStyle = 'rgba(253, 186, 116, 0.45)';
+              ctx.beginPath();
+              ctx.roundRect(wx + 4, pBase - 212, 24, 48, [12, 12, 0, 0]);
+              ctx.fill();
+              ctx.fillStyle = '#fff7ed';
+              ctx.fillRect(wx + 15, pBase - 220, 3, 62);
+            }
+
+            // Balaustrada de mármol
+            ctx.fillStyle = '#fff7ed';
+            ctx.fillRect(pLeft, pBase - 144, pw, 8);
+            ctx.fillStyle = '#d6c3b8';
+            for (let bx = pLeft + 8; bx < pLeft + pw - 8; bx += 14) {
+              ctx.fillRect(bx, pBase - 154, 5, 10);
+            }
+
+            // Columnata inferior de arcos ojivales profundos con luz cálida interior
+            for (let a = 0; a < 7; a++) {
+              const ax = pLeft + 16 + a * 48;
+              ctx.fillStyle = '#1c1522';
+              ctx.beginPath();
+              ctx.roundRect(ax, pBase - 122, 34, 96, [17, 17, 0, 0]);
+              ctx.fill();
+              ctx.fillStyle = '#fff7ed';
+              ctx.fillRect(ax - 7, pBase - 122, 7, 98);
+            }
+            ctx.fillStyle = '#d6cfc2';
+            ctx.fillRect(pLeft - 6, pBase - 24, pw + 12, 24);
+
+            // Estatua de bronce + pedestal en la explanada izquierda
+            const stX = pLeft - 186;
+            ctx.fillStyle = '#94897d';
+            ctx.fillRect(stX, pBase - 72, 42, 72);
+            ctx.fillStyle = '#6b6258';
+            ctx.fillRect(stX - 4, pBase - 78, 50, 8);
+            ctx.fillStyle = '#29201c';
+            ctx.fillRect(stX + 14, pBase - 124, 14, 46);
             ctx.beginPath();
-            ctx.roundRect(wx, 185, 32, 62, [16, 16, 0, 0]);
+            ctx.arc(stX + 21, pBase - 132, 7.5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = '#fdf2f8';
-            ctx.fillRect(wx + 15, 185, 3, 62);
           }
 
-          // Balaustrada blanca de entrepiso
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(pLeft, 266, pw, 8);
-          ctx.fillStyle = '#cbd5e1';
-          for (let bx = pLeft + 8; bx < pLeft + pw - 8; bx += 14) {
-            ctx.fillRect(bx, 256, 5, 10);
-          }
-
-          // Piso inferior: columnata de arcos ojivales oscuros profundos con columnas claras esbeltas
-          for (let a = 0; a < 7; a++) {
-            const ax = pLeft + 18 + a * 49;
-            ctx.fillStyle = '#0f172a';
+          // Capa 2 — Tramo 3 (73% -> 100%): Muelle Vergara al Atardecer mirando a Valparaíso
+          const pierX = screenXForWorld(6020 * scaleW, pfMid);
+          if (pierX > -340 && pierX < w + 340) {
+            // Estructura de madera del Muelle Vergara sobre el Pacífico dorado
+            ctx.fillStyle = '#3b2416';
+            for (let pil = -220; pil <= 220; pil += 44) {
+              ctx.fillRect(pierX + pil - 4, groundLineY - 76, 8, 76);
+            }
+            ctx.fillStyle = '#7c532e';
+            ctx.fillRect(pierX - 245, groundLineY - 82, 490, 12);
+            ctx.fillStyle = '#b48252';
+            ctx.fillRect(pierX - 245, groundLineY - 85, 490, 4);
+            // Grúa histórica restaurada del Muelle Vergara en silueta cálida + farolas encendidas
+            ctx.strokeStyle = '#291a16';
+            ctx.lineWidth = 4;
             ctx.beginPath();
-            ctx.roundRect(ax, 290, 36, 98, [18, 18, 0, 0]);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(ax - 7, 290, 7, 100);
-          }
-          // Zócalo del palacio
-          ctx.fillStyle = '#e7e5e4';
-          ctx.fillRect(pLeft, 388, pw, 28);
-
-          // Pedestal rectangular + estatua de bronce oscuro + bancas de parque en primer plano (izq)
-          const stX = px - 28;
-          ctx.fillStyle = '#a8a29e';
-          ctx.fillRect(stX, 342, 46, 74);
-          ctx.fillStyle = '#78716c';
-          ctx.fillRect(stX - 4, 336, 54, 8);
-          ctx.fillStyle = '#1c1917';
-          ctx.fillRect(stX + 16, 286, 14, 50);
-          ctx.beginPath();
-          ctx.arc(stX + 24, 278, 8, 0, Math.PI * 2);
-          ctx.fill();
-          // Banca oscura clásica
-          ctx.fillStyle = '#292524';
-          ctx.fillRect(stX - 38, 378, 34, 24);
-          ctx.fillRect(stX + 48, 378, 34, 24);
-        } else if (theme === 'ch_vina_ascensores') {
-          ctx.fillStyle = '#0284c7';
-          ctx.fillRect(0, h - 140, w, 75);
-          // Cerros multicolores de Valparaíso en anfiteatro + funiculares inclinados
-          const colors = ['#facc15', '#38bdf8', '#fb7185', '#a855f7', '#4ade80', '#fb923c'];
-          for (let i = 0; i < 10; i++) {
-            const vx = wrapItemX(pMid, -150 + i * 145, -4, 122, 1450);
-            const hh = 105 + (i % 3) * 44;
-            ctx.fillStyle = colors[i % colors.length];
-            ctx.fillRect(vx, h - 75 - hh, 118, hh);
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(vx - 4, h - 83 - hh, 126, 8);
-            ctx.fillStyle = '#fef08a';
-            ctx.fillRect(vx + 20, h - 55 - hh + 24, 22, 24);
-            ctx.fillRect(vx + 70, h - 55 - hh + 24, 22, 24);
-          }
-          // Vías inclinadas y ascensor animado
-          const ascX = wrapItemX(pMid * 0.7, 320, -80, 110, 1450);
-          ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(ascX - 80, h - 68);
-          ctx.lineTo(ascX + 110, 145);
-          ctx.stroke();
-          const tFrac = 0.5 + 0.42 * Math.sin(time * 0.9);
-          const carX = ascX - 80 + tFrac * 190;
-          const carY = (h - 68) - tFrac * (h - 213);
-          ctx.fillStyle = '#dc2626';
-          ctx.fillRect(carX - 18, carY - 22, 36, 26);
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(carX - 12, carY - 17, 24, 11);
-        } else {
-          // ch_vina_puerto (Fiel a Foto 3): Bahía nocturna iluminada, océano, buques y grúas azules con contenedores
-          // 1. Cerros de la bahía en silueta oscura + cientos de luces urbanas doradas
-          const hillOffset = -(cameraX * 0.14);
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath();
-          ctx.moveTo(0, 260);
-          for (let hx = 0; hx <= w + 60; hx += 60) {
-            const hy = 212 + Math.sin((hx - hillOffset) * 0.012) * 26;
-            ctx.lineTo(hx, hy);
-          }
-          ctx.lineTo(w, 330);
-          ctx.lineTo(0, 330);
-          ctx.closePath();
-          ctx.fill();
-          for (let l = 0; l < 90; l++) {
-            const lx = ((l * 137 - cameraX * 0.14) % w + w) % w;
-            const ly = 232 + ((l * 29) % 48);
-            ctx.fillStyle = l % 4 === 0 ? '#fef08a' : (l % 3 === 0 ? '#38bdf8' : '#fbbf24');
-            ctx.fillRect(lx, ly, 2.5, 2.5);
-          }
-
-          // 2. Océano Pacífico vibrante con reflejo del atardecer y estelas dinámicas del barco en marcha
-          const seaGrad = ctx.createLinearGradient(0, 280, 0, h);
-          seaGrad.addColorStop(0, '#475569');
-          seaGrad.addColorStop(0.35, '#1e3a8a');
-          seaGrad.addColorStop(1, '#0f172a');
-          ctx.fillStyle = seaGrad;
-          ctx.fillRect(0, 280, w, h - 280);
-          ctx.strokeStyle = 'rgba(253, 224, 71, 0.36)';
-          ctx.lineWidth = 2;
-          for (let wv = 0; wv < 14; wv++) {
-            const wx = wrapItemX(-time * 115 - cameraX * 0.5, -90 + wv * 165, 0, 55, 2310);
-            const wy = 296 + (wv % 5) * 32;
-            ctx.beginPath();
-            ctx.moveTo(wx, wy);
-            ctx.lineTo(wx + 55, wy);
+            ctx.moveTo(pierX + 90, groundLineY - 82);
+            ctx.lineTo(pierX + 106, groundLineY - 154);
+            ctx.lineTo(pierX + 122, groundLineY - 82);
+            ctx.moveTo(pierX + 106, groundLineY - 154);
+            ctx.lineTo(pierX + 168, groundLineY - 196);
             ctx.stroke();
+            for (let fl = -180; fl <= 180; fl += 90) {
+              const lx = pierX + fl;
+              const lg = ctx.createRadialGradient(lx, groundLineY - 124, 2, lx, groundLineY - 124, 28);
+              lg.addColorStop(0, 'rgba(254, 240, 138, 0.8)');
+              lg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+              ctx.fillStyle = lg;
+              ctx.beginPath();
+              ctx.arc(lx, groundLineY - 124, 28, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#1e1b24';
+              ctx.fillRect(lx - 1.5, groundLineY - 122, 3, 40);
+              ctx.fillStyle = '#fef08a';
+              ctx.beginPath();
+              ctx.arc(lx, groundLineY - 124, 4, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
 
-          // 3. Buques mercantes anclados en la bahía + Grúas pórtico azules y contenedores multicolores
-          for (let s = 0; s < 3; s++) {
-            const bx = wrapItemX(pMid * 0.55, -150 + s * 480, 0, 130, 1440);
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(bx, 272, 130, 14);
-            ctx.fillStyle = '#dc2626';
-            ctx.fillRect(bx + 18, 258, 30, 14);
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(bx + 52, 260, 28, 12);
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(bx + 88, 250, 24, 22);
+          // Capa 3: Barandas de madera costera, farolas encendidas y palmeras en contraluz
+          if (spr && typeof spr.drawVinaUrbanForegroundLayerHD === 'function') {
+            spr.drawVinaUrbanForegroundLayerHD(ctx, 'ch_vina_quinta', cam, w, groundLineY, time);
           }
-          for (let g = 0; g < 4; g++) {
-            const gx = wrapItemX(pMid, -160 + g * 380, -28, 236, 1520);
-            // Grúa Pórtico azul marino de Valparaíso
-            ctx.fillStyle = '#0284c7';
-            ctx.fillRect(gx + 16, 150, 14, 210);
-            ctx.fillRect(gx + 82, 150, 14, 210);
-            ctx.fillRect(gx - 28, 150, 162, 14);
+
+          ctx.restore();
+
+          // Paseo cálido de madera/piedra al atardecer (448..460) + profundidad oscura en fosos (y >= 460)
+          const pitSunset = ctx.createLinearGradient(0, 460, 0, h);
+          pitSunset.addColorStop(0, '#1e293b');
+          pitSunset.addColorStop(1, '#090d16');
+          ctx.fillStyle = pitSunset;
+          ctx.fillRect(0, 460, w, h - 460);
+          ctx.fillStyle = '#8b6545';
+          ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+          ctx.fillStyle = '#5c3c22';
+          ctx.fillRect(0, 456, w, 4);
+        } else if (theme === 'ch_vina_ascensores') {
+          // ZONA 3: Cerros Bohemios y Ascensores de Valparaíso (Día azul luminoso)
+          // Recorrido progresivo: Cerros Alegre/Concepción -> Ascensor Tradicional Rojo -> Ascensor Mural Sirena/Luna
+          const valpoW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 7300;
+          const scaleW = valpoW / 7300;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, groundLineY);
+          ctx.clip();
+
+          // Capa 1: Bahía azul de Valparaíso, barcos mercantes y cerros distantes
+          if (spr && typeof spr.drawVinaPacificHorizonHD === 'function') {
+            spr.drawVinaPacificHorizonHD(ctx, cam, w, 304, groundLineY, time, { mode: 'valpo_day', showFarHills: true });
+          }
+
+          // Capa 2 — Tramo 1 (0% -> 34%): Hito E — Anfiteatro Multicolor de Cerros de Valparaíso (ref. foto 5)
+          const cerroX = screenXForWorld(1120 * scaleW, pfMid);
+          if (cerroX > -400 && cerroX < w + 400 && spr && typeof spr.drawValpoCerrosAnfiteatroHD === 'function') {
+            spr.drawValpoCerrosAnfiteatroHD(ctx, cerroX, groundLineY, time, 1.0, false);
+          }
+
+          // Capa 2 — Tramo 2 (35% -> 68%): Hito F — Ascensor Tradicional y Estación Roja en el Cerro (ref. foto 4)
+          const tradX = screenXForWorld(3720 * scaleW, pfMid);
+          if (tradX > -380 && tradX < w + 380 && spr && typeof spr.drawValpoAscensorTradicionalHD === 'function') {
+            spr.drawValpoAscensorTradicionalHD(ctx, tradX, groundLineY, time, 1.0);
+          }
+
+          // Capa 2 — Tramo 3 (69% -> 100%): Hito G — Ascensor Artístico con Mural de Sirena y Luna (ref. foto 3)
+          const muralX = screenXForWorld(6260 * scaleW, pfMid);
+          if (muralX > -360 && muralX < w + 360 && spr && typeof spr.drawValpoAscensorMuralHD === 'function') {
+            spr.drawValpoAscensorMuralHD(ctx, muralX, groundLineY, time, 1.0, false);
+          }
+
+          // Capa 3: Barandas porteñas coloridas, escaleras, postes y cables sutiles en baja opacidad
+          if (spr && typeof spr.drawVinaUrbanForegroundLayerHD === 'function') {
+            spr.drawVinaUrbanForegroundLayerHD(ctx, 'ch_vina_ascensores', cam, w, groundLineY, time);
+          }
+
+          ctx.restore();
+
+          // Calzada adoquinada porteña (448..460) + agua azul de la bahía bajo pozos (y >= 460)
+          const pitBay = ctx.createLinearGradient(0, 460, 0, h);
+          pitBay.addColorStop(0, '#0284c7');
+          pitBay.addColorStop(1, '#0c4a6e');
+          ctx.fillStyle = pitBay;
+          ctx.fillRect(0, 460, w, h - 460);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(0, 456, w, 4);
+        } else {
+          // ZONA 4 (ch_vina_puerto): Puerto de Valparaíso — Barco en Marcha (Atardecer-Crepúsculo en la Bahía)
+          // Recorrido progresivo: Terminal Contenedores + Ascensor Mural Mirador -> Anfiteatro Iluminado + Muelle Prat -> Zarpe Final
+          const portW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 7700;
+          const scaleW = portW / 7700;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, groundLineY);
+          ctx.clip();
+
+          // Capa 1: Bahía crepuscular de Valparaíso con luces doradas en los cerros, barcos y estelas animadas
+          if (spr && typeof spr.drawVinaPacificHorizonHD === 'function') {
+            spr.drawVinaPacificHorizonHD(ctx, cam, w, 276, groundLineY, time, {
+              mode: 'dusk',
+              sunX: w * 0.72,
+              showFarHills: true
+            });
+          }
+
+          // Helper de grúa pórtico azul marino de Valparaíso + pila de contenedores iluminados
+          const drawPortGantryCrane = (gx, craneH = 228) => {
+            const topY = groundLineY - craneH;
+            ctx.fillStyle = '#0369a1';
+            ctx.fillRect(gx - 42, topY, 13, craneH);
+            ctx.fillRect(gx + 26, topY, 13, craneH);
+            ctx.fillRect(gx - 92, topY, 198, 13);
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(gx + 23, 150);
-            ctx.lineTo(gx + 54, 118);
-            ctx.lineTo(gx + 89, 150);
+            ctx.moveTo(gx - 35, topY);
+            ctx.lineTo(gx - 2, topY - 40);
+            ctx.lineTo(gx + 32, topY);
+            ctx.moveTo(gx - 2, topY - 40);
+            ctx.lineTo(gx - 88, topY);
+            ctx.moveTo(gx - 2, topY - 40);
+            ctx.lineTo(gx + 102, topY);
             ctx.stroke();
-            // Pila de contenedores iluminados rojo/azul/amarillo en el muelle
+            // Cabina y reflector cálido de puerto
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(gx - 12, topY + 13, 24, 14);
+            const flood = ctx.createRadialGradient(gx, topY + 26, 2, gx, topY + 62, 58);
+            flood.addColorStop(0, 'rgba(254, 240, 138, 0.36)');
+            flood.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = flood;
+            ctx.beginPath();
+            ctx.arc(gx, topY + 62, 58, 0, Math.PI * 2);
+            ctx.fill();
+            // Pila de contenedores rojo/amarillo/azul en el muelle
             ctx.fillStyle = '#b91c1c';
-            ctx.fillRect(gx + 120, 315, 58, 26);
+            ctx.fillRect(gx + 52, groundLineY - 32, 62, 32);
             ctx.fillStyle = '#eab308';
-            ctx.fillRect(gx + 124, 289, 52, 26);
+            ctx.fillRect(gx + 56, groundLineY - 62, 54, 30);
             ctx.fillStyle = '#2563eb';
-            ctx.fillRect(gx + 182, 315, 54, 26);
+            ctx.fillRect(gx + 118, groundLineY - 32, 58, 32);
+            ctx.fillStyle = '#ea580c';
+            ctx.fillRect(gx + 122, groundLineY - 60, 50, 28);
+          };
+
+          // Capa 2 — Tramo 1 (0% -> 34%): Terminal de Contenedores, Grúas Pórtico y Ascensor Mural en el cerro
+          const termX = screenXForWorld(1150 * scaleW, pfMid);
+          if (termX > -380 && termX < w + 380) {
+            drawPortGantryCrane(termX - 125, 224);
+            if (spr && typeof spr.drawValpoAscensorMuralHD === 'function') {
+              spr.drawValpoAscensorMuralHD(ctx, termX + 105, groundLineY - 22, time, 0.78, true);
+            }
           }
+
+          // Capa 2 — Tramo 2 (35% -> 68%): Anfiteatro Iluminado de Valparaíso, Muelle Prat y Flota Mercante
+          const bayX = screenXForWorld(3900 * scaleW, pfMid);
+          if (bayX > -420 && bayX < w + 420) {
+            if (spr && typeof spr.drawValpoCerrosAnfiteatroHD === 'function') {
+              spr.drawValpoCerrosAnfiteatroHD(ctx, bayX - 18, groundLineY - 58, time, 0.92, true);
+            }
+            // Gran buque mercante iluminado fondeado frente al Muelle Prat
+            const shipY = groundLineY - 42;
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(bayX - 155, shipY);
+            ctx.lineTo(bayX + 165, shipY);
+            ctx.lineTo(bayX + 148, shipY + 28);
+            ctx.lineTo(bayX - 140, shipY + 28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(bayX - 144, shipY + 18, 296, 10);
+            const shipConts = [
+              [-118, '#dc2626'], [-76, '#2563eb'], [-34, '#eab308'], [8, '#0d9488'], [50, '#ea580c']
+            ];
+            for (let sc = 0; sc < shipConts.length; sc++) {
+              ctx.fillStyle = shipConts[sc][1];
+              ctx.fillRect(bayX + shipConts[sc][0], shipY - 24, 38, 24);
+              ctx.fillRect(bayX + shipConts[sc][0] + 4, shipY - 44, 30, 20);
+            }
+            // Puente de mando blanco con luces de navegación
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(bayX + 98, shipY - 62, 46, 62);
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(bayX + 104, shipY - 52, 34, 8);
+            ctx.fillRect(bayX + 108, shipY - 36, 26, 6);
+            // Baliza portuaria derecha con haz suave rotatorio
+            const beamAlpha = 0.14 + 0.12 * Math.sin(time * 2.4);
+            ctx.fillStyle = `rgba(254, 240, 138, ${beamAlpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.moveTo(bayX + 205, groundLineY - 126);
+            ctx.lineTo(bayX + 42, groundLineY - 168);
+            ctx.lineTo(bayX + 42, groundLineY - 96);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(bayX + 199, groundLineY - 126, 12, 86);
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(bayX + 199, groundLineY - 104, 12, 20);
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(bayX + 205, groundLineY - 128, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Capa 2 — Tramo 3 (69% -> 100%): Gran Terminal de Zarpe y Despedida del Puerto de Valparaíso
+          const exitX = screenXForWorld(6600 * scaleW, pfMid);
+          if (exitX > -380 && exitX < w + 380) {
+            drawPortGantryCrane(exitX - 55, 242);
+            drawPortGantryCrane(exitX + 145, 210);
+          }
+
+          // Capa 3: Baranda metálica de cubierta/muelle y bolardos portuarios
+          if (spr && typeof spr.drawVinaUrbanForegroundLayerHD === 'function') {
+            spr.drawVinaUrbanForegroundLayerHD(ctx, 'ch_vina_puerto', cam, w, groundLineY, time);
+          }
+
+          ctx.restore();
+
+          // Cubierta de muelle portuario (448..460) + mar nocturno profundo bajo los pozos (y >= 460)
+          const pitPort = ctx.createLinearGradient(0, 460, 0, h);
+          pitPort.addColorStop(0, '#1e3a8a');
+          pitPort.addColorStop(1, '#0f172a');
+          ctx.fillStyle = pitPort;
+          ctx.fillRect(0, 460, w, h - 460);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(0, 456, w, 4);
         }
 
       // ========================================================================
@@ -35156,6 +36005,98 @@
       bankGrad.addColorStop(1, '#78350f');
       ctx.fillStyle = bankGrad;
       ctx.fillRect(0, groundLineY, w, GROUND_Y - groundLineY + 2);
+
+      ctx.restore();
+    }
+
+    // ========================================================================
+    // BONUS FRENÉTICO CHILE: TORRES DEL PAINE (Patagonia Austral — 7 fotos)
+    // Renderer parallax 16-bit dedicado EXCLUSIVAMENTE a `ch_bonus_paine`:
+    // - Capa 0: Cielo patagónico azul limpio (0.00-0.65) -> luz dorada / alpenglow (0.65-1.00)
+    // - Capa 1: Cordillera Patagónica continua (parallax muy lento, sin costuras)
+    // - Capa 2: 6 tramos monumentales secuenciales (Guanacos, Lago Sarmiento + Paine Grande,
+    //           Glaciar Grey + Lengas, Cuernos + Pehoé, Reflejo Dorado, Base Las Torres Alpenglow)
+    // - Capa 3: Detalle cercano 100% opaco (granito, matas de estepa y perfil costero)
+    // ========================================================================
+    static drawBonusTorresDelPaine(ctx, cameraX, w, h, time, levelWidth = null) {
+      if (!ctx) return;
+      const t = Number.isFinite(time) ? time : 0;
+      const groundLineY = 448; // Recorte estricto (< GROUND_Y = 460) para legibilidad total del gameplay
+      const worldW = Number.isFinite(levelWidth) && levelWidth > w ? levelWidth : 4200;
+      const cam = Number.isFinite(cameraX) ? Math.max(0, cameraX) : 0;
+      const maxCam = Math.max(1, worldW - w);
+      const progress = Math.max(0, Math.min(1, cam / maxCam));
+      const scaleW = worldW / 4200;
+      const camCenter = cam + w * 0.5;
+      const pfMid = 0.85;
+      const cullMargin = 320;
+      const spr = global.SpriteBank || null;
+
+      ctx.save();
+
+      // Capa 0: Cielo patagónico (día azul con nubes lenticulares -> dorado / alpenglow suave)
+      if (spr && typeof spr.drawPaineSkyHD === 'function') {
+        spr.drawPaineSkyHD(ctx, cam, w, h, t, progress);
+      } else {
+        ctx.fillStyle = '#5ca3de';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Capas 1, 2 y 3 recortadas limpiamente sobre groundLineY = 448
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, groundLineY);
+      ctx.clip();
+
+      // Capa 1: Cordillera Patagónica continua con valles glaciares (parallax lento)
+      if (spr && typeof spr.drawPaineCordilleraHD === 'function') {
+        spr.drawPaineCordilleraHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      // Capa 2: 6 tramos monumentales secuenciales (culling estricto por cameraX)
+      if (spr) {
+        const x1 = w * 0.5 + (460 * scaleW - camCenter) * pfMid;
+        if (x1 > -cullMargin && x1 < w + cullMargin && typeof spr.drawPaineEstepaGuanacosHD === 'function') {
+          spr.drawPaineEstepaGuanacosHD(ctx, x1, groundLineY, t, 1.0, progress);
+        }
+        const x2 = w * 0.5 + (1100 * scaleW - camCenter) * pfMid;
+        if (x2 > -cullMargin && x2 < w + cullMargin && typeof spr.drawPaineLagoSarmientoHD === 'function') {
+          spr.drawPaineLagoSarmientoHD(ctx, x2, groundLineY, t, 1.0, progress);
+        }
+        const x3 = w * 0.5 + (1740 * scaleW - camCenter) * pfMid;
+        if (x3 > -cullMargin && x3 < w + cullMargin && typeof spr.drawPaineGlaciarGreyHD === 'function') {
+          spr.drawPaineGlaciarGreyHD(ctx, x3, groundLineY, t, 1.0, progress);
+        }
+        const x4 = w * 0.5 + (2380 * scaleW - camCenter) * pfMid;
+        if (x4 > -cullMargin && x4 < w + cullMargin && typeof spr.drawPaineCuernosPehoeHD === 'function') {
+          spr.drawPaineCuernosPehoeHD(ctx, x4, groundLineY, t, 1.0, progress);
+        }
+        const x5 = w * 0.5 + (3020 * scaleW - camCenter) * pfMid;
+        if (x5 > -cullMargin && x5 < w + cullMargin && typeof spr.drawPaineReflejoPehoeHD === 'function') {
+          spr.drawPaineReflejoPehoeHD(ctx, x5, groundLineY, t, 1.0, progress);
+        }
+        const x6 = w * 0.5 + (3680 * scaleW - camCenter) * pfMid;
+        if (x6 > -cullMargin && x6 < w + cullMargin && typeof spr.drawPaineBaseTorresAlpenglowHD === 'function') {
+          spr.drawPaineBaseTorresAlpenglowHD(ctx, x6, groundLineY, t, 1.0, progress);
+        }
+      }
+
+      // Capa 3: Detalle cercano 100% opaco (granito, matas de estepa, perfil costero)
+      if (spr && typeof spr.drawPaineForegroundHD === 'function') {
+        spr.drawPaineForegroundHD(ctx, cam, w, groundLineY, t, progress);
+      }
+
+      ctx.restore();
+
+      // Zócalo rocoso patagónico continuo (448..460) y fondo glaciar bajo el plano jugable (460..h)
+      const pal = spr && typeof spr._painePalette === 'function' ? spr._painePalette(progress) : null;
+      const g = pal && spr && typeof spr._paineGrads === 'function' ? spr._paineGrads(ctx, pal) : null;
+      ctx.fillStyle = g && g.chasm ? g.chasm : '#1e293b';
+      ctx.fillRect(0, 460, w, Math.max(0, h - 460));
+      ctx.fillStyle = pal ? pal.shoreBase : '#565d68';
+      ctx.fillRect(0, groundLineY, w, 460 - groundLineY);
+      ctx.fillStyle = pal ? pal.graniteShadow : '#353c49';
+      ctx.fillRect(0, 456, w, 4);
 
       ctx.restore();
     }
